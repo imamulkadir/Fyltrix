@@ -103,7 +103,7 @@ public sealed partial class MainWindow
         foreach (var (name, size, keys) in ViewChoices) Cmd($"{name} (this folder)", "View", () => SetView(size), keys, available.View);
         Cmd("Reset this folder's view", "View", ResetFolderView, null, view != null && Settings.HasOwnView(ViewKey(view)));
         Cmd("Quick view", "View", () => ToggleQuickView(null), "Space", available.QuickView);
-        Cmd("Focus address bar", "Navigate", () => { _address.Focus(); _address.SelectAll(); }, "Ctrl+L");
+        Cmd("Focus address bar", "Navigate", EditAddress, "Ctrl+L");
         Cmd("Search this folder", "Search", () => { _search.Focus(); _search.SelectAll(); }, "Ctrl+F");
         Cmd("Advanced search…", "Search", AdvancedSearch, "Ctrl+Shift+F", canModify);
         foreach (var s in Settings.SavedSearches)

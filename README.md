@@ -126,6 +126,7 @@ Manage files without constantly switching between different tools.
 - Cut, copy, paste, rename, move, and delete files.
 - Windows 11-style context menus: a row of Cut, Copy, Paste, Rename and Delete icons at the top (Paste only on a folder's background, and only when there is something to paste); Shift+click Delete deletes permanently after confirmation.
 - **Run as administrator** for programs, batch files and shortcuts to them (where Windows supports it), through Windows' own UAC prompt.
+- **File Explorer-style address bar:** clickable path parts, ▸ menus listing each folder's subfolders, "…" for parts that don't fit, and Ctrl+L / Alt+D / F4 (or a click on empty space) to type a path; Enter goes, Escape cancels.
 - **Send to → Desktop (create shortcut)** for selected files and folders: real Windows shortcuts on your actual (also OneDrive-redirected) Desktop, never replacing an existing item; Ctrl+Z removes them.
 - **Open Git Bash here** for a folder or the current folder's background (also in the command palette) when Git for Windows is installed.
 - Cut and delete mixed multi-selections through the toolbar, context menu or keyboard. If a cut/paste move is skipped or only partly completed, pending items remain cut for another attempt.

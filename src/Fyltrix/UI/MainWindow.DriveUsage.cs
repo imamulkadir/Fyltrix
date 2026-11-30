@@ -121,6 +121,7 @@ public sealed partial class MainWindow
                                                && p.First.Name == p.Second.Name && p.First.HasUsage == p.Second.HasUsage)
             && fresh.Where(d => d.HasUsage).All(d => _sidebarDriveRows.ContainsKey(d.FullPath));
         _driveCache = fresh;
+        RefreshCrumbs(); // a drive's name in the address ("Local Disk (C:)") may have just become known
         if (!sameRows) { DriveSidebarRebuilds++; RebuildSidebar(); return; }
         foreach (var d in fresh)
             if (d.HasUsage && _sidebarDriveRows.TryGetValue(d.FullPath, out var ui))

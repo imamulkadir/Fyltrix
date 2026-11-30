@@ -222,12 +222,7 @@ public sealed partial class MainWindow : Window, IFolderHost
         DockPanel.SetDock(searchBox, Dock.Right);
         nav.Children.Add(searchBox);
 
-        _address.Margin = new Thickness(4, 6, 0, 6);
-        _address.Padding = new Thickness(8, 4, 8, 4);
-        _address.KeyDown += OnAddressKey;
-        _address.GotKeyboardFocus += (_, _) => _address.Dispatcher.BeginInvoke(new Action(_address.SelectAll), DispatcherPriority.Input);
-        _address.LostKeyboardFocus += (_, _) => UpdateAddress();
-        nav.Children.Add(_address);
+        nav.Children.Add(BuildAddressBar()); // breadcrumbs, and the full path to type (MainWindow.Address.cs)
         DockPanel.SetDock(nav, Dock.Top);
         root.Children.Add(nav);
         _chrome.Add(nav);
@@ -954,8 +949,12 @@ public sealed partial class MainWindow : Window, IFolderHost
 
     private void UpdateAddress()
     {
-        if (View == null || _address.IsKeyboardFocused) return;
-        _address.Text = View.IsSearchResults ? $"Search results in {View.CurrentPath}" : (View.CurrentPath == FolderView.ThisPC ? "This PC" : View.CurrentPath);
+        if (View == null) return;
+        // the active tab changed while a path was being typed: drop the edit (it belongs to the other tab)
+        if (_addressEditing && !ReferenceEquals(_addressEditView, View)) { EndAddressEdit(); return; }
+        RefreshCrumbs();
+        if (_addressEditing) return;
+        _address.Text = AddressText(View);
         UpdateSearchHint();
     }
 
@@ -1353,6 +1352,7 @@ public sealed partial class MainWindow : Window, IFolderHost
     private void OnAddressKey(object sender, KeyEventArgs e)
     {
         if (View == null) return;
+        if (_addressEditView != null && !ReferenceEquals(_addressEditView, View)) { e.Handled = true; EndAddressEdit(); return; }
         if (e.Key == Key.Enter)
         {
             e.Handled = true;
@@ -1372,12 +1372,14 @@ public sealed partial class MainWindow : Window, IFolderHost
                 return;
             }
             View.FocusList();
+            EndAddressEdit();
             UpdateAddress();
         }
         else if (e.Key == Key.Escape)
         {
             e.Handled = true;
             View.FocusList();
+            EndAddressEdit(); // the typed text is dropped; the breadcrumbs show where the tab is
             UpdateAddress();
         }
     }
@@ -1421,7 +1423,7 @@ public sealed partial class MainWindow : Window, IFolderHost
     private void OnKeyDown(object sender, KeyEventArgs e)
     {
         var key = e.Key == Key.System ? e.SystemKey : e.Key;
-        var mods = Keyboard.Modifiers;
+        var mods = KeyModifiersForTest ?? Keyboard.Modifiers;
         bool ctrl = (mods & ModifierKeys.Control) != 0, shift = (mods & ModifierKeys.Shift) != 0, alt = (mods & ModifierKeys.Alt) != 0;
         // typing in a text box, or working inside a preview (copying text from a PDF etc.)
         bool inText = Keyboard.FocusedElement is TextBox ||
@@ -1433,7 +1435,7 @@ public sealed partial class MainWindow : Window, IFolderHost
         if (ctrl && key == Key.Tab) { CycleTab(shift ? -1 : 1); e.Handled = true; return; }
         if (ctrl && !shift && key >= Key.D1 && key <= Key.D9) { int i = key - Key.D1; if (i < _tabs.Count) ActivateTab(_tabs[i]); e.Handled = true; return; }
         if (!inText && HandleViewKeys(key, ctrl, shift)) { e.Handled = true; return; }
-        if ((ctrl && key == Key.L) || (alt && key == Key.D) || key == Key.F4 && !alt) { _address.Focus(); _address.SelectAll(); e.Handled = true; return; }
+        if ((ctrl && key == Key.L) || (alt && key == Key.D) || key == Key.F4 && !alt) { EditAddress(); e.Handled = true; return; }
         if ((ctrl && key == Key.F) || key == Key.F3 || (ctrl && key == Key.E)) { _search.Focus(); _search.SelectAll(); e.Handled = true; return; }
         if (alt && key == Key.Left || key == Key.BrowserBack) { View?.GoBack(); e.Handled = true; return; }
         if (alt && key == Key.Right || key == Key.BrowserForward) { View?.GoForward(); e.Handled = true; return; }

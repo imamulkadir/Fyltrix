@@ -9,6 +9,12 @@ The release workflow uses that exact section as the GitHub release notes.
 ### Added
 
 - Windows 11-style context menus: a row of icons at the top for **Cut, Copy, Paste, Rename and Delete** (Paste only on a folder's background). As in Windows 11, the Paste icon appears only when there is something to paste. Paste on a folder pastes into it; **Shift+click Delete** deletes permanently after the usual confirmation. The icons have tooltips and work with the keyboard and screen readers; actions hidden in Settings stay hidden. Their former menu entries are now in the row; Delete permanently remains in the list.
+- **File Explorer-style address bar.**
+  - **Breadcrumbs:** every part of the path is clickable (This PC › Local Disk (C:) › Users › …) and goes straight to that folder, with Back/Forward working as usual.
+  - **▸ menus:** the ▸ after a part lists the folders inside it, read in the background.
+  - **Long paths:** parts that don't fit are gathered behind **…**; the drive and the current folder stay visible.
+  - **Typing a path:** **Ctrl+L**, **Alt+D**, **F4** or a click on empty space in the bar shows the full path to type. **Enter** goes there (environment variables like %USERPROFILE% work), and **Escape** cancels.
+  - **Tabs and special locations:** each tab shows its own path. Search results and archives keep working parts.
 - **Send to → Desktop (create shortcut)** in the context menu of files and folders (several at once too). It creates real Windows shortcuts on your actual Desktop, including a Desktop moved to OneDrive or redirected by your organisation. The originals aren't touched, an existing desktop item is never replaced ("Report - Shortcut (2)"), and Ctrl+Z removes the shortcuts again. Not offered for archive contents or drives; it can be hidden in Settings.
 - **Run as administrator** in the context menu of a program, batch file, management console or Control Panel item, and of a shortcut to one, exactly where File Explorer offers it (file types that register Windows' "runas" action). Windows shows its normal UAC prompt; declining it just leaves a note in the status bar. It can be hidden in Settings like the other context-menu actions.
 - **Open Git Bash here** on a folder and on a folder's background (and in the command palette) when Git for Windows is installed, opening your own Git Bash in that folder. It doesn't appear when Git Bash isn't installed, or for network (UNC), virtual or archive locations.

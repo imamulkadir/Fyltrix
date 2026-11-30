@@ -4,6 +4,63 @@ Keep this file current. An agent resuming after context compaction should read i
 
 ## Current state (read first)
 
+### Navigation Stage 2 — File Explorer-style breadcrumb address bar (2026-11-30)
+
+Status: **Implemented and verified with automated tests; owner check of the real interaction (mouse, keyboard, menus on screen, monitors/DPI) pending.**
+
+**Found:** the address bar was a plain TextBox (`MainWindow._address`). Ctrl+L, Alt+D and F4 focused it, Enter navigated through `FolderView.NormalizePath` (environment variables, "This PC", drive letters), and Escape restored the path. There was no breadcrumb support.
+
+**Change:**
+- **New `src/Fyltrix/UI/BreadcrumbBar.cs` (display only):**
+  - **Parts:** one button per part; the current folder is in semibold.
+  - **▸ menus:** a ▸ after each part that can list its folders. Rows are data (`FolderEntry`), so menus with thousands of folders create only the visible rows.
+  - **Overflow:** a custom panel moves parts behind **…** when they don't fit. Middle parts go first, then This PC. The current folder is shortened with an ellipsis before the drive is moved there.
+  - **Typing:** a click on empty space switches to typing.
+  - **Keyboard and screen readers:** parts and ▸ are Tab stops, with an accent border on keyboard focus and screen-reader names. Hidden parts are not Tab stops.
+- **New `src/Fyltrix/UI/MainWindow.Address.cs`:**
+  - **Parts:** `CrumbsFor` builds them without disk access: This PC › drive (the sidebar's name, e.g. "Local Disk (C:)") › folders. A UNC path starts at `\\server\share`. Parts inside an archive have no ▸.
+  - **Navigation:** goes through the tab's own `Navigate`, so Back/Forward history is kept.
+  - **▸ listing:** one level only, in the background, cancelled when the menu closes or another ▸ opens. Inaccessible folders are skipped, hidden ones are listed only when shown, and names are in File Explorer order. A folder that can't be read says so.
+  - **Edit mode (the existing TextBox):** Enter navigates (unchanged validation) and returns to breadcrumbs. An invalid path keeps the text, and Escape cancels.
+  - **Focus:** focus moving elsewhere in Fyltrix abandons the edit without navigating. Switching to another app keeps it.
+  - **Tabs:** switching tabs while typing drops the edit, so it can never navigate the other tab.
+- **`MainWindow.cs`:**
+  - layout uses `BuildAddressBar`
+  - `UpdateAddress` rebuilds the parts only when they changed
+  - Ctrl+L, Alt+D and F4 call `EditAddress`
+  - `KeyModifiersForTest` hook added
+- **Other files:** `MainWindow.Palette.cs` (the "Focus address bar" command) and `MainWindow.DriveUsage.cs` (drive names arriving later refresh the parts).
+
+**Tests:** new `BreadcrumbTests` (11):
+- parts for local, root, UNC, Unicode and archive paths
+- clicking parts, with Back/Forward
+- Up, Navigate and This PC updating the parts
+- ▸ subfolders (one level, no hidden, natural order, current part marked, sibling navigation), no folders, and the This PC drive list
+- 3000 subfolders in the background, and an inaccessible folder
+- a stale listing dropped
+- overflow at 1000 px (drive and current folder kept, "…" lists hidden parts nearest first and navigates); at 700 px (current folder kept, drive reachable through "…"); and parts coming back when wider
+- Ctrl+L, Alt+D, F4, and a click on empty space vs. on a part
+- Escape restoring the path
+- Enter with a typed path and an environment variable, and an invalid path kept
+- tab switching while typing
+- search results label, and archive parts
+- keyboard and screen-reader names
+
+Renders: `breadcrumbs`, `breadcrumbs-150`, `breadcrumbs-overflow`, `breadcrumbs-narrow`. Full application suite: **700/700**.
+
+**Not verified:**
+- ▸ and "…" menus opening on screen; tests build and choose them without showing popups on the desktop
+- light theme rendering
+- multiple monitors and DPI changes on a real desktop
+- network shares
+- renaming the current folder's ancestor while it is shown (the parts are rebuilt from the tab's path after any navigation)
+
+Files:
+- `src/Fyltrix/UI/BreadcrumbBar.cs` (new), `src/Fyltrix/UI/MainWindow.Address.cs` (new)
+- `src/Fyltrix/UI/MainWindow.cs`, `src/Fyltrix/UI/MainWindow.Palette.cs`, `src/Fyltrix/UI/MainWindow.DriveUsage.cs`
+- `tests/Fyltrix.Tests/BreadcrumbTests.cs` (new)
+- `README.md`, `CHANGELOG.md`, this file, `docs/IMPLEMENTATION_STATUS.md`
+
 ### Shell Stage 1 — Send to → Desktop (create shortcut) (2026-11-30)
 
 Status: **Implemented and verified with automated tests; owner check on the real Desktop pending (automated tests never write there).**
