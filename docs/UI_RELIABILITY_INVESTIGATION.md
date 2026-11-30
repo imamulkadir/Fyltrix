@@ -206,7 +206,32 @@ All of this is in `src/Fyltrix/UI/MainWindow.DriveUsage.cs`.
 - recycled-row identity under fast scrolling in Details
 - eligibility per file kind
 
-**Proposed (Stage 3, awaiting approval):**
+### Stage 3 outcome (2026-11-30)
+
+**Owner decision:** in Details, image files show their thumbnail. PDFs and videos show the icon of the program that opens them; there is no real thumbnail for them in Details. Everything else, audio included, shows its file-type icon. Tiles are unchanged.
+
+**Hypotheses checked:**
+1. **Stale thumbnail after a change in place: refuted.** `FileItem.Modified`/`Size` are immutable, a refresh creates new items, and the cache key includes modified time and length. A test rewrites an image in place and sees the new picture.
+2. **Late icon: fixed.** `ThumbnailImage` now subscribes to its item's `Icon` change while loaded and unsubscribes on unload or item change, so no handler keeps a recycled row alive.
+3. **Eligibility: decided by the owner** (above).
+4. **DPI:** unchanged (`OnDpiChanged` reloads). The program icon is the system small icon (scaled by Windows), or the Store-app logo decoded at 48 px.
+
+**Change:**
+- **New `Core/OpeningApp.cs`.** It reads the association API (`AssocQueryString`) for the executable, then the Store-app icon reference via `SHLoadIndirectString`. Nothing is launched.
+  - Generic hosts (Open With, rundll32, dllhost, explorer…) and missing programs give null, so the file-type icon is used instead.
+  - Results are cached per extension for 2 minutes.
+- **`ThumbnailImage`:** for Details rows of PDFs and videos (`UsesOpeningAppIcon`), the program icon is used.
+
+**Tests:** `DetailsIconTests` (5):
+- per-kind icons in Details, with Tiles unaffected
+- the fallback without a known program
+- a changed image and a late icon
+- 400 recycled rows matching their own file across scrolling, with virtualization kept
+- the real lookup: never throws, and is cached and fast
+
+**Manual check:** the real default-program icons on this machine, e.g. Edge or Acrobat for PDF and VLC or Media Player for video.
+
+**Original proposal:**
 
 - reproduce the hypotheses with offscreen tests
 - reload on relevant `FileItem` property changes (modified, size, icon) with a weak/unsubscribed handler

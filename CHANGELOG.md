@@ -12,8 +12,13 @@ The release workflow uses that exact section as the GitHub release notes.
 - **Run as administrator** in the context menu of a program, batch file, management console or Control Panel item, and of a shortcut to one, exactly where File Explorer offers it (file types that register Windows' "runas" action). Windows shows its normal UAC prompt; declining it just leaves a note in the status bar. It can be hidden in Settings like the other context-menu actions.
 - **Open Git Bash here** on a folder and on a folder's background (and in the command palette) when Git for Windows is installed, opening your own Git Bash in that folder. It doesn't appear when Git Bash isn't installed, or for network (UNC), virtual or archive locations.
 
+### Changed
+
+- Details view icons: image files show a small thumbnail as before; **PDFs and videos show the icon of the program that opens them** (for example your PDF reader or video player); everything else — audio, documents, folders — shows its file-type icon. When Windows doesn't name a specific program, the file-type icon is used. Thumbnail views are unchanged.
+
 ### Fixed
 
+- Details rows now show an icon that arrives after the row appears, instead of keeping a placeholder.
 - The sidebar's drive usage ("x GB free of y GB") now stays current: it updates right after a paste, copy, move (both drives), delete or undo, when you switch back to Fyltrix (for example after uninstalling a program in Windows), shortly after files change in a folder you're viewing or a USB drive or card is connected or removed, and about once a minute for other changes. Only Windows' drive figures are read, in the background; a drive that is slow to answer keeps its last figures.
 - **Install and restart** now closes Fyltrix's own windows for you (Settings, Compare, Quick View and other tools) instead of asking you to close them first. With Settings open, it asks whether to save your Settings changes or close Settings without saving. Active file operations, automation and sharing still prevent installation, with the reason shown, and an image editor with unsaved changes is never closed.
 

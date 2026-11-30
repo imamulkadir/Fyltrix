@@ -14,7 +14,7 @@ namespace Fyltrix.UI;
 public sealed class ThumbnailImage : Grid
 {
     public static readonly DependencyProperty ItemProperty = DependencyProperty.Register(nameof(Item), typeof(FileItem), typeof(ThumbnailImage),
-        new PropertyMetadata(null, (d, _) => ((ThumbnailImage)d).Reload()));
+        new PropertyMetadata(null, (d, e) => ((ThumbnailImage)d).ItemChanged(e.OldValue as FileItem, e.NewValue as FileItem)));
     public static readonly DependencyProperty SizeProperty = DependencyProperty.Register(nameof(Size), typeof(double), typeof(ThumbnailImage),
         new PropertyMetadata(96.0, (d, _) => ((ThumbnailImage)d).Reload()));
     public static readonly DependencyProperty ImageFilesOnlyProperty = DependencyProperty.Register(nameof(ImageFilesOnly), typeof(bool), typeof(ThumbnailImage),
@@ -32,7 +32,8 @@ public sealed class ThumbnailImage : Grid
 
     public FileItem? Item { get => (FileItem?)GetValue(ItemProperty); set => SetValue(ItemProperty, value); }
     public double Size { get => (double)GetValue(SizeProperty); set => SetValue(SizeProperty, value); }
-    /// <summary>Compact Details rows retain Shell icons except for image-file thumbnails.</summary>
+    /// <summary>Compact Details rows: image files show their thumbnail, PDFs and videos the icon of the program that opens
+    /// them, and every other file or folder its file-type icon.</summary>
     public bool ImageFilesOnly { get => (bool)GetValue(ImageFilesOnlyProperty); set => SetValue(ImageFilesOnlyProperty, value); }
 
     private readonly Image _icon = new() { Stretch = Stretch.Uniform, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
@@ -47,6 +48,25 @@ public sealed class ThumbnailImage : Grid
 
     /// <summary>True once a real thumbnail (or large icon) is showing.</summary>
     public bool HasThumbnail => _thumb.Source != null;
+    /// <summary>Tests: the icon shown when there is no thumbnail.</summary>
+    internal ImageSource? ShownIcon => _icon.Visibility == Visibility.Visible ? _icon.Source : null;
+
+    /// <summary>Details rows that show the opening program's icon instead of the file-type icon (PDFs and videos).</summary>
+    internal static bool UsesOpeningAppIcon(FileItem item) =>
+        !item.IsDirectory && FileKinds.KindFor(item.FullPath, false) is var kind
+        && (kind == PreviewKind.Pdf || kind is PreviewKind.Media or PreviewKind.NativeMedia && !FileKinds.IsAudio(item.FullPath));
+
+    private void ItemChanged(FileItem? old, FileItem? now)
+    {
+        if (old != null) old.PropertyChanged -= ItemPropertyChanged;
+        if (now != null && IsLoaded) now.PropertyChanged += ItemPropertyChanged;
+        Reload();
+    }
+    // An icon that arrives after the row is shown (it is read in the background) replaces the placeholder.
+    private void ItemPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(FileItem.Icon) && ReferenceEquals(sender, Item)) Dispatcher.BeginInvoke(Reload);
+    }
 
     public ThumbnailImage()
     {
@@ -61,12 +81,14 @@ public sealed class ThumbnailImage : Grid
         {
             _container = VisualTree.FindAncestor<ListViewItem>(this);
             _container?.SetValue(ImageOwnerProperty, this);
+            if (Item is { } item) { item.PropertyChanged -= ItemPropertyChanged; item.PropertyChanged += ItemPropertyChanged; }
             Reload();
         };
         Unloaded += (_, _) =>
         {
             Cancel();
             _thumb.Source = null;
+            if (Item is { } item) item.PropertyChanged -= ItemPropertyChanged; // no handler keeps an unloaded row alive
             if (_container?.GetValue(ImageOwnerProperty) == this) _container.ClearValue(ImageOwnerProperty);
             _container = null;
         };
@@ -104,9 +126,11 @@ public sealed class ThumbnailImage : Grid
         }
         if (ImageFilesOnly)
         {
+            // PDFs and videos: the program that opens them (falls back to the file-type icon when none is known)
+            if (item != null && UsesOpeningAppIcon(item)) _icon.Source = OpeningApp.Icon(Path.GetExtension(item.FullPath)) ?? item.Icon;
             _icon.Width = _icon.Height = s;
-            _icon.Visibility = item?.Icon != null ? Visibility.Visible : Visibility.Collapsed;
-            _placeholder.Visibility = item?.Icon != null ? Visibility.Collapsed : Visibility.Visible;
+            _icon.Visibility = _icon.Source != null ? Visibility.Visible : Visibility.Collapsed;
+            _placeholder.Visibility = _icon.Source != null ? Visibility.Collapsed : Visibility.Visible;
             if (item == null || item.IsDirectory || FileKinds.KindFor(item.FullPath, false) != PreviewKind.Image) return;
         }
         if (item == null || !IsLoaded || !IsVisible || item.IsVirtual) return; // hidden tabs and archive entries do not start disk work

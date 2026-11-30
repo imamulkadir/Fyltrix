@@ -35,7 +35,7 @@ public sealed class DriveUsageRefreshTests
     private static void WithWindow(Action<TempDir, MainWindow, FakeDrives> test, TimeSpan? poll = null)
     {
         using var t = new TempDir(); t.File("shown/a.txt", "a");
-        var (delay, interval) = (MainWindow.DriveRefreshDelay, MainWindow.DrivePollInterval);
+        var (delay, interval, activation) = (MainWindow.DriveRefreshDelay, MainWindow.DrivePollInterval, MainWindow.DriveActivationInterval);
         Sta.Run(() =>
         {
             MainWindow.DriveRefreshDelay = TimeSpan.FromMilliseconds(60);
@@ -46,6 +46,9 @@ public sealed class DriveUsageRefreshTests
             try
             {
                 w.DriveQueryForTest = fake.Query;
+                // A real activation (other tests' windows closing) would add its own query and upset exact counts:
+                // use up the activation refresh now and throttle it for the rest of the test.
+                MainWindow.DriveActivationInterval = TimeSpan.FromHours(1); w.ActivatedForTest();
                 var first = w.RefreshSidebarDrivesForTest(); Sta.WaitUntil(() => first.IsCompleted, "first simulated query");
                 Sta.WaitUntil(() => w.SidebarDriveUsage("Data (P:)") != null, "simulated drives in the sidebar");
                 Settle(w);
@@ -55,7 +58,7 @@ public sealed class DriveUsageRefreshTests
             {
                 if (fake.Block != null) fake.Block.Set();
                 if (w.IsLoaded) w.Close();
-                MainWindow.DriveRefreshDelay = delay; MainWindow.DrivePollInterval = interval;
+                MainWindow.DriveRefreshDelay = delay; MainWindow.DrivePollInterval = interval; MainWindow.DriveActivationInterval = activation;
             }
         });
     }
@@ -165,7 +168,7 @@ public sealed class DriveUsageRefreshTests
         fake.Set(@"P:\", "Data (P:)", 100 * GB, 41 * GB);
         MainWindowUiTests.Press(MainWindowUiTests.Action(w.BuildContextMenu(view, view.SelectedItems), "Delete"));
         Assert.Single(deleted);
-        Sta.WaitUntil(() => Usage(w, "Data (P:)") == "41 GB free of 100 GB", "refresh right after the delete", 3000);
+        Sta.WaitUntil(() => Usage(w, "Data (P:)") == "41 GB free of 100 GB", "refresh right after the delete", 8000); // the debounce is 1 h: only an immediate refresh gets here
         Assert.Equal(queries + 1, w.DriveQueryCount);
         w.DeleteFilesForTest = null;
     });
@@ -176,8 +179,9 @@ public sealed class DriveUsageRefreshTests
         // e.g. a program was uninstalled in Windows Settings meanwhile
         int queries = w.DriveQueryCount;
         fake.Set(@"Q:\", "Backup (Q:)", 200 * GB, 170 * GB);
-        w.ActivatedForTest();
-        Sta.WaitUntil(() => Usage(w, "Backup (Q:)") == "170 GB free of 200 GB", "refresh on activation", 3000);
+        MainWindow.DriveActivationInterval = TimeSpan.Zero; w.ActivatedForTest();
+        MainWindow.DriveActivationInterval = TimeSpan.FromHours(1); // the next activations come within the interval
+        Sta.WaitUntil(() => Usage(w, "Backup (Q:)") == "170 GB free of 200 GB", "refresh on activation", 8000);
         w.ActivatedForTest(); w.ActivatedForTest(); Sta.DoEvents(300);
         Assert.Equal(queries + 1, w.DriveQueryCount);
     });

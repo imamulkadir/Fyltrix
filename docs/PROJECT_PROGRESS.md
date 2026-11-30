@@ -1,5 +1,25 @@
 # Installation and update infrastructure progress
 
+## UI reliability Stage 3 — Details icons and thumbnail reliability (2026-11-30)
+
+Status: **Implemented and verified with automated tests; owner check of real default-program icons pending.**
+
+**Owner decision:** in Details, image files show their thumbnail. PDFs and videos show the icon of the program that opens them (no real thumbnail). Everything else, audio included, shows its file-type icon. Tiles are unchanged.
+
+**Change:**
+- **New `src/Fyltrix/Core/OpeningApp.cs`.** It finds the opening program through Windows' association API (executable icon, or a Store app's registered logo); nothing is launched.
+  - Generic hosts or no default program give the file-type icon instead.
+  - Results are cached per extension for 2 minutes.
+- **`src/Fyltrix/UI/ThumbnailImage.cs`:**
+  - uses the program icon for PDF and video Details rows
+  - follows a late `Icon` change on its item, subscribing only while loaded
+
+**Investigation (see `docs/UI_RELIABILITY_INVESTIGATION.md` §3):** a stale thumbnail after a change in place was refuted by test. The late-icon placeholder is fixed. Recycled-row identity is verified.
+
+**Tests:** new `DetailsIconTests` (5); full application suite **680/680** (after making `DriveUsageRefreshTests` immune to a real window activation, which had added one extra query once under full-suite load; isolated runs passed 3/3 before the fix).
+
+Files: `src/Fyltrix/Core/OpeningApp.cs` (new), `src/Fyltrix/UI/ThumbnailImage.cs`, `tests/Fyltrix.Tests/DetailsIconTests.cs` (new), `docs/UI_RELIABILITY_INVESTIGATION.md`, this file, `docs/IMPLEMENTATION_STATUS.md`, `README.md`, `CHANGELOG.md`.
+
 ## UI reliability Stage 2 — live drive storage in the sidebar (2026-11-30)
 
 Status: **Implemented and verified with automated tests; owner acceptance with real drives pending.**
@@ -27,7 +47,7 @@ Status: **Implemented and verified with automated tests; owner acceptance with r
 - Changes by other programs in folders that aren't shown appear at the next reconciliation (up to about 1 minute).
 - A sustained stream of changes in a shown folder postpones the debounced refresh until it pauses; the reconciliation still runs.
 
-**Owner follow-up (same day):** refresh **immediately** (no 750 ms wait) after paste, copy/move, delete and undo, and when switching back to Fyltrix (at most once per 5 s). Fyltrix has no uninstall action, so a program uninstalled in Windows Settings shows on return to Fyltrix. A request made while a query is answering now re-queries straight after it. Tests: `DriveUsageRefreshTests` 10/10 (added: delete refreshes immediately, activation refresh throttled; the move test now proves immediacy). Full application suite: RESULTS3.
+**Owner follow-up (same day):** refresh **immediately** (no 750 ms wait) after paste, copy/move, delete and undo, and when switching back to Fyltrix (at most once per 5 s). Fyltrix has no uninstall action, so a program uninstalled in Windows Settings shows on return to Fyltrix. A request made while a query is answering now re-queries straight after it. Tests: `DriveUsageRefreshTests` 10/10 (added: delete refreshes immediately, activation refresh throttled; the move test now proves immediacy). Full application suite: **675/675**.
 
 Files:
 - `src/Fyltrix/UI/MainWindow.DriveUsage.cs` (new)
