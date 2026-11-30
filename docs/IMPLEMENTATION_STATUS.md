@@ -33,6 +33,7 @@ Status: **Prepared locally; owner commit, push, manual workflow run and tag pend
   - `UPDATE_PROTOCOL` is the unchanged 36-byte token.
   - `current.json` names 0.1.14.
   - The payload's ProductVersion is `0.1.14+<commit>`.
+- **Manual workflow run 46401537752 failed** on the prep commit `8a60324` (no tag was pushed). 3 `RunAsAdministratorTests` failed (697/700) because the hosted `windows-2025` runner registers the `runas` verb for `.pdf`, likely through an installed PDF reader. File Explorer offers Run as administrator there too, so the app behaved correctly; the tests had wrongly assumed `.pdf` never qualifies. Fix: the negative cases now use an unregistered `.fyltrixdoc` type. `RunAsAdministratorTests` passed 9/9 locally. Owner: commit, push and run the manual workflow again before tagging.
 - Note: under Windows PowerShell 5.1, `Publish-Layout.ps1` needs `-OutputRoot` when it is started via a relative path from Git Bash, because `$PSScriptRoot` is empty in that parameter default.
 
 ### Navigation Stage 2 — File Explorer-style breadcrumb address bar (2026-11-30)

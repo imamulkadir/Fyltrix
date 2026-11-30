@@ -30,8 +30,10 @@ public class RunAsAdministratorTests
     }
 
     [Theory]
+    // A document type no machine registers: real types such as .pdf can carry "runas" where a reader (e.g. Acrobat) adds it,
+    // and File Explorer then offers it too, so they are not a reliable "never" case (the release runner has such a reader).
     [InlineData(".exe", true)] [InlineData(".bat", true)] [InlineData(".cmd", true)]
-    [InlineData(".pdf", false)] [InlineData(".txt", false)] [InlineData(".zip", false)] [InlineData(".png", false)]
+    [InlineData(".fyltrixdoc", false)] [InlineData(".txt", false)] [InlineData(".zip", false)] [InlineData(".png", false)]
     public void Only_file_types_registering_the_runas_verb_qualify(string extension, bool expected)
     {
         Assert.Equal(expected, Elevation.HasRunAsVerb(extension));
@@ -42,7 +44,7 @@ public class RunAsAdministratorTests
     {
         using var t = new TempDir();
         var program = t.File("Tool ü (x64) & co.exe", "not a real program; only its type matters");
-        var document = t.File("readme.pdf", "%PDF");
+        var document = t.File("readme.fyltrixdoc", "%PDF");
         var folder = t.Dir("Some folder");
         Assert.True(Elevation.CanRunAsAdministrator(program));
         Assert.False(Elevation.CanRunAsAdministrator(document));
@@ -67,7 +69,7 @@ public class RunAsAdministratorTests
     {
         using var t = new TempDir();
         var program = t.File("Setup tool.exe", "x");
-        var document = t.File("notes.pdf", "%PDF");
+        var document = t.File("notes.fyltrixdoc", "%PDF");
         Shortcut(t["Setup tool.lnk"], program);
         Sta.Run(() =>
         {
@@ -80,8 +82,8 @@ public class RunAsAdministratorTests
 
                 Assert.True(Has(Items("Setup tool.exe")));
                 Assert.True(Has(Items("Setup tool.lnk")));
-                Assert.False(Has(Items("notes.pdf")));
-                Assert.False(Has(Items("Setup tool.exe", "notes.pdf"))); // one item only, as in Explorer
+                Assert.False(Has(Items("notes.fyltrixdoc")));
+                Assert.False(Has(Items("Setup tool.exe", "notes.fyltrixdoc"))); // one item only, as in Explorer
                 Assert.False(Has(new List<FileItem>()));                  // not on the folder background
 
                 // The item sits right after "Open with…", and the existing Open actions are unchanged.
