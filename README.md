@@ -126,6 +126,7 @@ Manage files without constantly switching between different tools.
 - Cut, copy, paste, rename, move, and delete files.
 - Windows 11-style context menus: a row of Cut, Copy, Paste, Rename and Delete icons at the top (Paste only on a folder's background, and only when there is something to paste); Shift+click Delete deletes permanently after confirmation.
 - **Run as administrator** for programs, batch files and shortcuts to them (where Windows supports it), through Windows' own UAC prompt.
+- **Send to → Desktop (create shortcut)** for selected files and folders: real Windows shortcuts on your actual (also OneDrive-redirected) Desktop, never replacing an existing item; Ctrl+Z removes them.
 - **Open Git Bash here** for a folder or the current folder's background (also in the command palette) when Git for Windows is installed.
 - Cut and delete mixed multi-selections through the toolbar, context menu or keyboard. If a cut/paste move is skipped or only partly completed, pending items remain cut for another attempt.
 - Copies and moves (paste and drag-and-drop) run in the background with Windows' own progress window, as in File Explorer: keep browsing, switching tabs and previewing while files transfer, and bring Fyltrix in front of the progress window at any time. Name conflicts are still asked, without blocking the rest of Fyltrix. Closing Fyltrix waits until running transfers finish or are cancelled in their progress window.

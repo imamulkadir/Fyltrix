@@ -29,6 +29,7 @@ public static class ContextMenuActions
         new("cut", "Cut", Is("Cut")),
         new("copy", "Copy", Is("Copy")),
         new("paste", "Paste", Is("Paste", "Paste into folder")),
+        new("sendto", "Send to → Desktop (create shortcut)", Is("Send to")),
         new("copypath", "Copy path", Is("Copy path", "Copy folder path", "Copy archive path")),
         new("rename", "Rename", Is("Rename")),
         new("delete", "Delete", Is("Delete")),

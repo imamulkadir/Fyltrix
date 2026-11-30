@@ -1,5 +1,50 @@
 # Installation and update infrastructure progress
 
+## Shell Stage 1 — Send to → Desktop (create shortcut) (2026-11-30)
+
+Status: **Implemented and verified with automated tests; owner check on the real Desktop pending (automated tests never write there).**
+
+**Found:** Fyltrix had no Send to menu. Known-folder and shell-link interop existed only in pieces (`AppSettings.DownloadsFolder`, and the read-only `IShellLinkW` in `Elevation`).
+
+**Change:**
+- **New `src/Fyltrix/Core/DesktopShortcuts.cs`:**
+  - **Desktop location:** `SHGetKnownFolderPath(FOLDERID_Desktop)`, so redirected and OneDrive desktops work, with a test override.
+  - **Shortcuts:** genuine `.lnk` files written through `IShellLinkW` + `IPersistFile` on Fyltrix's STA shell thread. Files get their folder as the working directory; folders have none.
+  - **Existing shortcuts:** an existing `.lnk` is cloned as itself (Load/Save, not resolved), so a broken shortcut stays as it was.
+  - **Names:** "Report - Shortcut.lnk"; a shortcut is sent under its own name. Free names "(2)", "(3)"… are reserved with `FileMode.CreateNew`, so an existing desktop item is never overwritten.
+  - **Verification:** each new link is read back and kept only if it points exactly at its original. A path longer than Windows shortcuts can store is reported, and no wrong link is left.
+  - **Failures:** each item succeeds or fails on its own (missing source, no permission, too long), and the error is explained.
+- **New `src/Fyltrix/UI/MainWindow.SendTo.cs`:**
+  - runs off the UI thread
+  - Ctrl+Z (`CreatedUndo`) removes the created shortcuts
+  - tabs showing the Desktop refresh
+  - the outcome goes to the status bar: success, partial ("Created 2 of 3… Couldn't create 'x': reason"), or none; no dialogs
+- **Context menu (`MainWindow.cs`):** a **Send to** submenu with **Desktop (create shortcut)** before Copy path:
+  - for real files and folders, multi-selection in selection order, and search results
+  - not for archive entries or drives
+  - not in the icon row
+- **`MainWindow.Customize.cs`:** the new `sendto` id makes the submenu hideable in Settings.
+
+**Tests:** new `SendToDesktopTests` (9), all against a temporary Desktop. They cover:
+- file, folder, executable, an existing shortcut and a broken shortcut
+- target and working directory read back through IShellLink; the original byte-for-byte unchanged
+- duplicate names (an existing file and a folder of the same name kept), several items in order
+- Unicode names, spaces, partial failure (a missing source)
+- a very long path (reported, nothing left behind)
+- a Desktop denied by ACL (reported, nothing left behind)
+- the real Known Folder resolution (read-only)
+- the context menu with a redirected Desktop and status lines, the undo entry, hiding in Settings, no Desktop available
+- archive entries and drives not offered
+
+Full application suite: **689/689**.
+
+**Not verified:** a real OneDrive Desktop, a network/mapped-drive target, and creation on the owner's real Desktop. These need a manual check.
+
+Files:
+- `src/Fyltrix/Core/DesktopShortcuts.cs` (new), `src/Fyltrix/UI/MainWindow.SendTo.cs` (new), `src/Fyltrix/UI/MainWindow.cs`, `src/Fyltrix/UI/MainWindow.Customize.cs`
+- `tests/Fyltrix.Tests/SendToDesktopTests.cs` (new)
+- `README.md`, `CHANGELOG.md`, this file, `docs/IMPLEMENTATION_STATUS.md`
+
 ## UI reliability Stage 3 — Details icons and thumbnail reliability (2026-11-30)
 
 Status: **Implemented and verified with automated tests; owner check of real default-program icons pending.**

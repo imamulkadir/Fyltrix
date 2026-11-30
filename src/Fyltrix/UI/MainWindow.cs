@@ -870,6 +870,14 @@ public sealed partial class MainWindow : Window, IFolderHost
             m.Items.Add(Theme.MenuItem("Compare these two", "\uE8AB", CompareSelection, "Ctrl+D"));
 
         m.Items.Add(new Separator());
+        if (CanSendToDesktop(sel))
+        {
+            var targets = sel.Select(s => s.FullPath).ToList(); // in selection order
+            m.Items.Add(Theme.SubMenu("Send to", "\uE724", new object[]
+            {
+                Theme.MenuItem("Desktop (create shortcut)", "\uE7F4", () => _ = SendToDesktopAsync(targets)),
+            }));
+        }
         m.Items.Add(Theme.MenuItem("Copy path", "\uE71B", () => SetClipboardText(string.Join(Environment.NewLine, sel.Select(s => s.FullPath))), "Ctrl+Shift+C"));
 
         if (!first.IsDrive)
