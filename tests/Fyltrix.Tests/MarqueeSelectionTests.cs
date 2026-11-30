@@ -326,7 +326,7 @@ public class MarqueeSelectionTests
                 Assert.NotEmpty(view.SelectedItems);
                 var copy = (Button)window.ToolbarForTest.Single(b => b.Id == "copy").Element;
                 Assert.True(copy.IsEnabled);
-                Assert.True(MainWindowUiTests.Item(window.BuildContextMenu(view, view.SelectedItems), "Copy").IsEnabled);
+                Assert.True(MainWindowUiTests.Action(window.BuildContextMenu(view, view.SelectedItems), "Copy").IsEnabled);
                 view.CancelMarquee();
                 Assert.False(copy.IsEnabled);
                 Assert.False(view.MarqueeAutoScrolling);

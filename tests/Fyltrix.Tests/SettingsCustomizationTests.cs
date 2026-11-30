@@ -258,6 +258,7 @@ public class SettingsCustomizationTests
                 // the background menu too, and every action shown again after "Restore default context menu"
                 var bg = w.BuildContextMenu(view, new List<FileItem>());
                 Assert.DoesNotContain("Paste", bg.Items.OfType<MenuItem>().Select(m => m.Header as string));
+                Assert.Empty(ContextActionBar.Buttons(bg)); // a hidden action is left out of the icon row too
                 var dlg = new SettingsWindow(w, w.Settings, templates: new List<Core.Templates.FileTemplate>(), host: w.SettingsHostFor());
                 Assert.False(dlg.MenuActionChecks["properties"].IsChecked);
                 dlg.RestoreDefaultMenu();

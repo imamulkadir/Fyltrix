@@ -13,10 +13,11 @@ namespace Fyltrix.Tests;
 public class BackgroundMenuUiTests
 {
     private static bool IsFolderMenu(ContextMenu m) =>
-        MainWindowUiTests.AllItems(m).Any(i => (i.Header as string) == "New folder") && MainWindowUiTests.AllItems(m).Any(i => (i.Header as string) == "Paste");
+        MainWindowUiTests.AllItems(m).Any(i => (i.Header as string) == "New folder")
+        && ContextActionBar.Buttons(m).All(b => System.Windows.Automation.AutomationProperties.GetName(b) == "Paste"); // Paste only, when there is something to paste
 
     private static bool IsItemMenu(ContextMenu m) =>
-        MainWindowUiTests.AllItems(m).Any(i => (i.Header as string) == "Rename") && !IsFolderMenu(m);
+        ContextActionBar.Buttons(m).Any(b => System.Windows.Automation.AutomationProperties.GetName(b) == "Rename") && !IsFolderMenu(m);
 
     private static TempDir Crowded()
     {

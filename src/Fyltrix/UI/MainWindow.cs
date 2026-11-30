@@ -811,9 +811,10 @@ public sealed partial class MainWindow : Window, IFolderHost
         if (sel.Count == 0)
         {
             bool real = view.CanModify;
+            // Windows 11 style: a row of icons on top; on the background only Paste (into the folder shown).
+            AddActionBar(m, BackgroundActions(canPaste));
             m.Items.Add(Theme.MenuItem("New folder", "\uE8F4", NewFolder, "Ctrl+Shift+N", real));
             m.Items.Add(Theme.SubMenu("New", "\uE710", real ? NewMenuItems() : Array.Empty<object>(), real));
-            m.Items.Add(Theme.MenuItem("Paste", "\uE77F", Paste, "Ctrl+V", canPaste));
             m.Items.Add(Theme.MenuItem(_undo.CanUndo ? "Undo: " + Shorten(_undo.NextDescription!) : "Undo", "\uE7A7", Undo, "Ctrl+Z", _undo.CanUndo));
             m.Items.Add(new Separator());
             m.Items.Add(Theme.MenuItem("Refresh", "\uE72C", RefreshActive, "F5"));
@@ -837,6 +838,7 @@ public sealed partial class MainWindow : Window, IFolderHost
         }
 
         var first = sel[0];
+        if (!view.IsArchive && !first.IsDrive) AddActionBar(m, ItemActions(view, sel));
         var open = Theme.MenuItem("Open", "\uE8E5", () => OpenItem(view, first), "Enter");
         open.FontWeight = FontWeights.SemiBold;
         m.Items.Add(open);
@@ -869,21 +871,12 @@ public sealed partial class MainWindow : Window, IFolderHost
         if (files.Count == 2 && sel.Count == 2)
             m.Items.Add(Theme.MenuItem("Compare these two", "\uE8AB", CompareSelection, "Ctrl+D"));
 
-        if (!first.IsDrive)
-        {
-            m.Items.Add(new Separator());
-            m.Items.Add(Theme.MenuItem("Cut", "\uE8C6", () => CopySelection(true), "Ctrl+X"));
-            m.Items.Add(Theme.MenuItem("Copy", "\uE8C8", () => CopySelection(false), "Ctrl+C"));
-            if (sel.Count == 1 && first.IsDirectory && (_clipboardFiles || _clipboardImage))
-                m.Items.Add(Theme.MenuItem("Paste into folder", "\uE77F", () => PasteInto(first.FullPath)));
-        }
+        m.Items.Add(new Separator());
         m.Items.Add(Theme.MenuItem("Copy path", "\uE71B", () => SetClipboardText(string.Join(Environment.NewLine, sel.Select(s => s.FullPath))), "Ctrl+Shift+C"));
 
         if (!first.IsDrive)
         {
             m.Items.Add(new Separator());
-            m.Items.Add(Theme.MenuItem("Rename", "\uE8AC", RenameSelection, "F2"));
-            m.Items.Add(Theme.MenuItem("Delete", "\uE74D", () => DeleteSelection(false), "Del"));
             m.Items.Add(Theme.MenuItem("Delete permanently", "\uE74D", () => DeleteSelection(true), "Shift+Del"));
         }
 

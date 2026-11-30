@@ -77,7 +77,7 @@ public class ToolbarBehaviorTests
                 Select(); State(false, false, false, false);
                 Assert.False(Button(w, "paste").IsEnabled);
                 Select("folder"); State(true, true, false, false);
-                Assert.True(MainWindowUiTests.Item(w.BuildContextMenu(view, view.SelectedItems), "Rename").IsEnabled);
+                Assert.True(MainWindowUiTests.Action(w.BuildContextMenu(view, view.SelectedItems), "Rename").IsEnabled);
                 // Routed click raised programmatically still cannot execute a disabled command.
                 Click(Button(w, "quickview"));
                 w.HandleFileShortcut(Key.Space, false, false);

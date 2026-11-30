@@ -30,6 +30,13 @@ public class MainWindowUiTests
 
     internal static void Click(MenuItem mi) => mi.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
 
+    /// <summary>A button of the context menu's icon row (Cut, Copy, Paste, Rename, Delete) by its accessible name.</summary>
+    internal static Button Action(ContextMenu menu, string name) =>
+        ContextActionBar.Buttons(menu).FirstOrDefault(b => System.Windows.Automation.AutomationProperties.GetName(b) == name)
+        ?? throw new Xunit.Sdk.XunitException($"Icon '{name}' not found. Have: {string.Join(" | ", ContextActionBar.Buttons(menu).Select(System.Windows.Automation.AutomationProperties.GetName))}");
+
+    internal static void Press(Button button) => button.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
+
     private static void MakeData(TempDir t)
     {
         t.File("src/Project/README.md", "# Project");

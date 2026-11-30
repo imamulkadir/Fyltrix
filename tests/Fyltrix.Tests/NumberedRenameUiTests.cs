@@ -40,13 +40,13 @@ public class NumberedRenameUiTests
                 window.NumberedRenameErrorForTest = message => Assert.Fail(message);
                 Assert.True(Button(window, "rename").IsEnabled);
                 var menu = window.BuildContextMenu(view, view.SelectedItems);
-                Assert.True(MainWindowUiTests.Item(menu, "Rename").IsEnabled);
+                Assert.True(MainWindowUiTests.Action(menu, "Rename").IsEnabled);
                 Assert.True(MainWindowUiTests.Item(menu, "Batch rename…").IsEnabled);
                 Assert.NotEqual("F2", MainWindowUiTests.Item(menu, "Batch rename…").InputGestureText);
                 Assert.Contains(window.PaletteEntries(""), entry => entry.Title == "Batch rename…");
                 if (route == "keyboard") window.HandleFileShortcut(Key.F2, false, false);
                 else if (route == "toolbar") Click(Button(window, "rename"));
-                else if (route == "menu") MainWindowUiTests.Click(MainWindowUiTests.Item(menu, "Rename"));
+                else if (route == "menu") MainWindowUiTests.Press(MainWindowUiTests.Action(menu, "Rename"));
                 else window.PaletteEntries("").Single(entry => entry.Title == "Rename").Run();
                 for (int i = 0; i < visible.Length; i++)
                 {

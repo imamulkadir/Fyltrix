@@ -1,5 +1,82 @@
 # Installation and update infrastructure progress
 
+## Context menus Stage 3 follow-up — Paste icon only when there is something to paste (2026-11-30)
+
+Status: **Implemented and verified with automated tests; owner re-check pending.**
+
+**Owner request:** with nothing to paste, the Paste icon shouldn't appear in the context menu.
+
+**Change (`MainWindow.ActionBar.cs`):**
+- The Paste action is added to the icon row only when the clipboard holds pasteable files or an image (`_clipboardFiles || _clipboardImage`), as in Windows 11.
+- When something is pasteable but the destination can't take it (e.g. a read-only folder), Paste is still shown, disabled, so the reason stays visible.
+- On a folder's background, where Paste is the only icon, there is no row at all when nothing can be pasted, and no orphaned separator.
+
+**Tests:**
+- `ContextActionBarTests`:
+  - with clipboard files: five icons and the background shows Paste, enabled
+  - with an empty clipboard: Cut, Copy, Rename, Delete for files and folders, no row on the background, and "New folder" first
+  - hidden-actions case updated
+- `BackgroundMenuTests`' folder-menu check accepts the background row only as "Paste" (or no row).
+- Menu-related groups: **97/97**. Full application suite: **655/655**.
+
+Files: `src/Fyltrix/UI/MainWindow.ActionBar.cs`, `tests/Fyltrix.Tests/ContextActionBarTests.cs`, `tests/Fyltrix.Tests/BackgroundMenuTests.cs`, `README.md`, `CHANGELOG.md`, this file, `docs/IMPLEMENTATION_STATUS.md`.
+
+## Context menus Stage 3 — Windows 11-style icon row (2026-11-30)
+
+Status: **Implemented and verified with automated tests and rendered screenshots; live keyboard focus movement and real menu interaction need owner acceptance.**
+
+**Existing behavior:**
+- Cut, Copy, Paste into folder, Rename, Delete and Delete permanently were vertical menu entries in `MainWindow.BuildContextMenuCore`, enabled through `ApplyMenuAvailability` and hideable by header ids (`ContextMenuActions`).
+- The background menu had a vertical Paste.
+- Archive and drive menus have their own entries.
+
+**Implementation:**
+- `src/Fyltrix/UI/ContextActionBar.cs` (new), the reusable row:
+  - A non-highlighting `MenuItem` (template = header only, `StaysOpenOnClick`) whose header is one horizontal `StackPanel` of focusable 40×34 icon `Button`s using `Theme.Icon` glyphs and the theme's button style (hover, pressed, disabled, focus).
+  - Each button has a tooltip, an accessible name and help text; tooltips also show on disabled buttons.
+  - A click closes the menu, then runs the action. The Shift state is read **at the click** (`Modifiers` is injectable for tests), so a stale modifier can't make a delete permanent.
+  - Left/Right move between icons; reaching the row moves focus to its first enabled icon.
+  - `Buttons(menu)` is exposed for tests.
+- `src/Fyltrix/UI/MainWindow.ActionBar.cs` (new):
+  - `AddActionBar` inserts the row plus a separator at the top and **leaves out actions hidden in Settings** (same ids: cut, copy, paste, rename, delete); with none left, there is no row.
+  - `BackgroundActions` is Paste only, into the shown folder.
+  - `ItemActions` is Cut, Copy, Paste, Rename, Delete in that order. All use the existing handlers (`CopySelection`, `Paste`/`PasteInto`, `RenameSelection` with single inline or multi numbered rename, `DeleteSelection`) and the existing `Availability` state.
+  - Paste on a single folder pastes **into** it (the former "Paste into folder" rule and its writability check, tooltip "Paste into '<name>'"); otherwise it pastes into the shown folder.
+  - Delete recycles; Shift+click goes to `DeleteSelection(permanent: true)` with its existing confirmation.
+- `MainWindow.BuildContextMenuCore`:
+  - The vertical Cut, Copy, Paste into folder, Rename and Delete entries are removed from item menus, and the vertical Paste from the background menu; they're in the row now.
+  - **Delete permanently** stays in the list (keyboard users and discoverability), plus a separator before Copy path.
+  - Archive-content and drive menus are unchanged and have no row.
+- No configuration migration was needed: hidden-action ids are reused.
+
+**Tests:**
+- New `ContextActionBarTests` (5):
+  - order and contents for one file, two files, a folder and mixed selections: exactly Cut, Copy, Paste, Rename, Delete in one horizontal row at the top with a separator; old vertical entries gone; Delete permanently, Open and Properties present; focusable buttons with tooltip and help text
+  - availability (Paste disabled until the clipboard has files); background has Paste only and is enabled by clipboard data
+  - commands: Copy fills the clipboard; Paste on a folder goes into it; Paste on a file goes into the shown folder and copies, never moves
+  - Delete recycles with no confirmation; Shift+click asks first, deletes nothing when declined and deletes permanently when confirmed
+  - hidden actions are omitted; with all five hidden there's no row and no leading separator
+  - UI Automation: each icon is a Button with a name; enabled icons are keyboard-focusable, the disabled Paste isn't; Invoke closes the menu and then runs Copy
+- Existing tests that used the vertical entries as their "menu" route now use the icon row: `BackgroundMenuTests`, `MarqueeSelectionTests`, `MultiFileOperationsTests` (Cut/Delete via the row, "Delete permanently" still a menu item), `NumberedRenameUiTests`, `SettingsCustomizationTests` (+ hidden Paste leaves no row), `ToolbarBehaviorTests`. The menu-related groups passed **114/114**.
+- New tests passed **5/5 in three runs**. Full application suite: **655/655**.
+
+**Visual verification:** real menus were rendered off-screen to PNG (session scratchpad `menus/`):
+- item menu for an .exe at 100% and 150% (dark)
+- folder menu (dark)
+- background menu (dark)
+- item menu in the light theme
+
+Each shows a compact single row with even spacing, a dimmed disabled Paste, no clipping and no extra menu width, followed by the existing entries.
+
+**Not verified:**
+- moving real keyboard focus with arrows/Tab into the row on screen (the tests don't activate windows)
+- hover/pressed visuals live
+- the System theme and multi-monitor placement
+
+Files: `src/Fyltrix/UI/ContextActionBar.cs` (new), `src/Fyltrix/UI/MainWindow.ActionBar.cs` (new), `src/Fyltrix/UI/MainWindow.cs`, tests (`ContextActionBarTests.cs` new, `MainWindowUiTests.cs` helpers, six updated suites), `README.md`, `CHANGELOG.md`, this file, `docs/IMPLEMENTATION_STATUS.md`.
+
+Suggested commit: `feat(ui): add Windows 11-style context menu action toolbar`.
+
 ## Context menus Stage 2 — Open Git Bash here (2026-11-30)
 
 Status: **Implemented and verified with automated tests; a real Git Bash window was deliberately not opened in tests (owner check).**

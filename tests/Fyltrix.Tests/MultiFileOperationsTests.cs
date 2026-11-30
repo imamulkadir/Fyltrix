@@ -41,11 +41,11 @@ public class MultiFileOperationsTests
                     Assert.True(Button(window, "cut").IsEnabled);
                     Assert.True(Button(window, "delete").IsEnabled);
                     var menu = window.BuildContextMenu(view, view.SelectedItems);
-                    Assert.True(MainWindowUiTests.Item(menu, "Cut").IsEnabled);
-                    Assert.True(MainWindowUiTests.Item(menu, "Delete").IsEnabled);
+                    Assert.True(MainWindowUiTests.Action(menu, "Cut").IsEnabled);
+                    Assert.True(MainWindowUiTests.Action(menu, "Delete").IsEnabled);
                     if (route == "keyboard") window.HandleFileShortcut(Key.X, true, false);
                     else if (route == "toolbar") Click(Button(window, "cut"));
-                    else Click(MainWindowUiTests.Item(menu, "Cut"));
+                    else MainWindowUiTests.Press(MainWindowUiTests.Action(menu, "Cut"));
                     var paths = Assert.IsType<string[]>(clipboard.Data!.GetData(DataFormats.FileDrop));
                     Assert.Equal(view.SelectedItems.Select(i => i.FullPath).Order(), paths.Order());
                     Assert.Equal(3, paths.Length);
@@ -122,7 +122,8 @@ public class MultiFileOperationsTests
                 Assert.Equal(3, view.SelectedItems.Count);
                 if (route == "keyboard") window.HandleFileShortcut(Key.Delete, false, permanent);
                 else if (route == "toolbar") Click(Button(window, "delete"));
-                else Click(MainWindowUiTests.Item(window.BuildContextMenu(view, view.SelectedItems), permanent ? "Delete permanently" : "Delete"));
+                else if (permanent) Click(MainWindowUiTests.Item(window.BuildContextMenu(view, view.SelectedItems), "Delete permanently"));
+                else MainWindowUiTests.Press(MainWindowUiTests.Action(window.BuildContextMenu(view, view.SelectedItems), "Delete"));
                 Assert.Equal(permanent ? 1 : 0, confirmations);
                 if (permanent && !confirm)
                 {
@@ -167,7 +168,7 @@ public class MultiFileOperationsTests
                 window.OnSelectionChanged(window.View);
                 if (route == "keyboard") window.HandleFileShortcut(Key.Delete, false, false);
                 else if (route == "toolbar") Click(Button(window, "delete"));
-                else Click(MainWindowUiTests.Item(window.BuildContextMenu(window.View, window.View.SelectedItems), "Delete"));
+                else MainWindowUiTests.Press(MainWindowUiTests.Action(window.BuildContextMenu(window.View, window.View.SelectedItems), "Delete"));
                 Assert.Equal(paths.Order(), Assert.Single(bin.Requests).Order());
                 Assert.True(File.Exists(paths[1]));
                 Assert.False(File.Exists(paths[0])); Assert.False(Directory.Exists(paths[2]));
