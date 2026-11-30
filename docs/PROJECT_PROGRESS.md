@@ -1,5 +1,45 @@
 # Installation and update infrastructure progress
 
+## Release 0.1.14 published (2026-11-30)
+
+The owner published `v0.1.14` as Latest at 11:16:58 UTC. Read-only checks by the agent:
+- **Assets:** 6, with no draft or pre-release flag.
+- **Signed metadata:** the uploaded `Fyltrix-release.json` and `.sig` digests and downloaded bytes equal the locally signed files.
+- **Verification:** the update tool's `verify` checked the published release record (authenticated API), the published manifest and signature, and the pinned public key. It reported no failure for both the ZIP and Setup.
+- **Not yet done:** the public-feed `check` for an installed 0.1.13 was rate-limited (unauthenticated GitHub API, retry after 12:09 UTC). It is still to be repeated.
+
+**Owner acceptance:** update an installed 0.1.13 in-app (close Settings first; 0.1.13 has the old behaviour), then confirm that settings are preserved and that previews and Compare work.
+
+## Release 0.1.14 draft verified and signed locally (2026-11-30)
+
+Status: **The signed metadata was handed to the owner for upload and publishing. The agent did not upload or publish anything.**
+
+**Tag and runs:**
+- `v0.1.14` is at `6677e22`, both locally and on the remote.
+- The manual run 46402880745 and the tag run 46404285515 were green on that commit; the tag run passed all 12 steps.
+- The earlier manual run 46401537752 on `8a60324` failed for test-only reasons (see the preparation entry).
+
+**Draft:**
+- **Assets:** a stable draft (https://github.com/imamulkadir/Fyltrix/releases/tag/untagged-f73a88f99dbae9a5814a) with exactly the 4 expected assets.
+- **Checksums:**
+  - ZIP `0bb9d4d5…3035` (88,158,445 bytes) equals its `.sha256` and GitHub's digest.
+  - Setup `d2ffea71…67b7` (62,755,735 bytes) equals its `.sha256` and GitHub's digest.
+- **Provenance:** `gh attestation verify` (repository, workflow, `refs/tags/v0.1.14`, commit, no self-hosted runners) exited with 0 for both packages.
+- **ZIP contents:**
+  - `UPDATE_PROTOCOL` is the unchanged 36-byte token.
+  - `current.json` names 0.1.14.
+  - `app-0.1.14/Fyltrix.dll` ProductVersion is `0.1.14+6677e223364ff5332ced128251563511d57a9507`.
+- **Notes:** the draft notes equal the `## [0.1.14]` changelog section.
+
+**Signing:**
+- The runbook's sign-only script ran once. It was adapted to reuse the already-downloaded draft files (slow link); they were re-verified through the same checksum and attestation gates.
+- The signing tool was built from a clean `git archive` of the tag and signed with the pinned key in `%LocalAppData%\Fyltrix-Signing`. The draft assets were unchanged during signing.
+- Output, in `%TEMP%\Fyltrix-release-0.1.14-5b888865c0374133a6fe3e5afdf5c812\signed`:
+  - `Fyltrix-release.json`: 327 bytes, sha256 `db31830364b1f9a7f7569241e973525d78b6950258a6d1ec75e12a517509080b`
+  - `Fyltrix-release.json.sig`: 88 bytes, sha256 `6eb680eda6678bc478f73f9c3371ef69efb5e9109941821f744155f469588fef`
+
+**Owner:** upload the two files to the draft, then publish it as Latest.
+
 ## Release 0.1.14 preparation (2026-11-30)
 
 Status: **Prepared locally; owner commit, push, manual workflow run and tag pending.**
