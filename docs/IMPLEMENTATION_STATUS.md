@@ -4,6 +4,43 @@ Keep this file current. An agent resuming after context compaction should read i
 
 ## Current state (read first)
 
+### UI reliability Stage 2 — live drive storage in the sidebar (2026-11-30)
+
+Status: **Implemented and verified with automated tests; owner acceptance with real drives pending.**
+
+**Root cause (confirmed):** the sidebar's drive figures were read only when the sidebar was first built or when This PC loaded. Nothing refreshed them after file operations or device changes, and there was no periodic check. See `docs/UI_RELIABILITY_INVESTIGATION.md` §2.
+
+**Change (`MainWindow.DriveUsage.cs`):**
+- **Triggers:** a debounced refresh (750 ms, one background query) after:
+  - copy and move, including both drives of a cross-drive move
+  - delete
+  - a change in any shown folder (`FolderView.ContentChanged`)
+  - a volume arriving or leaving (`WM_DEVICECHANGE`)
+- **Reconciliation:** about once a minute while the window is visible and not minimised.
+- **Bounded queries:** one query at a time; per-drive volume queries are shared while still running, so a hung drive holds at most one thread.
+- **Slow drives:** a drive that doesn't answer in time keeps its last figures.
+- **No rebuild for figure changes:** the figures update in place.
+- **Volume APIs only:** `DriveInfo` is used, and no drive or folder is enumerated.
+
+**Tests:**
+- new `DriveUsageRefreshTests` (8) with simulated drives
+- `PlacesTests` unchanged and passing
+- full application suite **673/673**
+
+**Known limitations:**
+- Changes by other programs in folders that aren't shown appear at the next reconciliation (up to about 1 minute).
+- A sustained stream of changes in a shown folder postpones the debounced refresh until it pauses; the reconciliation still runs.
+
+**Owner follow-up (same day):** refresh **immediately** (no 750 ms wait) after paste, copy/move, delete and undo, and when switching back to Fyltrix (at most once per 5 s). Fyltrix has no uninstall action, so a program uninstalled in Windows Settings shows on return to Fyltrix. A request made while a query is answering now re-queries straight after it. Tests: `DriveUsageRefreshTests` 10/10 (added: delete refreshes immediately, activation refresh throttled; the move test now proves immediacy). Full application suite: RESULTS3.
+
+Files:
+- `src/Fyltrix/UI/MainWindow.DriveUsage.cs` (new)
+- `src/Fyltrix/UI/MainWindow.cs`
+- `src/Fyltrix/UI/FolderView.cs`
+- `src/Fyltrix/Core/FileItem.cs`
+- `tests/Fyltrix.Tests/DriveUsageRefreshTests.cs`
+- `docs/UI_RELIABILITY_INVESTIGATION.md`, this file, `docs/IMPLEMENTATION_STATUS.md`, `CHANGELOG.md`
+
 ### UI reliability Stage 1 — Install and restart closes Fyltrix's windows (2026-11-30)
 
 Status: **Implemented and verified with automated tests; owner acceptance of the real modal Settings path and a real installed update pending.**

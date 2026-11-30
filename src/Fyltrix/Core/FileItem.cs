@@ -63,6 +63,8 @@ public sealed class FileItem : INotifyPropertyChanged
     // ---------- drives (This PC): capacity and free space, -1 when unknown (not ready, not responding) ----------
     public long DriveTotal { get; init; } = -1;
     public long DriveFree { get; init; } = -1;
+    /// <summary>False when the drive didn't answer in time (its figures are unknown, not "none").</summary>
+    public bool DriveAnswered { get; init; } = true;
     public bool HasUsage => IsDrive && DriveTotal > 0 && DriveFree >= 0;
     public double UsedFraction => HasUsage ? Math.Clamp(1 - (double)DriveFree / DriveTotal, 0, 1) : 0;
     /// <summary>Under 10 % free, like Explorer: the bar turns red.</summary>

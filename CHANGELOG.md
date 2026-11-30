@@ -14,6 +14,7 @@ The release workflow uses that exact section as the GitHub release notes.
 
 ### Fixed
 
+- The sidebar's drive usage ("x GB free of y GB") now stays current: it updates right after a paste, copy, move (both drives), delete or undo, when you switch back to Fyltrix (for example after uninstalling a program in Windows), shortly after files change in a folder you're viewing or a USB drive or card is connected or removed, and about once a minute for other changes. Only Windows' drive figures are read, in the background; a drive that is slow to answer keeps its last figures.
 - **Install and restart** now closes Fyltrix's own windows for you (Settings, Compare, Quick View and other tools) instead of asking you to close them first. With Settings open, it asks whether to save your Settings changes or close Settings without saving. Active file operations, automation and sharing still prevent installation, with the reason shown, and an image editor with unsaved changes is never closed.
 
 ## [0.1.13] - 2026-11-15

@@ -104,6 +104,8 @@ public sealed partial class FolderView : Grid
     /// folder's own view mode on (see MainWindow.ApplyView), so a folder never shows briefly in the previous folder's view.</summary>
     public Action<FolderView>? LocationChanging { get; set; }
     public event EventHandler? ItemsLoaded;
+    /// <summary>The folder's contents changed on disk (raised once per burst of changes, also for a tab in the background).</summary>
+    public event EventHandler? ContentChanged;
 
     public FolderView(IFolderHost host, string path, string? select = null)
     {
@@ -122,6 +124,7 @@ public sealed partial class FolderView : Grid
             _refreshTimer.Stop();
             if (Items.Any(i => i.IsEditing)) { _refreshTimer.Start(); return; } // don't kill an inline rename
             if (IsSearchResults || _closed) return;
+            ContentChanged?.Invoke(this, EventArgs.Empty);
             // a tab in the background doesn't re-read its folder on every change (a busy Downloads folder in a hidden tab
             // kept listing it again and again): it notes the change and refreshes once when it is shown
             if (!IsVisible) { _changedWhileHidden = true; return; }
@@ -619,18 +622,33 @@ public sealed partial class FolderView : Grid
 
     /// <summary>The drives for This PC, each with its capacity and free space when it answers in time. Every drive is asked
     /// on its own task, so one slow drive delays the page by at most <see cref="DriveTimeoutMs"/> and never hides the others.</summary>
+    private static readonly Dictionary<string, Task<(bool Ready, string Label, long Total, long Free)>> _volumeQueries = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>One drive's volume figures (Windows' volume API, no scan). A drive that is still answering an earlier query
+    /// shares it, so a hung network share or sleeping disk holds at most one thread however often the drives are asked.</summary>
+    private static Task<(bool Ready, string Label, long Total, long Free)> VolumeQuery(DriveInfo d)
+    {
+        lock (_volumeQueries)
+        {
+            if (_volumeQueries.TryGetValue(d.Name, out var running) && !running.IsCompleted) return running;
+            var query = Task.Run(() =>
+            {
+                try
+                {
+                    if (!d.IsReady) return (Ready: false, Label: "", Total: -1L, Free: -1L);
+                    return (Ready: true, Label: d.VolumeLabel, Total: d.TotalSize, Free: d.AvailableFreeSpace);
+                }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return (Ready: false, Label: "", Total: -1L, Free: -1L); }
+            });
+            _volumeQueries[d.Name] = query;
+            return query;
+        }
+    }
+
     internal static List<FileItem> Drives()
     {
         var drives = DriveInfo.GetDrives();
-        var queries = drives.Select(d => Task.Run(() =>
-        {
-            try
-            {
-                if (!d.IsReady) return (Ready: false, Label: "", Total: -1L, Free: -1L);
-                return (Ready: true, Label: d.VolumeLabel, Total: d.TotalSize, Free: d.AvailableFreeSpace);
-            }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return (Ready: false, Label: "", Total: -1L, Free: -1L); }
-        })).ToArray();
+        var queries = drives.Select(d => VolumeQuery(d)).ToArray();
         try { Task.WaitAll(queries, DriveTimeoutMs); } catch (AggregateException) { }
 
         var list = new List<FileItem>();
@@ -647,7 +665,7 @@ public sealed partial class FolderView : Grid
             var item = new FileItem(d.Name, true, -1, DateTime.MinValue, false,
                 $"{(string.IsNullOrWhiteSpace(q.Label) ? type : q.Label)} ({letter})")
             {
-                IsDrive = true, DriveTotal = q.Ready ? q.Total : -1, DriveFree = q.Ready ? q.Free : -1,
+                IsDrive = true, DriveTotal = q.Ready ? q.Total : -1, DriveFree = q.Ready ? q.Free : -1, DriveAnswered = queries[i].IsCompleted,
             };
             item.TypeName = !queries[i].IsCompleted ? type + " · not responding" : q.Ready ? type : type + " · not available";
             list.Add(item);

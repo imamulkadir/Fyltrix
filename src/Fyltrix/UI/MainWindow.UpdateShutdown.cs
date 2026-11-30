@@ -72,7 +72,7 @@ public sealed partial class MainWindow
     {
         _updatePastes++;
         try { await PasteIntoAsync(target); }
-        finally { _updatePastes--; }
+        finally { _updatePastes--; RequestDriveRefresh(immediate: true); } // a pasted image (files also refresh after their transfer)
     }
     private IDisposable TrackUpdateWork()
     {

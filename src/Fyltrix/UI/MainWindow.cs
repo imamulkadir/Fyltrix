@@ -82,8 +82,8 @@ public sealed partial class MainWindow : Window, IFolderHost
         Content = BuildLayout();
         ApplyToolbar();
         Mark("layout");
-        SourceInitialized += (_, _) => { TaskbarIdentity.Apply(this); Shell.UseDarkTitleBar(this); AppIcon.ApplyToHwnd(this); StartClipboardNotifications(); };
-        Activated += (_, _) => { RefreshClipboardState(); CheckDestination(); };
+        SourceInitialized += (_, _) => { TaskbarIdentity.Apply(this); Shell.UseDarkTitleBar(this); AppIcon.ApplyToHwnd(this); StartClipboardNotifications(); StartDriveMonitoring(); };
+        Activated += (_, _) => { RefreshClipboardState(); CheckDestination(); RefreshDrivesOnActivation(); };
         PreviewKeyDown += OnKeyDown;
         Closing += (_, e) =>
         {
@@ -110,6 +110,7 @@ public sealed partial class MainWindow : Window, IFolderHost
             notifications?.Dispose();
             manualUpdates?.Dispose();
             StopClipboardNotifications();
+            StopDriveMonitoring();
             DisposeSharing();
             JobWindow.CancelAll();
             _quickView?.Close();
@@ -388,6 +389,7 @@ public sealed partial class MainWindow : Window, IFolderHost
         view.Visibility = Visibility.Collapsed;
         view.TitleChanged += (_, _) => UpdateTabHeader(tab);
         view.ItemsLoaded += (_, _) => { MarkCut(view); if (view.IsThisPC) SetSidebarDrives(view.Items); if (View == view) CheckDestination(); };
+        view.ContentChanged += (_, _) => RequestDriveRefresh(); // something in a shown folder changed: free space may have too
         HookView(view);
         _tabs.Add(tab);
         _tabStrip.Children.Add(header);
@@ -537,6 +539,7 @@ public sealed partial class MainWindow : Window, IFolderHost
         if (refreshDrives) _ = RefreshSidebarDrives();
 
         _sidebar.Children.Clear();
+        _sidebarDriveRows.Clear();
         if (Settings.ShowQuickAccess && Section("Quick access"))
             foreach (var place in LocationIcons.QuickAccess().Where(p => !Settings.HiddenQuickAccess.Contains(p.Name, StringComparer.OrdinalIgnoreCase)))
                 SidebarItem(place.Name, place.Path, place.Glyph, place.Brush);
@@ -569,18 +572,11 @@ public sealed partial class MainWindow : Window, IFolderHost
     private async Task RefreshSidebarDrives()
     {
         int version = ++_driveRefresh;
-        var drives = await Task.Run(FolderView.Drives);
+        DriveQueryCount++;
+        var drives = await Task.Run(QueryDrives);
         if (version != _driveRefresh) return; // a newer refresh (or This PC's own list) came in meanwhile
+        // This PC passes the list it just loaded to SetSidebarDrives too, so opening it updates the sidebar without asking twice.
         SetSidebarDrives(drives);
-    }
-
-    /// <summary>The sidebar's drives from a fresh list (This PC passes the one it just loaded, so opening or refreshing This PC
-    /// updates the sidebar too, without asking the drives twice).</summary>
-    private void SetSidebarDrives(IEnumerable<FileItem> drives)
-    {
-        _driveRefresh++;
-        _driveCache = drives.Where(d => d.IsDrive).ToList();
-        RebuildSidebar();
     }
 
     private void SidebarItem(string text, string path, string glyph, string glyphBrush, bool isFavourite = false, int favIndex = -1, bool isRecent = false, FileItem? drive = null)
@@ -600,6 +596,8 @@ public sealed partial class MainWindow : Window, IFolderHost
             content = new StackPanel { Children = { sp, usage } };
         }
         var row = new Border { Child = content, Padding = new Thickness(8, 5, 8, 5), CornerRadius = new CornerRadius(4), Background = Brushes.Transparent, ToolTip = drive is { HasUsage: true } ? drive.Tip : path == FolderView.ThisPC ? "This PC" : path, Cursor = Cursors.Hand, AllowDrop = path != FolderView.ThisPC };
+        if (drive is { HasUsage: true } && content is StackPanel { Children: [_, StackPanel { Children: [ProgressBar bar, TextBlock usageText] }] })
+            _sidebarDriveRows[drive.FullPath] = (row, bar, usageText); // updated in place when only the figures change
         row.MouseEnter += (_, _) => row.Background = Theme.Brush("Hover");
         row.MouseLeave += (_, _) => row.Background = Brushes.Transparent;
         row.MouseLeftButtonUp += (_, _) => { if (View != null) { View.Navigate(path); View.FocusList(); } };
@@ -1149,6 +1147,7 @@ public sealed partial class MainWindow : Window, IFolderHost
             result.Errors.Add($"The {(move ? "move" : "copy")} stopped: {ex.Message}");
         }
         finally { _activeTransfers--; }
+        RequestDriveRefresh(immediate: true); // both drives of a cross-drive move or paste, even when neither folder is shown
         foreach (var (from, to) in result.Moved) Core.Tools.TagStore.Shared.Move(from, to);
 
         var verb = move ? "Move" : "Copy";
@@ -1206,6 +1205,7 @@ public sealed partial class MainWindow : Window, IFolderHost
         ReleasePreviews(paths);
         var when = DateTime.UtcNow;
         bool ok = DeleteFilesForTest?.Invoke(paths, permanent, Hwnd) ?? FileOps.Delete(paths, permanent, Hwnd);
+        RequestDriveRefresh(immediate: true);
         var gone = paths.Where(p => !FileOps.Exists(p)).ToList();
         if (!permanent && gone.Count > 0) _undo.Push(new DeleteUndo(gone, when, RestoreDeletedForTest ?? RecycleBin.Restore));
         if (_tabs.Any(t => t.View == view)) _ = view.Refresh(next != null ? new[] { next } : Array.Empty<string>());
@@ -1223,6 +1223,7 @@ public sealed partial class MainWindow : Window, IFolderHost
         _quickView?.Close();
         var (action, error) = _undo.Undo(Hwnd);
         if (action == null) return;
+        RequestDriveRefresh(immediate: true); // an undone copy, move or delete changes free space
         RefreshFolders(action.AffectedFolders);
         if (error != null) MessageBox.Show(this, error, "Undo", MessageBoxButton.OK, MessageBoxImage.Warning);
         else SetStatus("Undone: " + action.Description);

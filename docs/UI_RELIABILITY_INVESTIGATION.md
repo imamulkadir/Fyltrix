@@ -132,7 +132,39 @@ This is safe (nothing is lost) but not seamless. It is recorded as a follow-up s
   - removable drives arriving or leaving
   - unavailable drives during a refresh
 
-### Proposed change (Stage 2, awaiting approval)
+### Change made (Stage 2, 2026-11-30)
+
+All of this is in `src/Fyltrix/UI/MainWindow.DriveUsage.cs`.
+
+**Refresh triggers.** `RequestDriveRefresh()` gathers requests for 750 ms, then runs one background query. It is called:
+- after every `TransferAsync`, which covers both drives of a cross-drive move
+- after a delete
+- when a shown folder's watcher reports a change (the new `FolderView.ContentChanged`, which covers paste, extract, compress, rename and changes made by other programs)
+- on `WM_DEVICECHANGE` volume arrival or removal
+
+**Reconciliation.** About once a minute while the window is visible and not minimised.
+
+**One query at a time.** While a query is still answering, new requests set a flag and run once afterwards.
+
+**Bounded threads.** `FolderView.Drives()` now reuses a still-running per-drive volume query (`VolumeQuery`). A hung network share therefore holds at most one thread however often the drives are asked.
+
+**Slow drives.** A drive that didn't answer in time (new `FileItem.DriveAnswered`) keeps its last figures. A drive that answered "not ready" shows no usage, as before.
+
+**In-place updates.** When the same drives are listed, the bar, text, colour and tooltip are updated in place. There is no sidebar rebuild, so hover, drag-and-drop and context menus are undisturbed. Drives arriving or leaving rebuild the list.
+
+**Tests.** `DriveUsageRefreshTests` (8):
+- a burst of requests becomes one query, updated in place
+- drives arriving and leaving
+- a drive that doesn't answer, and an unavailable one
+- only one query at a time
+- a move between folders that aren't shown
+- a change in a shown folder
+- device-change messages
+- reconciliation, and no queries after closing
+
+**Owner follow-up:** paste, copy/move, delete and undo refresh immediately, and switching back to Fyltrix refreshes at most once per 5 s (this covers programs uninstalled in Windows).
+
+### Original proposal
 
 - **Refresh after operations.** Use a debounced `RequestDriveRefresh(paths)` after transfers, deletes, pastes and archive operations, covering the source and target roots. Coalesce requests with a ~1 s timer and keep the existing version guard so a stale answer can't overwrite a newer one.
 - **Periodic reconciliation.** Re-query light, ready drives at a slow interval (e.g. 60 s) while the window is visible. A slow or unavailable drive keeps its last figures or shows no usage, as today.

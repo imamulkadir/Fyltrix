@@ -110,7 +110,7 @@ Move through your files faster with a familiar, flexible interface.
 - Independent view preferences for individual folders.
 - Details, thumbnail, and icon-based layouts.
 - Remember previously opened tabs and application state.
-- Drive capacity and usage information under This PC.
+- Drive capacity and usage information under This PC and in the sidebar, kept current after file operations, drive changes and a once-a-minute check.
 - Support for multiple monitors and per-monitor display scaling.
 - Remember window geometry and sidebar/preview pane sizes; resize panes to fit your workspace.
 - Open native Properties, Open with, a terminal, or the current location in Windows File Explorer.
