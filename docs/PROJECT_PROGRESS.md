@@ -1,5 +1,49 @@
 # Installation and update infrastructure progress
 
+## Context menus Stage 2 — Open Git Bash here (2026-11-30)
+
+Status: **Implemented and verified with automated tests; a real Git Bash window was deliberately not opened in tests (owner check).**
+
+**Investigation (this PC, read-only):**
+- Git for Windows 2.51.0, machine-wide: `HKLM\SOFTWARE\GitForWindows\InstallPath` = `C:\Program Files\Git`.
+- Explorer integration: `HKCR\Directory\shell\git_shell\command` = `"…\git-bash.exe" "--cd=%1"`; `Directory\Background\shell\git_shell\command` = `"--cd=%v."`.
+- `git` wasn't on this shell's PATH, so PATH alone isn't a reliable signal, and git.exe alone doesn't mean Git Bash exists.
+
+**Implementation:**
+- `src/Fyltrix/Core/GitBash.cs` (new):
+  - `Locate()` accepts only an existing `git-bash.exe`. It tries, in order:
+    1. `GitForWindows\InstallPath` (HKLM 64-bit, HKLM 32-bit, HKCU per-user)
+    2. Git's `git_shell` Explorer commands
+    3. `git.exe` on PATH mapped back to its root (`…\cmd`, `…\bin`, `…\mingw64\bin`)
+    4. standard folders (Program Files, Program Files (x86), the per-user `%LocalAppData%\Programs\Git`, Scoop)
+  - `Launcher` is cached for 5 minutes, so menus don't scan and installs/uninstalls are still noticed.
+  - `IsSupportedFolder` accepts only existing drive-letter folders (local or mapped). UNC and `\\?\` device paths, relative paths and files are excluded; Git Bash start-up in UNC folders isn't verified.
+  - `StartInfo` uses `UseShellExecute = false`, the folder as working directory, and **one** `ArgumentList` entry `--cd=<folder>`, with a drive root as `C:\.` (Git's own `%v.` convention). No shell in between and no concatenation.
+- `MainWindow`:
+  - **Open Git Bash here** in the folder-background menu (after "Open terminal here") and on a single folder item (after its IDE entry), only when installed and supported; never in archives or virtual locations.
+  - `OpenGitBash` starts exactly one process; failures are logged and shown in the status bar.
+  - `StartProcessForTest` hook.
+- **Command palette:** "Open Git Bash here" under Tools, for the selected folder or else the current one.
+- `ContextMenuActions`: new `gitbash` id (hideable).
+- Existing terminal and IDE actions are unchanged.
+- Fyltrix never installs or configures Git and writes no registry.
+
+**Tests:** new `GitBashTests` (13):
+- parsing Git's registered commands (quoted, spaces/parentheses, unquoted, empty, malformed)
+- mapping PATH git.exe to an install root (cmd, mingw64\bin; unrelated git.exe rejected)
+- real discovery on this PC returns an existing git-bash.exe when Git for Windows is registered
+- supported-folder rules (temp folder and drive root yes; missing, UNC, `\\?\`, relative, file, empty no)
+- launch arguments for names with spaces, Unicode, parentheses and `& ; % ^`: one structured argument, no shell, empty `Arguments`; drive root → `C:\.`
+- menus via a stand-in launcher: the background opens the shown folder, a folder item opens that folder, exactly one process per click; nothing for a file; hideable; absent when not installed; the terminal action is unchanged
+
+Results: new tests 13/13; Git Bash, run-as, context-menu, background-menu, customization, palette and main-window suites 34/34; full application suite **650/650**.
+
+**Not verified:** a real Git Bash window opening in the right folder (owner check), UNC behavior (excluded by design), and Scoop or per-user installs on another PC.
+
+Files: `src/Fyltrix/Core/GitBash.cs` (new), `src/Fyltrix/UI/MainWindow.cs`, `src/Fyltrix/UI/MainWindow.Palette.cs`, `src/Fyltrix/UI/MainWindow.Customize.cs`, `tests/Fyltrix.Tests/GitBashTests.cs` (new), `README.md`, `CHANGELOG.md`, this file, `docs/IMPLEMENTATION_STATUS.md`.
+
+Suggested commit: `feat(shell): integrate Git Bash into context menus`. **Stage 3 (horizontal toolbar) awaits approval.**
+
 ## Context menus Stage 1 — Run as administrator (2026-11-30)
 
 Status: **Implemented and verified with automated tests; a real UAC launch has not been exercised (needs owner approval).**

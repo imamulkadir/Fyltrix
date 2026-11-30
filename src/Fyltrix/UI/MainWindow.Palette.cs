@@ -147,6 +147,8 @@ public sealed partial class MainWindow
         Cmd("Extract to…", "Archive", () => ExtractWithDialog(files[0], null, null), null, files.Count == 1 && ArchiveFormats.IsArchive(files[0]));
         Cmd("Open terminal here", "Tools", () => Shell.OpenTerminal(view!.CurrentPath), null, canModify);
         var ideFolder = sel.Count == 1 && sel[0].IsDirectory ? sel[0].FullPath : canModify ? view!.CurrentPath : null;
+        if (ideFolder != null && GitBash.CanOpenIn(ideFolder))
+            Cmd("Open Git Bash here", "Tools", () => OpenGitBash(ideFolder), null, true, Path.GetFileName(ideFolder.TrimEnd('\\')));
         if (ideFolder != null)
             foreach (var ide in IdeCatalog.MenuEntries(Settings.Ides))
             {

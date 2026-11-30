@@ -828,6 +828,8 @@ public sealed partial class MainWindow : Window, IFolderHost
                 m.Items.Add(Theme.MenuItem("Folder sizes…", "\uEDA2", () => FolderSizes(view.CurrentPath)));
                 m.Items.Add(Theme.MenuItem("Open in File Explorer", "\uE838", () => Shell.ShowInExplorer(view.CurrentPath)));
                 m.Items.Add(Theme.MenuItem("Open terminal here", "\uE756", () => Shell.OpenTerminal(view.CurrentPath)));
+                if (GitBash.CanOpenIn(view.CurrentPath))
+                    m.Items.Add(Theme.MenuItem("Open Git Bash here", "\uEC7A", () => OpenGitBash(view.CurrentPath)));
                 AddIdeMenuItem(m, view.CurrentPath);
                 m.Items.Add(Theme.MenuItem("Properties", "\uE946", () => Shell.Properties(view.CurrentPath, this)));
             }
@@ -842,6 +844,8 @@ public sealed partial class MainWindow : Window, IFolderHost
         {
             m.Items.Add(Theme.MenuItem("Open in new tab", "\uE8A7", () => AddTab(first.FullPath, activate: true)));
             if (!first.IsVirtual && !view.IsArchive) AddIdeMenuItem(m, first.FullPath);
+            if (!first.IsVirtual && !view.IsArchive && GitBash.CanOpenIn(first.FullPath))
+                m.Items.Add(Theme.MenuItem("Open Git Bash here", "\uEC7A", () => OpenGitBash(first.FullPath)));
         }
         if (sel.Count == 1 && !first.IsDirectory && !first.IsVirtual)
             m.Items.Add(Theme.MenuItem("Open with…", "\uE7AC", () => Shell.OpenWith(first.FullPath, this)));
@@ -900,6 +904,27 @@ public sealed partial class MainWindow : Window, IFolderHost
     /// <summary>Tests: replaces the real elevated launch (path, owner) → Win32 error code; never shows a UAC prompt.</summary>
     internal Func<string, IntPtr, int>? RunAsAdministratorForTest { get; set; }
     internal Task RunAsTask { get; private set; } = Task.CompletedTask;
+
+    /// <summary>Tests: receives the Git Bash process instead of starting it.</summary>
+    internal Action<System.Diagnostics.ProcessStartInfo>? StartProcessForTest { get; set; }
+
+    /// <summary>Opens the user's Git Bash in <paramref name="folder"/> (one process per click).</summary>
+    private void OpenGitBash(string folder)
+    {
+        var launcher = GitBash.Launcher;
+        if (launcher == null || !GitBash.IsSupportedFolder(folder)) { SetStatus("Git Bash isn't available for this folder."); return; }
+        var info = GitBash.StartInfo(launcher, folder);
+        try
+        {
+            if (StartProcessForTest is { } test) test(info);
+            else System.Diagnostics.Process.Start(info)?.Dispose();
+        }
+        catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException or IOException)
+        {
+            Diagnostics.Log("Open Git Bash here", ex);
+            SetStatus("Couldn't start Git Bash: " + ex.Message);
+        }
+    }
 
     /// <summary>Runs a program elevated through Windows (UAC). The prompt is awaited off the UI thread so Fyltrix keeps
     /// painting; declining it is not an error.</summary>

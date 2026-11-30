@@ -22,6 +22,7 @@ public static class ContextMenuActions
                                                         && !Is("Open in new tab", "Open in File Explorer")(h)),
         new("explorer", "Show / open in File Explorer", Is("Show in File Explorer", "Open in File Explorer")),
         new("terminal", "Open terminal here", Is("Open terminal here")),
+        new("gitbash", "Open Git Bash here", Is("Open Git Bash here")),
         new("location", "Open file location", Is("Open file location")),
         new("quickview", "Quick view", Is("Quick view")),
         new("compare", "Compare", Starts("Compare ")),
