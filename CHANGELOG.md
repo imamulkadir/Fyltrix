@@ -6,6 +6,8 @@ The release workflow uses that exact section as the GitHub release notes.
 
 ## [Unreleased]
 
+## [0.1.14] - 2026-11-30
+
 ### Added
 
 - Windows 11-style context menus: a row of icons at the top for **Cut, Copy, Paste, Rename and Delete** (Paste only on a folder's background). As in Windows 11, the Paste icon appears only when there is something to paste. Paste on a folder pastes into it; **Shift+click Delete** deletes permanently after the usual confirmation. The icons have tooltips and work with the keyboard and screen readers; actions hidden in Settings stay hidden. Their former menu entries are now in the row; Delete permanently remains in the list.
@@ -27,7 +29,7 @@ The release workflow uses that exact section as the GitHub release notes.
 
 - Details rows now show an icon that arrives after the row appears, instead of keeping a placeholder.
 - The sidebar's drive usage ("x GB free of y GB") now stays current: it updates right after a paste, copy, move (both drives), delete or undo, when you switch back to Fyltrix (for example after uninstalling a program in Windows), shortly after files change in a folder you're viewing or a USB drive or card is connected or removed, and about once a minute for other changes. Only Windows' drive figures are read, in the background; a drive that is slow to answer keeps its last figures.
-- **Install and restart** now closes Fyltrix's own windows for you (Settings, Compare, Quick View and other tools) instead of asking you to close them first. With Settings open, it asks whether to save your Settings changes or close Settings without saving. Active file operations, automation and sharing still prevent installation, with the reason shown, and an image editor with unsaved changes is never closed.
+- **Install and restart** now closes Fyltrix's own windows for you (Settings, Compare, Quick View and other tools) instead of asking you to close them first. With Settings open, it asks whether to save your Settings changes or close Settings without saving. Active file operations, automation and sharing still prevent installation, with the reason shown, and an image editor with unsaved changes is never closed. (This applies to updates installed from 0.1.14 onwards; when updating from 0.1.13, close Settings first as before.)
 
 ## [0.1.13] - 2026-11-15
 

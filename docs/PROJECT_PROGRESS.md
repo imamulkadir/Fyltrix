@@ -1,5 +1,36 @@
 # Installation and update infrastructure progress
 
+## Release 0.1.14 preparation (2026-11-30)
+
+Status: **Prepared locally; owner commit, push, manual workflow run and tag pending.**
+
+**Release state checked:**
+- 0.1.13 is the published Latest release.
+- Remote tags end at `v0.1.13`, so `v0.1.14` is unused.
+- `git log v0.1.13..HEAD` (8 feature commits plus one docs commit) is fully covered by the notes.
+
+**Preparation:**
+- `CHANGELOG.md`: the Unreleased notes moved to `## [0.1.14] - 2026-11-30`. They note that the Install and restart fix applies to updates installed from 0.1.14 on, because the running version performs the update.
+- `tools/Set-ReleaseVersion.ps1 -Version 0.1.14` changed the three version fields in `src/Fyltrix/Fyltrix.csproj`.
+- `tools/Test-Release.ps1 -Tag v0.1.14` passed.
+
+**Local CI replica (Release configuration):**
+- Tests:
+  - `Fyltrix.Tests` **700/700**
+  - `Fyltrix.Updates.Tests` **136/136**
+  - `Fyltrix.Packaging.Tests` **39/39**
+  - installer builder tests **10/10**
+  - release tooling tests **14/14**
+- **Builds:**
+  - `Publish-Layout.ps1 -Version 0.1.14` produced `Fyltrix-0.1.14-win-x64.zip` (SHA-256 `81ba147c04d1eceaf13762e9c2573ec5f9389d512749ab3fb2871ae1c18e2ca6`).
+  - The Production installer was compiled; Setup was never run.
+  - Both builds use the pre-commit source, so the hash is not the release's.
+- **ZIP checks:**
+  - `UPDATE_PROTOCOL` is the unchanged 36-byte token.
+  - `current.json` names 0.1.14.
+  - The payload's ProductVersion is `0.1.14+<commit>`.
+- Note: under Windows PowerShell 5.1, `Publish-Layout.ps1` needs `-OutputRoot` when it is started via a relative path from Git Bash, because `$PSScriptRoot` is empty in that parameter default.
+
 ## Navigation Stage 2 — File Explorer-style breadcrumb address bar (2026-11-30)
 
 Status: **Implemented and verified with automated tests; owner check of the real interaction (mouse, keyboard, menus on screen, monitors/DPI) pending.**
