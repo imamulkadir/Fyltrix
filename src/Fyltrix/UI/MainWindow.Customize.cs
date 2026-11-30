@@ -17,6 +17,7 @@ public static class ContextMenuActions
     {
         new("newtab", "Open in new tab", Is("Open in new tab")),
         new("openwith", "Open with…", Is("Open with…", "Open with default app")),
+        new("runas", "Run as administrator", Is("Run as administrator")),
         new("ide", "Open in IDE (VS Code, IntelliJ…)", h => h.StartsWith("Open in ", StringComparison.OrdinalIgnoreCase)
                                                         && !Is("Open in new tab", "Open in File Explorer")(h)),
         new("explorer", "Show / open in File Explorer", Is("Show in File Explorer", "Open in File Explorer")),

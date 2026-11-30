@@ -124,6 +124,7 @@ Move through your files faster with a familiar, flexible interface.
 Manage files without constantly switching between different tools.
 
 - Cut, copy, paste, rename, move, and delete files.
+- **Run as administrator** for programs, batch files and shortcuts to them (where Windows supports it), through Windows' own UAC prompt.
 - Cut and delete mixed multi-selections through the toolbar, context menu or keyboard. If a cut/paste move is skipped or only partly completed, pending items remain cut for another attempt.
 - Copies and moves (paste and drag-and-drop) run in the background with Windows' own progress window, as in File Explorer: keep browsing, switching tabs and previewing while files transfer, and bring Fyltrix in front of the progress window at any time. Name conflicts are still asked, without blocking the rest of Fyltrix. Closing Fyltrix waits until running transfers finish or are cancelled in their progress window.
 - Undo supported copy, move, rename, creation, extraction, compression, conversion, and Recycle Bin deletion operations. Permanent deletion cannot be undone.

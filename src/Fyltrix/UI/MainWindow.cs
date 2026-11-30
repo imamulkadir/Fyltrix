@@ -845,6 +845,9 @@ public sealed partial class MainWindow : Window, IFolderHost
         }
         if (sel.Count == 1 && !first.IsDirectory && !first.IsVirtual)
             m.Items.Add(Theme.MenuItem("Open with…", "\uE7AC", () => Shell.OpenWith(first.FullPath, this)));
+        // As in File Explorer: only for one program/script/shortcut whose type registers Windows' "runas" verb.
+        if (sel.Count == 1 && !first.IsDirectory && !first.IsVirtual && !first.IsDrive && !view.IsArchive && Elevation.CanRunAsAdministrator(first.FullPath))
+            m.Items.Add(Theme.MenuItem("Run as administrator", "\uEA18", () => _ = RunAsAdministratorAsync(first.FullPath)));
         if (sel.Count == 1 && IsBrowsableArchive(first) && Settings.OpenArchivesAsFolders)
             m.Items.Add(Theme.MenuItem("Open with default app", "\uE8A7", () => Shell.Open(first.FullPath)));
         if (view.IsSearchResults)
@@ -892,6 +895,31 @@ public sealed partial class MainWindow : Window, IFolderHost
         AddArchiveMenuItems(m, view, sel);
         AddToolMenuItems(m, view, sel);
         return m;
+    }
+
+    /// <summary>Tests: replaces the real elevated launch (path, owner) → Win32 error code; never shows a UAC prompt.</summary>
+    internal Func<string, IntPtr, int>? RunAsAdministratorForTest { get; set; }
+    internal Task RunAsTask { get; private set; } = Task.CompletedTask;
+
+    /// <summary>Runs a program elevated through Windows (UAC). The prompt is awaited off the UI thread so Fyltrix keeps
+    /// painting; declining it is not an error.</summary>
+    private Task RunAsAdministratorAsync(string path)
+    {
+        var owner = Hwnd;
+        var hook = RunAsAdministratorForTest;
+        return RunAsTask = Run();
+        async Task Run()
+        {
+            int error = hook != null ? hook(path, owner) : await FileOps.RunOnShellThreadAsync(() => Elevation.RunAsAdministrator(path, owner));
+            var name = Path.GetFileName(path);
+            if (error == 0) SetStatus($"Started '{name}' as administrator.");
+            else if (error == Elevation.ErrorCancelled) SetStatus($"'{name}' was not started (administrator permission was declined).");
+            else
+            {
+                Diagnostics.Info("Run as administrator", $"ShellExecuteEx runas failed: {error}", Path.GetExtension(path));
+                SetStatus($"Couldn't run '{name}' as administrator: {Elevation.Explain(error)}.");
+            }
+        }
     }
 
     private static string Shorten(string s) => s.Length > 50 ? s.Substring(0, 47) + "…" : s;

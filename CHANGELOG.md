@@ -6,6 +6,10 @@ The release workflow uses that exact section as the GitHub release notes.
 
 ## [Unreleased]
 
+### Added
+
+- **Run as administrator** in the context menu of a program, batch file, management console or Control Panel item, and of a shortcut to one, exactly where File Explorer offers it (file types that register Windows' "runas" action). Windows shows its normal UAC prompt; declining it just leaves a note in the status bar. It can be hidden in Settings like the other context-menu actions.
+
 ## [0.1.13] - 2026-11-15
 
 ### Added

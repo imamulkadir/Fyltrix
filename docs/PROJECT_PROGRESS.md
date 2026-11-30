@@ -1,5 +1,46 @@
 # Installation and update infrastructure progress
 
+## Context menus Stage 1 — Run as administrator (2026-11-30)
+
+Status: **Implemented and verified with automated tests; a real UAC launch has not been exercised (needs owner approval).**
+
+**Existing behavior:** the item context menu (`MainWindow.BuildContextMenuCore`, filtered by `FilterMenu` and enabled by `ApplyMenuAvailability`) had Open, Open with…, Quick view and so on, but no elevation. Fyltrix didn't invoke the Windows `runas` verb anywhere. `Native` already had `AssocQueryString` and `ShellExecuteEx`.
+
+**Investigation (read-only registry query on this PC):**
+- These types register a `runas` verb: `.exe` (exefile), `.bat`, `.cmd`, `.msc` and `.cpl`.
+- These don't: `.msi` (only `runasuser`), `.ps1`, `.vbs`, `.js`, `.reg`, `.com` (here), documents and archives.
+- `.lnk` (lnkfile) has none itself. Explorer offers the action when the shortcut's target has one, and ShellExecuteEx with `runas` on a `.lnk` elevates the target with the shortcut's arguments and working folder.
+
+**Implementation:**
+- `src/Fyltrix/Core/Elevation.cs` (new):
+  - `HasRunAsVerb(ext)` uses `AssocQueryString(ASSOCSTR_COMMAND, ext, "runas")`, Windows' own association data, so there's no hardcoded list. The result is cached per extension for 2 minutes, which keeps menus instant while still noticing installs and uninstalls.
+  - `CanRunAsAdministrator(path)` requires a single existing file. For a `.lnk`, it reads the target with `IShellLinkW.GetPath` (no resolve or search, no UI or network), requires the target to exist, and checks its verb. Broken, corrupt, folder, URL and packaged-app shortcuts are excluded.
+  - `RunAsAdministrator(path, owner)` calls `ShellExecuteEx` with `lpVerb = "runas"`, `SEE_MASK_NOASYNC | SEE_MASK_FLAG_NO_UI`, and the owner window. A program starts in its own folder; a shortcut supplies its own.
+  - `Explain(error)` gives short, friendly reasons.
+- `MainWindow`:
+  - Adds **Run as administrator** right after "Open with…" for a single file (not folders, drives, virtual or archive entries) when it qualifies.
+  - The launch runs on the existing shell STA thread (`FileOps.RunOnShellThreadAsync`), so Fyltrix keeps painting while the UAC prompt is up.
+  - Results go to the status bar: started; "administrator permission was declined" for `ERROR_CANCELLED` (1223, no dialog); otherwise a friendly reason, plus a diagnostics INFO entry with the extension only.
+  - `RunAsAdministratorForTest` and `RunAsTask` are test hooks.
+- `ContextMenuActions`: new `runas` id, so the action can be hidden in Settings like the others. Existing saved hidden-action lists are unaffected.
+- **Security:** only the user's explicit click triggers a launch. Windows' UAC decides; Fyltrix is never elevated. No registry writes, no command-line construction, no custom elevation.
+
+**Tests:** new `RunAsAdministratorTests` (9):
+- verb detection: exe/bat/cmd yes; pdf/txt/zip/png no
+- a program with spaces, Unicode, parentheses and `&` in its name qualifies; a document, folder or missing file doesn't
+- shortcuts: to a program yes; to a document, to a folder, broken, or corrupt no
+- the menu shows the action for a single exe or lnk only, never for a pdf, a multi-selection or the background; it sits directly after "Open with…"
+- launch via the hook with the shortcut path itself and a non-zero owner window; status texts for success, declined (1223) and not found (2)
+- hiding via the `runas` id
+
+Results: new tests 9/9; context-menu, background-menu, customization, main-window and run-as suites 21/21; full application suite **637/637**.
+
+**Not verified:** a real UAC prompt and elevated start, declining a real prompt, a standard-user credential prompt, and MSIX/advertised shortcuts (excluded, because they have no file target).
+
+Files: `src/Fyltrix/Core/Elevation.cs` (new), `src/Fyltrix/UI/MainWindow.cs`, `src/Fyltrix/UI/MainWindow.Customize.cs`, `tests/Fyltrix.Tests/RunAsAdministratorTests.cs` (new), `README.md`, `CHANGELOG.md`, this file, `docs/IMPLEMENTATION_STATUS.md`.
+
+Suggested commit: `feat(shell): add run as administrator context action`. **Stage 2 (Git Bash) awaits approval.**
+
 ## Release 0.1.13 draft verification and local signing (2026-11-15)
 
 Status: **Draft verified and metadata signed locally; owner upload/publication pending.**
