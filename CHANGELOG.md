@@ -12,6 +12,10 @@ The release workflow uses that exact section as the GitHub release notes.
 - **Run as administrator** in the context menu of a program, batch file, management console or Control Panel item, and of a shortcut to one, exactly where File Explorer offers it (file types that register Windows' "runas" action). Windows shows its normal UAC prompt; declining it just leaves a note in the status bar. It can be hidden in Settings like the other context-menu actions.
 - **Open Git Bash here** on a folder and on a folder's background (and in the command palette) when Git for Windows is installed, opening your own Git Bash in that folder. It doesn't appear when Git Bash isn't installed, or for network (UNC), virtual or archive locations.
 
+### Fixed
+
+- **Install and restart** now closes Fyltrix's own windows for you (Settings, Compare, Quick View and other tools) instead of asking you to close them first. With Settings open, it asks whether to save your Settings changes or close Settings without saving. Active file operations, automation and sharing still prevent installation, with the reason shown, and an image editor with unsaved changes is never closed.
+
 ## [0.1.13] - 2026-11-15
 
 ### Added

@@ -67,7 +67,7 @@ public sealed partial class SettingsWindow
             details.HorizontalAlignment = HorizontalAlignment.Left;
             details.Click += (_, _) => host.ShowUpdateDetails();
             page.Children.Add(details);
-            page.Children.Add(Dialogs.Note("Close Settings before choosing Install and restart in the update window."));
+            page.Children.Add(Dialogs.Note("Install and restart asks whether to save your Settings changes, then closes Settings and Fyltrix's other windows for you."));
         }
         host?.SubscribeUpdateStatus?.Invoke(Refresh);
         Closed += (_, _) => host?.UnsubscribeUpdateStatus?.Invoke(Refresh);

@@ -486,7 +486,7 @@ The update infrastructure supports:
 - Manual update checks.
 - Automatic update notifications and a dismissible in-app banner; **Notify only** is the default, not automatic installation.
 - **Settings → Updates** modes: Manual only, Notify only, Automatic download with manual installation, or Automatic download and install on exit.
-- Optional installation at a safe normal exit without restarting; active work, tools, sharing, automation, cancelled closing, or Windows session ending prevent exit installation. Manual Install and restart still requires confirmation.
+- Optional installation at a safe normal exit without restarting; active work, tools, sharing, automation, cancelled closing, or Windows session ending prevent exit installation. Manual Install and restart still requires confirmation, then closes Fyltrix's own windows (asking whether to save Settings changes when Settings is open).
 - Release notes and version information.
 - Signed update metadata and package verification.
 - Update recovery and rollback mechanisms.

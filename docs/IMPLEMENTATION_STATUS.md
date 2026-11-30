@@ -4,6 +4,48 @@ Keep this file current. An agent resuming after context compaction should read i
 
 ## Current state (read first)
 
+### UI reliability Stage 1 — Install and restart closes Fyltrix's windows (2026-11-30)
+
+Status: **Implemented and verified with automated tests; owner acceptance of the real modal Settings path and a real installed update pending.**
+
+Investigation: `docs/UI_RELIABILITY_INVESTIGATION.md`, covering all three reported issues (update restart, drive storage refresh, List/Details thumbnails). Stages 2 and 3 await approval.
+
+**Root cause (confirmed):**
+- Settings is a modal dialog owned by the main window, and the Update window is opened from it.
+- `UpdateCloseProblem()` refuses while any owned window is open, so Install and restart answered "Close other Fyltrix dialogs and tool windows first."
+
+**Change:**
+- After confirmation, `MainWindow.CloseWindowsForUpdateAsync` checks work first, then closes Fyltrix's windows:
+  - **Active work:** jobs, writes, pastes, transfers, automation and sharing still refuse, with the reason shown, before any window closes.
+  - **Image editor:** one with unsaved changes is kept open and explained.
+  - **Settings:** saved through its own validation, or closed without saving, as the user chose in the confirmation (Save settings and install / Install without saving settings / Cancel).
+  - **Other windows:** closed normally; a window that refuses to close stops the update.
+- The existing strict `UpdateCloseProblem` / `TryCloseForUpdate` check, handover, signing, health check and rollback are unchanged.
+- The Settings note and the "Download verified" message no longer tell the user to close windows first.
+
+**Tests:**
+- New `UpdateLifecycleTests` (10):
+  - save / don't save / cancel with Settings open
+  - Settings validation failure
+  - tool windows closed with the existing confirmation
+  - declined confirmation
+  - active job and automation refusals
+  - unsaved image edits
+  - a window that vetoes closing
+  - the strict close is not weakened
+- Results: new tests 10/10; full application suite **665/665**; `Fyltrix.Updates.Tests` **136/136**; `Fyltrix.Packaging.Tests` **39/39**.
+
+**Known limitations:** install on safe exit still skips installation while a tool window is open (documented follow-up). The real modal Settings loop is covered by reasoning and the non-modal path only; it needs manual acceptance.
+
+Files:
+- `src/Fyltrix/UI/MainWindow.UpdateShutdown.cs`
+- `src/Fyltrix/UI/UpdateWindow.cs`
+- `src/Fyltrix/UI/ImageToolsWindow.cs`
+- `src/Fyltrix/UI/SettingsWindow.Updates.cs`
+- `src/Fyltrix/Core/ManualUpdateSession.cs`
+- `tests/Fyltrix.Tests/UpdateLifecycleTests.cs`
+- `docs/UI_RELIABILITY_INVESTIGATION.md`, `docs/MANUAL_UPDATES.md`, this file, `docs/IMPLEMENTATION_STATUS.md`, `README.md`, `CHANGELOG.md`
+
 ### Context menus Stage 3 follow-up — Paste icon only when there is something to paste (2026-11-30)
 
 Status: **Implemented and verified with automated tests; owner re-check pending.**

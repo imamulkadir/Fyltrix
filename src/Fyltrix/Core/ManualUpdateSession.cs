@@ -120,7 +120,7 @@ internal sealed class ManualUpdateSession : IDisposable
             var result = await download(release, progress, cancel.Token);
             cancel.Token.ThrowIfCancellationRequested();
             Stage = result.Failure == DownloadFailure.None ? result.Staged : null;
-            SetMessage(Stage != null ? "Download verified. Finish file operations and close tools before installing." :
+            SetMessage(Stage != null ? "Download verified. Finish file operations before installing; Install and restart closes Fyltrix's windows for you." :
                 result.Failure switch
                 {
                     DownloadFailure.NoSpace => "There is not enough space to download the update. Nothing was installed.",

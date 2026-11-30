@@ -17,6 +17,9 @@ public sealed class ImageToolsWindow : Window
     private readonly string _source;
     private BitmapSource? _image;
     private readonly Stack<BitmapSource> _history = new();
+    private BitmapSource? _savedImage;
+    /// <summary>Edits that are not in a saved file yet (the update close keeps them rather than discarding them).</summary>
+    internal bool HasUnsavedEdits => _history.Count > 0 && !ReferenceEquals(_image, _savedImage);
     private readonly Image _view = new() { Stretch = Stretch.Fill };
     private readonly Canvas _overlay = new() { Background = Brushes.Transparent };
     private readonly Grid _surface = new();
@@ -330,6 +333,7 @@ public sealed class ImageToolsWindow : Window
         try
         {
             await Task.Run(() => ImageService.Save(img, target, format, quality, metadataFrom: _source));
+            _savedImage = img;
             Saved?.Invoke(this, target);
             _dims.Text = $"Saved {name} ({FileOps.FormatSize(new FileInfo(target).Length)}).";
             return target;

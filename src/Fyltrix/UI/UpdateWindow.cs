@@ -17,6 +17,8 @@ internal sealed class UpdateWindow : DialogWindow
     internal Button DownloadButton { get; }
     internal Button InstallButton { get; }
     internal Func<bool>? ConfirmInstallForTest { get; set; }
+    /// <summary>Tests: the answer when Settings is open (true save, false don't save, null cancel).</summary>
+    internal Func<bool?>? ConfirmInstallWithSettingsForTest { get; set; }
 
     internal UpdateWindow(MainWindow owner, ManualUpdateSession session) : base(owner, "Fyltrix updates", 570)
     {
@@ -55,12 +57,44 @@ internal sealed class UpdateWindow : DialogWindow
     internal async Task InstallAsync()
     {
         if (!session.CanInstall || installing || main.UpdateWorkerRunning) return;
-        if (!(ConfirmInstallForTest?.Invoke() ?? Dialogs.Confirm(this, "Install update", "Fyltrix will close normally, validate the new version using copied settings, and restart after a successful update. Install now?"))) return;
-        installing = true; Close(); // Remove this owned tool before the normal-close safety check.
+        bool? saveSettings = null;
+        if (main.OpenSettingsWindow != null)
+        {
+            saveSettings = ConfirmInstallWithSettingsForTest != null ? ConfirmInstallWithSettingsForTest() : AskAboutSettings();
+            if (saveSettings == null) return;
+        }
+        else if (!(ConfirmInstallForTest?.Invoke() ?? Dialogs.Confirm(this, "Install update", "Fyltrix will close its windows normally, validate the new version using copied settings, and restart after a successful update. Install now?"))) return;
+        installing = true; Refresh();
+        string? problem;
+        try { problem = await main.CloseWindowsForUpdateAsync(this, saveSettings); }
+        catch (Exception ex) when (ex is InvalidOperationException or System.ComponentModel.Win32Exception)
+        { Diagnostics.Log("Close windows for update", ex); problem = "Fyltrix could not close its other windows. Nothing was installed."; }
+        if (problem != null)
+        {
+            installing = false; session.SetMessage(problem);
+            if (IsLoaded) Refresh(); else if (main.IsLoaded) main.OpenUpdates(session);
+            return;
+        }
+        Close(); // Remove this owned tool before the normal-close safety check.
         bool closed;
         try { closed = await main.InstallUpdateAsync(session); }
         catch (Exception ex) when (ex is System.IO.IOException or UnauthorizedAccessException or InvalidOperationException or ArgumentException or System.ComponentModel.Win32Exception)
         { Diagnostics.Log("Prepare update", ex); session.SetMessage("The update could not be prepared. Nothing was installed."); closed = false; }
         if (!closed && main.IsLoaded) main.OpenUpdates(session);
+    }
+
+    /// <summary>Install and restart while Settings is open: save its changes, close it without saving, or cancel.</summary>
+    private bool? AskAboutSettings()
+    {
+        bool? choice = null;
+        var d = new DialogWindow(this, "Install update", 500);
+        d.AddContent(Dialogs.Heading("Settings is open."));
+        d.AddContent(Dialogs.Note("Fyltrix will close Settings and its other windows normally, validate the new version using copied settings, and restart after a successful update.\n\n" +
+                                  "Save your Settings changes first, or close Settings without saving them?"));
+        d.AddButton("Save settings and install", () => { choice = true; d.DialogResult = true; }, primary: true);
+        d.AddButton("Install without saving settings", () => { choice = false; d.DialogResult = true; });
+        d.AddButton("Cancel", () => d.DialogResult = false, cancel: true);
+        d.ShowDialog();
+        return choice;
     }
 }

@@ -1,3 +1,5 @@
+using System.Windows;
+using System.Windows.Threading;
 using Fyltrix.Core;
 using Fyltrix.Core.Sharing;
 
@@ -10,10 +12,48 @@ public sealed partial class MainWindow
 
     // Deliberately stricter than ordinary closing: do not cancel file work or change sharing/automation preferences.
     internal string? UpdateCloseProblem() => !IsEnabled || OwnedWindows.Count > 0 ? "Close other Fyltrix dialogs and tool windows first."
-        : JobWindow.RunningCount > 0 || UpdateWork.RunningCount > 0 || _updateCriticalWork > 0 || _updatePastes > 0 || _activeTransfers > 0 ? "Wait for file operations to finish."
+        : UpdateWorkProblem();
+
+    /// <summary>What closing Fyltrix's own windows cannot solve: work that must finish, automation and sharing.</summary>
+    internal string? UpdateWorkProblem() => JobWindow.RunningCount > 0 || UpdateWork.RunningCount > 0 || _updateCriticalWork > 0 || _updatePastes > 0 || _activeTransfers > 0 ? "Wait for file operations to finish."
         : Settings.AutomationEnabled || _automation != null ? "Turn off automation before preparing an update."
         : InBackground || ShareHost.Current.ActiveSessions.Count > 0 ? "Stop active shares before preparing an update."
         : null;
+
+    /// <summary>Settings, when it is open (it is a modal dialog, so the update window is the only other window that can be used).</summary>
+    internal SettingsWindow? OpenSettingsWindow => OwnedWindows.OfType<SettingsWindow>().FirstOrDefault(w => w.IsLoaded);
+
+    /// <summary>After Install and restart was confirmed: closes Fyltrix's other windows (Settings, Compare, Quick View, tools) so the
+    /// normal update close can go ahead. Nothing is closed when work must finish first or an image editor has unsaved changes.
+    /// Settings is saved (<paramref name="saveSettings"/> true, through its own validation) or closed without saving (false) as
+    /// the user chose; null leaves an open Settings in place. Returns the reason when the update cannot go ahead.</summary>
+    internal async Task<string?> CloseWindowsForUpdateAsync(Window? keep, bool? saveSettings)
+    {
+        Dispatcher.VerifyAccess();
+        if (UpdateWorkProblem() is { } work) return work;
+        var windows = OwnedWindows.OfType<Window>().Where(w => !ReferenceEquals(w, keep) && w.IsLoaded).ToList();
+        if (windows.OfType<ImageToolsWindow>().Any(w => w.HasUnsavedEdits))
+            return "The image editor has unsaved changes. Save or close it, then choose Install and restart again. Nothing was installed.";
+        if (windows.OfType<SettingsWindow>().FirstOrDefault() is { } settings)
+        {
+            if (saveSettings == null) return "Close Settings, then choose Install and restart again. Nothing was installed.";
+            if (saveSettings == true && !settings.TrySave())
+                return "Settings could not be saved. Correct the problem shown in Settings, then try again. Nothing was installed.";
+            CloseDialog(settings, saveSettings == true);
+        }
+        foreach (var w in windows) if (w.IsLoaded && w is not SettingsWindow) w.Close();
+        // A closed modal dialog's message loop unwinds first (OpenSettings then applies a save, as after its own Save button).
+        await Dispatcher.Yield(DispatcherPriority.Background);
+        if (OwnedWindows.OfType<Window>().FirstOrDefault(w => !ReferenceEquals(w, keep) && w.IsLoaded) is { } open)
+            return $"'{open.Title}' is still open. Close it, then choose Install and restart again. Nothing was installed.";
+        return UpdateWorkProblem();
+    }
+
+    private static void CloseDialog(Window dialog, bool result)
+    {
+        try { dialog.DialogResult = result; } // ends ShowDialog with the same result as its Save/Cancel buttons
+        catch (InvalidOperationException) { dialog.Close(); } // shown without ShowDialog (tests)
+    }
 
     /// <summary>Only for an explicitly requested update. Existing tab confirmations and close cancellation remain authoritative.</summary>
     internal bool TryCloseForUpdate()
