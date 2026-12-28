@@ -51,7 +51,7 @@ public sealed class BreadcrumbBar : Border
 
     public BreadcrumbBar()
     {
-        Background = Theme.Brush("Bg1");
+        Background = Theme.Brush("Bg0");
         BorderBrush = Theme.Brush("Line");
         BorderThickness = new Thickness(1);
         CornerRadius = Metrics.Now.RadiusField;

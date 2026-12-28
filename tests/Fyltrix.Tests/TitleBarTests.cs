@@ -60,7 +60,9 @@ public class TitleBarUiTests
                 double Top(FrameworkElement e) => e.TranslatePoint(new Point(0, 0), root).Y;
                 double Bottom(FrameworkElement e) => e.TranslatePoint(new Point(0, e.ActualHeight), root).Y;
                 Assert.Equal(0, Top(close), 1);
-                Assert.True(Bottom(tabHeader) <= MainWindow.TitleBarHeight + 0.5 && Top(tabHeader) > 0);
+                Assert.True(Bottom(tabHeader) <= MainWindow.TitleBarHeight + 0.5);
+                Assert.Equal(0, Top(tabHeader), 1); // tabs start at the top edge, as in File Explorer
+                Assert.Equal(MainWindow.TitleBarHeight, Bottom(tabHeader), 1); // and the active one runs into the address row
                 Assert.True(Center(w, w.NewTabButton).Y < MainWindow.TitleBarHeight);
                 // window buttons at the far right, + right after the last tab
                 Assert.Equal(root.RenderSize.Width, close.TranslatePoint(new Point(close.ActualWidth, 0), root).X, 1);
@@ -135,6 +137,8 @@ public class TitleBarUiTests
                 bool Closable(Border tab) => VisualTree.FindDescendants<Button>(tab).Any(b => b.IsVisible);
                 Assert.Equal(ten[^1], Assert.Single(ten, Closable)); // the active tab; the others need the room for their names
                 Sta.Render(w, "titlebar-ten-tabs");
+                Assert.Equal(((SolidColorBrush)Theme.Brush("Bg1")).Color, ((SolidColorBrush)ten[^1].Background).Color);
+                Assert.All(ten.SkipLast(1), tab => Assert.Equal(Colors.Transparent, ((SolidColorBrush)tab.Background).Color));
 
                 w.Width = 800; // too narrow for ten readable tabs
                 Assert.All(Tabs(), tab => Assert.Equal(96, tab.ActualWidth));

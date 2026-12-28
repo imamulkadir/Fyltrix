@@ -8,6 +8,8 @@ public enum ThemeMode { Dark, Light, System }
 public enum PreviewStartup { Remember, Show, Hide }
 /// <summary>Where a new tab (Ctrl+T, +) opens.</summary>
 public enum NewTabTarget { CurrentFolder, StartupFolder, ThisPC }
+/// <summary>The sidebar's icons: line icons in the theme's colours, line icons with a colour per kind of place, or Windows' own.</summary>
+public enum SidebarIconStyle { ThemeColour, Multicolour, Windows }
 public enum UpdateMode { ManualOnly, NotifyOnly, DownloadAutomatically, InstallOnExit }
 
 /// <summary>Per-user settings stored in %AppData%\Fyltrix\settings.json (no registry, no admin).</summary>
@@ -28,6 +30,7 @@ public sealed class AppSettings
     public double SidebarWidth { get; set; } = 240;
     /// <summary>The sidebar is a narrow rail of icons.</summary>
     public bool SidebarCollapsed { get; set; }
+    public SidebarIconStyle SidebarIcons { get; set; }
     public double PreviewWidth { get; set; } = 560;
     public bool ShowHidden { get; set; }
     /// <summary>The default view, for folders that have no view of their own (see <see cref="FolderViews"/>): 0 = Details;

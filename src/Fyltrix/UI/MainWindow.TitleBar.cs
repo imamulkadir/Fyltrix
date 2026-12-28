@@ -32,7 +32,7 @@ public sealed partial class MainWindow
 
     private UIElement BuildTitleBar()
     {
-        var bar = new Grid { Height = TitleBarHeight, Background = Theme.Brush("Bg0") };
+        var bar = new Grid { Height = TitleBarHeight, Background = Theme.Brush("Strip") };
         bar.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         bar.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
 
@@ -42,12 +42,12 @@ public sealed partial class MainWindow
         _tabScroll.VerticalScrollBarVisibility = ScrollBarVisibility.Disabled;
         _tabScroll.Focusable = false;
         _tabScroll.PreviewMouseWheel += (_, e) => { _tabScroll.ScrollToHorizontalOffset(_tabScroll.HorizontalOffset - e.Delta / 3.0); e.Handled = true; };
-        _tabStrip.VerticalAlignment = VerticalAlignment.Center;
+        _tabStrip.Margin = new Thickness(Metrics.Now.TabCurve, 0, Metrics.Now.TabCurve, 0); // room for the curves of the first and last tab
 
         _newTabButton = Theme.SmallButton("", "", "New tab (Ctrl+T)");
         _newTabButton.Click += (_, _) => OpenNewTab();
         _newTabButton.VerticalAlignment = VerticalAlignment.Center;
-        _newTabButton.Margin = new Thickness(4, 0, 0, 0);
+        _newTabButton.Margin = new Thickness(0);
         AutomationProperties.SetName(_newTabButton, "New tab");
 
         _overflowButton = Theme.SmallButton("", "", "All tabs");
@@ -57,11 +57,13 @@ public sealed partial class MainWindow
         _overflowButton.Visibility = Visibility.Collapsed;
         AutomationProperties.SetName(_overflowButton, "All tabs");
 
-        var tabs = new TabBarPanel { Margin = new Thickness(Metrics.Now.BarInset, 0, 0, 0), ReservedDragWidth = 48 };
+        var tabs = new TabBarPanel { ReservedDragWidth = 48 };
         tabs.Children.Add(_tabScroll);
         tabs.Children.Add(_newTabButton);
         tabs.Children.Add(_overflowButton);
-        foreach (UIElement e in tabs.Children) WindowChrome.SetIsHitTestVisibleInChrome(e, true);
+        // the tabs themselves are clickable too (AddTab), but not the strip around them: it moves and resizes the window
+        WindowChrome.SetIsHitTestVisibleInChrome(_newTabButton, true);
+        WindowChrome.SetIsHitTestVisibleInChrome(_overflowButton, true);
         tabs.SizeChanged += (_, e) => { if (e.WidthChanged) FitTabs(); };
         _tabBar = tabs;
         bar.Children.Add(tabs);
@@ -264,11 +266,47 @@ public sealed partial class MainWindow
     {
         if (_tabBar is not { ActualWidth: > 0 } bar || _tabs.Count == 0) return;
         double plus = _newTabButton.ActualWidth + _newTabButton.Margin.Left + _newTabButton.Margin.Right;
-        double each = Math.Floor((bar.ActualWidth - bar.ReservedDragWidth - plus) / _tabs.Count) - Metrics.Now.TabGap;
+        double each = Math.Floor((bar.ActualWidth - bar.ReservedDragWidth - plus - 2 * Metrics.Now.TabCurve) / _tabs.Count);
         double width = Math.Clamp(each, Metrics.Now.TabMinWidth, Metrics.Now.TabWidth);
         foreach (var t in _tabs) { t.Header.Width = width; ShowTabClose(t); }
         // decided here, not from the scroll extent: the button itself takes room, so it would keep itself visible
         _overflowButton.Visibility = each < Metrics.Now.TabMinWidth ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    /// <summary>As in File Explorer: the active tab has the colour of the address row and runs into it; the others are only their
+    /// names on the darker strip, with a line between two of them, and a box under the pointer.</summary>
+    private void PaintTabs()
+    {
+        for (int i = 0; i < _tabs.Count; i++)
+        {
+            var t = _tabs[i];
+            bool on = t == _active, over = t.Header.IsMouseOver;
+            t.Header.Background = on ? Theme.Brush("Bg1") : Brushes.Transparent;
+            t.Plate.Visibility = !on && over ? Visibility.Visible : Visibility.Hidden;
+            foreach (var curve in t.Curves) curve.Visibility = on ? Visibility.Visible : Visibility.Hidden;
+            Panel.SetZIndex(t.Header, on ? 1 : 0); // the curves lie over the neighbours
+            t.Title.Foreground = Theme.Brush(on ? "Fg1" : "Fg2");
+            var next = i + 1 < _tabs.Count ? _tabs[i + 1] : null;
+            t.Divider.Visibility = on || over || next == _active || next?.Header.IsMouseOver == true ? Visibility.Hidden : Visibility.Visible;
+            ShowTabClose(t);
+        }
+    }
+
+    /// <summary>One of the two outward curves at the foot of the active tab.</summary>
+    private static System.Windows.Shapes.Path TabCurve(bool left)
+    {
+        double r = Metrics.Now.TabCurve;
+        var figure = new PathFigure { StartPoint = new Point(left ? r : 0, 0), IsClosed = true };
+        figure.Segments.Add(new LineSegment(new Point(left ? r : 0, r), false));
+        figure.Segments.Add(new LineSegment(new Point(left ? 0 : r, r), false));
+        figure.Segments.Add(new ArcSegment(new Point(left ? r : 0, 0), new Size(r, r), 0, false, left ? SweepDirection.Counterclockwise : SweepDirection.Clockwise, false));
+        var shape = new PathGeometry(new[] { figure });
+        shape.Freeze();
+        return new System.Windows.Shapes.Path
+        {
+            Data = shape, Fill = Theme.Brush("Bg1"), Width = r, Height = r, IsHitTestVisible = false, VerticalAlignment = VerticalAlignment.Bottom,
+            HorizontalAlignment = left ? HorizontalAlignment.Left : HorizontalAlignment.Right, Margin = left ? new Thickness(-r, 0, 0, 0) : new Thickness(0, 0, -r, 0),
+        };
     }
 
     /// <summary>Below this width the name needs the room: only the active tab and the one under the pointer show their close button.</summary>

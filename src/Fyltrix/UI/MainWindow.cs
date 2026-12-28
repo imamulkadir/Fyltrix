@@ -21,6 +21,11 @@ public sealed partial class MainWindow : Window, IFolderHost
         public required TextBlock Title { get; init; }
         public required TextBlock Icon { get; init; }
         public required Button Close { get; init; }
+        /// <summary>The box behind an inactive tab under the pointer.</summary>
+        public required Border Plate { get; init; }
+        /// <summary>The line after an inactive tab.</summary>
+        public required Border Divider { get; init; }
+        public required System.Windows.Shapes.Path[] Curves { get; init; }
     }
 
     public AppSettings Settings { get; }
@@ -211,7 +216,7 @@ public sealed partial class MainWindow : Window, IFolderHost
         _chrome.Add(titleBar);
 
         // ----- navigation bar -----
-        var nav = new DockPanel { Background = Theme.Brush("Bg0"), LastChildFill = true, Height = Metrics.Now.FieldHeight + 12 };
+        var nav = new DockPanel { Background = Theme.Brush("Bg1"), LastChildFill = true, Height = Metrics.Now.FieldHeight + 12 }; // the active tab's colour
         var navButtons = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(Metrics.Now.BarInset, 0, 4, 0), VerticalAlignment = VerticalAlignment.Center };
         _btnBack = Theme.SmallButton("\uE72B", "", "Back (Alt+Left)");
         _btnForward = Theme.SmallButton("\uE72A", "", "Forward (Alt+Right)");
@@ -371,7 +376,7 @@ public sealed partial class MainWindow : Window, IFolderHost
     private void FramePanels(bool on)
     {
         double inset = Metrics.Now.BarInset;
-        _body.Margin = on ? new Thickness(inset, 0, inset, 0) : new Thickness(0);
+        _body.Margin = on ? new Thickness(inset, 8, inset, 0) : new Thickness(0);
         _filePanel.BorderThickness = new Thickness(on ? 1 : 0);
         _content.Margin = on ? new Thickness(8, 2, 0, 9) : new Thickness(0);
         _previewFrame.BorderThickness = new Thickness(on ? 1 : 0, 0, 0, 0);
@@ -387,7 +392,7 @@ public sealed partial class MainWindow : Window, IFolderHost
         var title = new TextBlock { VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis, Margin = new Thickness(6, 0, 4, 0) };
         var close = new Button { Content = Theme.Icon("\uE711", 9, "Fg2"), Padding = new Thickness(5), ToolTip = "Close tab (Ctrl+W)", VerticalAlignment = VerticalAlignment.Center, Focusable = false };
         var icon = Theme.Icon(LocationIcons.Folder, 13, LocationIcons.Brush); // set per location in UpdateTabHeader
-        var sp = new Grid();
+        var sp = new Grid { Margin = new Thickness(12, 0, 6, 0) };
         sp.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         sp.ColumnDefinitions.Add(new ColumnDefinition());
         sp.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
@@ -397,15 +402,21 @@ public sealed partial class MainWindow : Window, IFolderHost
         sp.Children.Add(icon);
         sp.Children.Add(title);
         sp.Children.Add(close);
+        var plate = new Border { Margin = new Thickness(3, 5, 3, 5), CornerRadius = Metrics.Now.RadiusControl, Background = Theme.Brush("Hover"), Visibility = Visibility.Hidden };
+        var divider = new Border { Width = 1, Height = 16, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Center, Background = Theme.Brush("Line"), IsHitTestVisible = false };
+        var curves = new[] { TabCurve(left: true), TabCurve(left: false) };
         var header = new Border
         {
-            Child = sp, Padding = new Thickness(10, 0, 6, 0), Margin = new Thickness(0, 0, Metrics.Now.TabGap, 0), CornerRadius = Metrics.Now.RadiusField, Height = Metrics.Now.TabHeight,
+            Child = new Grid { Children = { plate, divider, curves[0], curves[1], sp } },
+            CornerRadius = new CornerRadius(Metrics.Now.TabCurve, Metrics.Now.TabCurve, 0, 0), Height = Metrics.Now.TitleBarHeight,
             Background = Brushes.Transparent, Width = Metrics.Now.TabWidth,
         };
 
+        System.Windows.Shell.WindowChrome.SetIsHitTestVisibleInChrome(header, true);
+
         Tab? tab = null;
         var view = new FolderView(this, path, select);
-        tab = new Tab { View = view, Header = header, Title = title, Icon = icon, Close = close };
+        tab = new Tab { View = view, Header = header, Title = title, Icon = icon, Close = close, Plate = plate, Divider = divider, Curves = curves };
         view.Visibility = Visibility.Collapsed;
         view.TitleChanged += (_, _) => UpdateTabHeader(tab);
         view.ItemsLoaded += (_, _) => { MarkCut(view); if (view.IsThisPC) SetSidebarDrives(view.Items); if (View == view) CheckDestination(); };
@@ -415,13 +426,14 @@ public sealed partial class MainWindow : Window, IFolderHost
         _tabStrip.Children.Add(header);
         _content.Children.Add(view);
         FitTabs();
+        PaintTabs();
         UpdateTabHeader(tab);
 
         close.Click += (_, _) => CloseTab(tab);
         header.MouseLeftButtonDown += (_, e) => { if (e.OriginalSource is not DependencyObject d || VisualTree.FindAncestor<Button>(d) == null) ActivateTab(tab); };
         header.MouseUp += (_, e) => { if (e.ChangedButton == MouseButton.Middle) CloseTab(tab); };
-        header.MouseEnter += (_, _) => { if (tab != _active) header.Background = Theme.Brush("Hover"); ShowTabClose(tab); };
-        header.MouseLeave += (_, _) => { if (tab != _active) header.Background = Brushes.Transparent; ShowTabClose(tab); };
+        header.MouseEnter += (_, _) => PaintTabs();
+        header.MouseLeave += (_, _) => PaintTabs();
         header.MouseRightButtonUp += (_, e) =>
         {
             var m = new ContextMenu();
@@ -456,14 +468,8 @@ public sealed partial class MainWindow : Window, IFolderHost
     {
         if (_active == tab) return;
         _active = tab;
-        foreach (var t in _tabs)
-        {
-            bool on = t == tab;
-            t.View.Visibility = on ? Visibility.Visible : Visibility.Collapsed;
-            t.Header.Background = on ? Theme.Brush("Bg1") : t.Header.IsMouseOver ? Theme.Brush("Hover") : Brushes.Transparent;
-            t.Title.Foreground = on ? Theme.Brush("Fg1") : Theme.Brush("Fg2");
-            ShowTabClose(t);
-        }
+        foreach (var t in _tabs) t.View.Visibility = t == tab ? Visibility.Visible : Visibility.Collapsed;
+        PaintTabs();
         Title = tab.View.Title + $" – {ProductBranding.Name}";
         _suppressSearchEvents = true;
         _search.Text = tab.View.IsSearchResults ? tab.View.SearchQuery : tab.View.Filter;
@@ -526,6 +532,7 @@ public sealed partial class MainWindow : Window, IFolderHost
         _tabStrip.Children.Remove(tab.Header);
         _content.Children.Remove(tab.View);
         FitTabs();
+        PaintTabs();
         if (_active == tab)
         {
             _active = null;

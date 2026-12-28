@@ -41,6 +41,7 @@ public sealed partial class SettingsWindow : DialogWindow
     internal IReadOnlyList<IdeEntry> IdeItems => _ides;
     internal TabControl Tabs { get; } = new();
     internal ComboBox DefaultView { get; }
+    internal ComboBox SidebarIconChoice { get; }
     internal Button ResetViewsButton { get; }
     /// <summary>Asks before "Reset all folder views" (tests answer it themselves).</summary>
     internal Func<int, bool> ConfirmResetViews { get; set; }
@@ -124,7 +125,10 @@ public sealed partial class SettingsWindow : DialogWindow
 
         // ---------------------------------------------------------------- Sidebar: Quick access, Favourites, Recent
         var side = Page("Sidebar");
-        side.Children.Add(Dialogs.Heading("Sections"));
+        SidebarIconChoice = Dialogs.Combo(new[] { ("Theme colour", SidebarIconStyle.ThemeColour), ("Multicolour", SidebarIconStyle.Multicolour), ("Windows icons", SidebarIconStyle.Windows) }, s.SidebarIcons);
+        SidebarIconChoice.Width = 220; SidebarIconChoice.HorizontalAlignment = HorizontalAlignment.Left;
+        side.Children.Add(Dialogs.Field("Icons", SidebarIconChoice));
+        side.Children.Add(Spaced(Dialogs.Heading("Sections")));
         var showQuick = Check(side, "Quick access", s.ShowQuickAccess, first: true);
         var showFav = Check(side, "Favourites", s.ShowFavourites);
         var showRecent = Check(side, "Recent", s.ShowRecent);
@@ -156,6 +160,7 @@ public sealed partial class SettingsWindow : DialogWindow
         }
         saves.Add(() =>
         {
+            s.SidebarIcons = Dialogs.Selected<SidebarIconStyle>(SidebarIconChoice);
             s.ShowQuickAccess = showQuick.IsChecked == true;
             s.ShowFavourites = showFav.IsChecked == true;
             s.ShowRecent = showRecent.IsChecked == true;

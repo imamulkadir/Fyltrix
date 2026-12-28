@@ -4,6 +4,16 @@ Keep this file current. An agent resuming after context compaction should read i
 
 ## Current state (read first)
 
+### Stage 1A follow-up — Explorer-style tabs, toggle position, icon styles (2026-12-29)
+
+Status: **Complete locally; owner review pending.** The owner chose each point from options; based on `0cfbf17`.
+
+- **Tabs** as in File Explorer: they start at the top edge; the active one has the colour of the address row and curves into it. The others are names on a darker strip, with thin dividers and a box under the pointer (`PaintTabs`). Only the tabs and buttons take clicks, so the strip around them still moves and resizes the window.
+- **Sidebar toggle:** at the right end of the first section title, without a row of its own; above the icons when collapsed. It scrolls with the list when the open sidebar is longer than the window.
+- **Sidebar rows** are 28 px high and icon-bar rows 32 px (24 and 28 felt cramped).
+- **New setting `SidebarIcons`** (Settings > Sidebar > Icons): theme colour (default), multicolour, or Windows icons. Windows' icons load in the background; line icons show until then, and where Windows has none.
+- **Tests:** icon styles, contrast of all icon colours in both themes, toggle position, tab position and colours.
+
 ### Stage 1A follow-up — tab widths and sidebar spacing (2026-12-29)
 
 Status: **Complete locally; owner review pending.** Owner feedback after steps 1 to 4 (committed as `62a3ba4`).

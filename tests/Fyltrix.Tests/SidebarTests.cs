@@ -56,7 +56,12 @@ public class SidebarTests
                 w.UpdateLayout();
                 Assert.Equal(240, w.SidebarColumnWidth);
                 double list = w.View!.ActualWidth;
-                var toggle = w.SidebarToggle.TranslatePoint(new Point(), w);
+                // the button shares the first title's line, at its right end
+                Point At(FrameworkElement e) => e.TranslatePoint(new Point(e.ActualWidth, e.ActualHeight / 2), w);
+                var heading = VisualTree.FindDescendants<TextBlock>(w).First(b => b.Text == "Quick access");
+                Assert.InRange(At(w.SidebarToggle).Y - At(heading).Y, -3, 3);
+                Assert.InRange(At(w.SidebarToggle).X, 230, 250);
+                Assert.Equal(26, w.SidebarToggle.ActualHeight);
                 var names = w.SidebarRowElements.Select(MainWindow.SidebarRowName).ToList();
                 Assert.Equal(new[] { "Quick access", "Favourites", "Recent", "This PC" }, w.SidebarSections);
                 Assert.Equal("Collapse sidebar", w.SidebarToggle.ToolTip);
@@ -66,7 +71,8 @@ public class SidebarTests
                 w.UpdateLayout();
                 Assert.Equal(48, w.SidebarColumnWidth);
                 Assert.Equal(list + 192, w.View.ActualWidth, 1);
-                Assert.Equal(toggle, w.SidebarToggle.TranslatePoint(new Point(), w)); // the button doesn't move
+                Assert.True(At(w.SidebarToggle).Y < At(w.SidebarRowElements[0]).Y); // above the first icon
+                Assert.InRange(At(w.SidebarToggle).X, 40, 55);
                 Assert.Equal("Expand sidebar", w.SidebarToggle.ToolTip);
                 Assert.Equal(names, w.SidebarRowElements.Select(MainWindow.SidebarRowName)); // same data, same order
                 Assert.Empty(w.SidebarSections);
@@ -315,6 +321,92 @@ public class SidebarTests
                 Assert.Equal(300, columns[0].ActualWidth);
             }
             finally { w.Close(); }
+        });
+    }
+
+    [Fact]
+    public void Toggle_moves_to_the_first_title_shown()
+    {
+        using var t = Data();
+        Sta.Run(() =>
+        {
+            var w = Open(t, t["Work"], s => s.ShowQuickAccess = false);
+            try
+            {
+                Assert.Equal("Favourites", w.SidebarSections[0]);
+                Assert.True(w.SidebarToggle.IsVisible);
+                w.ToggleSection("Favourites"); // folded: the title and the button stay
+                w.UpdateLayout();
+                Assert.True(w.SidebarToggle.IsVisible);
+            }
+            finally { w.Close(); }
+        });
+    }
+
+    [Fact]
+    public void Icons_can_be_theme_coloured_multicoloured_or_Windows_own()
+    {
+        using var t = Data();
+        Sta.Run(() =>
+        {
+            var w = Open(t, t["Work"]);
+            try
+            {
+                w.AnimationsEnabled = () => false;
+                List<string> Colours() => w.SidebarRows("Quick access").Select(r => Hex(r.Brush)).ToList();
+                Assert.Equal(SidebarIconStyle.ThemeColour, w.Settings.SidebarIcons);
+                Assert.InRange(Colours().Distinct().Count(), 1, 2); // the accent, and Home
+
+                // chosen in Settings, applied on Save
+                var dialog = new SettingsWindow(w, w.Settings, templates: new List<Core.Templates.FileTemplate>(), host: w.SettingsHostFor());
+                dialog.SidebarIconChoice.SelectedIndex = 1;
+                Assert.True(dialog.TrySave()); dialog.Close();
+                w.ApplySettings(relist: false, refilter: false);
+                Assert.Equal(SidebarIconStyle.Multicolour, AppSettings.Load().SidebarIcons);
+                Assert.Equal(Colours().Count, Colours().Distinct().Count()); // every place its own colour
+                Assert.Equal(Hex(Theme.Brush("IconGold")), Hex(w.SidebarRows("Favourites")[0].Brush)); // also on the open folder's row
+                Sta.Render(w, "sidebar-multicolour");
+                w.ToggleSidebar(); Sta.Render(w, "sidebar-multicolour-rail"); w.ToggleSidebar();
+
+                w.Settings.SidebarIcons = SidebarIconStyle.Windows;
+                w.RebuildSidebarForTest();
+                Assert.NotEmpty(w.SidebarRows("Quick access")); // line icons until Windows has answered; nothing waits
+                Sta.WaitUntil(() => w.WindowsIconsForTest.IsCompleted, "Windows icons", 20000);
+                Sta.DoEvents(200);
+                Assert.All(w.SidebarRowElements.Where(r => MainWindow.SidebarRowName(r) is "Documents" or "Work" or "This PC"),
+                    r => Assert.Single(VisualTree.FindDescendants<Image>(r)));
+                Sta.Render(w, "sidebar-windows-icons");
+            }
+            finally { w.Close(); }
+        });
+    }
+
+    [Fact]
+    public void Icon_colours_are_readable_on_the_sidebar_and_on_the_marked_row_in_both_themes()
+    {
+        static double Light(Color c)
+        {
+            double F(byte v) { double x = v / 255.0; return x <= .03928 ? x / 12.92 : Math.Pow((x + .055) / 1.055, 2.4); }
+            return .2126 * F(c.R) + .7152 * F(c.G) + .0722 * F(c.B);
+        }
+        static double Contrast(string a, string b)
+        {
+            double x = Light(Theme.Brush(a).Color), y = Light(Theme.Brush(b).Color);
+            return (Math.Max(x, y) + .05) / (Math.Min(x, y) + .05);
+        }
+        Sta.Run(() =>
+        {
+            try
+            {
+                foreach (var mode in new[] { Core.ThemeMode.Dark, Core.ThemeMode.Light })
+                {
+                    Theme.Use(mode);
+                    foreach (var colour in Theme.Colors.Keys.Where(k => k.StartsWith("Icon")))
+                        foreach (var back in new[] { "Bg0", "Bg1", "Sel" })
+                            Assert.True(Contrast(colour, back) >= 3, $"{mode}: {colour} on {back} is {Contrast(colour, back):0.0}");
+                }
+            }
+            finally { Theme.Use(Core.ThemeMode.Dark); }
         });
     }
 }

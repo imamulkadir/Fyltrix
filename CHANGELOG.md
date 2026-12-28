@@ -10,9 +10,11 @@ The release workflow uses that exact section as the GitHub release notes.
 
 - The sidebar can be collapsed to a narrow bar of icons with the button at its top, leaving more room for files. Point at an icon to see its name, or a drive's free space. Fyltrix remembers the state.
 - The sidebar marks the folder you are in.
+- Settings > Sidebar offers three icon styles: theme colour, multicolour, and Windows icons.
 
 ### Changed
 
+- Tabs look as in File Explorer: the active tab joins the address row, the others sit behind it.
 - Tabs become narrower to fit before they scroll, so more of them stay visible.
 - New look for the main window: rounded tabs, address bar and panels, calmer colours in dark and light, and roomier file rows. The Name column uses the free width until you size it yourself.
 - Fyltrix now runs on .NET 10, the current long-term support release. .NET 8 no longer receives security updates.

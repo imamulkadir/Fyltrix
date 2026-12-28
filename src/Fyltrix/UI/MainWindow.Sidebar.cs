@@ -44,6 +44,8 @@ public sealed partial class MainWindow
     private readonly ScrollViewer _sidebarScroll = new();
     private GridSplitter _sidebarSplitter = null!;
     private Button _sidebarToggle = null!;
+    /// <summary>Holds the toggle above the icons while the sidebar is collapsed.</summary>
+    private readonly Border _railTop = new();
 
     // =====================================================================================
     // What it lists
@@ -72,7 +74,7 @@ public sealed partial class MainWindow
         var labels = Enum.GetValues<ColorLabel>().Where(l => l != ColorLabel.None && TagStore.Shared.PathsWithLabel(l).Count > 0)
             .Select(l => new SidebarPlace(l.ToString(), "", "Fg3") { Dot = TagStore.Color(l), Open = () => ShowTagged($"Label: {l}", TagStore.Shared.PathsWithLabel(l)) });
         var tags = TagStore.Shared.AllTags()
-            .Select(t => new SidebarPlace("#" + t, "\uE8EC", "Fg3") { Open = () => ShowTagged($"Tag: {t}", TagStore.Shared.PathsWithTag(t)) });
+            .Select(t => new SidebarPlace("#" + t, LocationIcons.Tag, "Fg3") { Open = () => ShowTagged($"Tag: {t}", TagStore.Shared.PathsWithTag(t)) });
         if (labels.Concat(tags).ToList() is { Count: > 0 } marked) sections.Add(new("Tags", marked));
         sections.Add(new("This PC", _driveCache!
             .Select(d => new SidebarPlace(d.Name, LocationIcons.Drive, "Fg2") { Path = d.FullPath, Drive = d })
@@ -102,22 +104,14 @@ public sealed partial class MainWindow
     private UIElement BuildSidebar()
     {
         _sidebarToggle = Theme.SmallButton("\uE90C", "", "");
-        _sidebarToggle.Width = Metrics.Now.RailRowWidth;
-        _sidebarToggle.Height = Metrics.Now.RailRowHeight;
         _sidebarToggle.Padding = new Thickness(0);
-        _sidebarToggle.HorizontalContentAlignment = HorizontalAlignment.Center;
-        _sidebarToggle.HorizontalAlignment = HorizontalAlignment.Left;
-        _sidebarToggle.Margin = new Thickness(Metrics.Now.SidebarPadding.Left, 4, 0, 2);
         ToolTipService.SetPlacement(_sidebarToggle, PlacementMode.Right);
         _sidebarToggle.Click += (_, _) => ToggleSidebar();
 
         _sidebar.Margin = Metrics.Now.SidebarPadding;
         _sidebarScroll.Content = _sidebar;
-        var dock = new DockPanel();
-        DockPanel.SetDock(_sidebarToggle, Dock.Top);
-        dock.Children.Add(_sidebarToggle);
-        dock.Children.Add(_sidebarScroll);
-        _sidebarPanel.Child = dock;
+        DockPanel.SetDock(_railTop, Dock.Top);
+        _sidebarPanel.Child = new DockPanel { Children = { _railTop, _sidebarScroll } };
         AutomationProperties.SetName(_sidebarPanel, "Sidebar");
         ShowSidebarState();
         return _sidebarPanel;
@@ -149,7 +143,10 @@ public sealed partial class MainWindow
         _sidebar.Children.Clear();
         _sidebarDriveRows.Clear();
         _selectedSidebarRow = null;
-        foreach (var section in SidebarData())
+        PlaceToggle(rail);
+        var data = SidebarData();
+        LoadWindowsIcons(data);
+        foreach (var section in data)
         {
             bool open = !Settings.CollapsedSections.Contains(section.Name, StringComparer.OrdinalIgnoreCase);
             if (rail)
@@ -157,7 +154,7 @@ public sealed partial class MainWindow
                 // a folded section stays folded; the line stands for the title
                 if (!open || section.Places.Count == 0) continue;
                 if (_sidebar.Children.Count > 0)
-                    _sidebar.Children.Add(new Border { Height = 1, Width = 28, HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(4, 5, 0, 5), Background = Theme.Brush("Line") });
+                    _sidebar.Children.Add(new Border { Height = 1, Width = 28, HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(4, 6, 0, 6), Background = Theme.Brush("Line") });
             }
             else
             {
@@ -171,11 +168,63 @@ public sealed partial class MainWindow
         UpdateSidebarSelection();
     }
 
+    /// <summary>The toggle's place: at the end of the first section's title, or above the icons when collapsed.</summary>
+    private void PlaceToggle(bool rail)
+    {
+        if (_sidebarToggle.Parent is Panel title) title.Children.Remove(_sidebarToggle);
+        _railTop.Child = null;
+        _sidebarToggle.Width = rail ? Metrics.Now.RailRowWidth : 28;
+        _sidebarToggle.Height = rail ? Metrics.Now.RailRowHeight : 26;
+        _sidebarToggle.Margin = rail ? new Thickness(Metrics.Now.SidebarPadding.Left, 5, 0, 2) : new Thickness(2, 0, 0, 0);
+        _sidebarToggle.HorizontalAlignment = rail ? HorizontalAlignment.Left : HorizontalAlignment.Right;
+        if (rail) _railTop.Child = _sidebarToggle;
+    }
+
+    private Task _windowsIcons = Task.CompletedTask;
+    internal Task WindowsIconsForTest => _windowsIcons;
+
+    /// <summary>With Windows' icons chosen: loads those not known yet, then draws again. Until then the line icons show.</summary>
+    private void LoadWindowsIcons(List<SidebarSection> data)
+    {
+        if (Settings.SidebarIcons != SidebarIconStyle.Windows || !_windowsIcons.IsCompleted) return;
+        var missing = data.SelectMany(s => s.Places).Select(p => p.Path).OfType<string>().Where(p => !SidebarIcons.TryGetWindows(p, out _)).Distinct().ToList();
+        if (missing.Count > 0) _windowsIcons = Load();
+        async Task Load()
+        {
+            await SidebarIcons.LoadWindowsAsync(missing);
+            if (!_commandsClosed) _ = Dispatcher.BeginInvoke(new Action(() => RebuildSidebar())); // also picks up places added meanwhile
+        }
+    }
+
+    private FrameworkElement SidebarIcon(SidebarPlace place, bool rail)
+    {
+        if (place.Dot != null)
+            return new Ellipse { Width = 10, Height = 10, Fill = new SolidColorBrush((Color)ColorConverter.ConvertFromString(place.Dot)), Margin = new Thickness(5, 0, 5, 0) };
+        if (Settings.SidebarIcons == SidebarIconStyle.Windows && place.Path is { } path && SidebarIcons.TryGetWindows(path, out var image) && image != null)
+        {
+            var picture = new Image { Source = image, Width = rail ? 20 : 18, Height = rail ? 20 : 18, Margin = new Thickness(rail ? 0 : 1, 0, rail ? 0 : 1, 0) };
+            RenderOptions.SetBitmapScalingMode(picture, BitmapScalingMode.HighQuality);
+            return picture;
+        }
+        var glyph = Theme.Icon(place.Glyph, rail ? Metrics.Now.RailIconSize : Metrics.Now.IconSize, SidebarIconBrush(place));
+        glyph.Width = Metrics.Now.IconColumn;
+        glyph.TextAlignment = TextAlignment.Center;
+        return glyph;
+    }
+
+    private string SidebarIconBrush(SidebarPlace place) =>
+        Settings.SidebarIcons == SidebarIconStyle.ThemeColour ? place.GlyphBrush : SidebarIcons.Colour(place.Glyph, place.GlyphBrush);
+
     /// <summary>A section title: click it to fold the section up, with an optional small action at its right (e.g. Clear).</summary>
     private FrameworkElement SectionTitle(SidebarSection section, bool open)
     {
         var title = new TextBlock { Text = section.Name, Foreground = Theme.Brush("Fg2"), FontSize = Metrics.Now.TextSmall, VerticalAlignment = VerticalAlignment.Center };
         var line = new DockPanel { LastChildFill = true, MinHeight = 20 };
+        if (_sidebar.Children.Count == 0)
+        {
+            DockPanel.SetDock(_sidebarToggle, Dock.Right);
+            line.Children.Add(_sidebarToggle);
+        }
         var chevron = Theme.Icon(open ? "\uE70D" : "\uE76C", 8, "Fg3");
         chevron.Margin = new Thickness(6, 0, 4, 0);
         DockPanel.SetDock(chevron, Dock.Right);
@@ -196,7 +245,7 @@ public sealed partial class MainWindow
         line.Children.Add(title);
         var row = new Border
         {
-            Child = line, Tag = section, Background = Brushes.Transparent, Cursor = Cursors.Hand, Margin = new Thickness(0, _sidebar.Children.Count == 0 ? 0 : 6, 0, 2), Padding = new Thickness(8, 0, 0, 1),
+            Child = line, Tag = section, Background = Brushes.Transparent, Cursor = Cursors.Hand, Margin = new Thickness(0, _sidebar.Children.Count == 0 ? 4 : 8, 0, 3), Padding = new Thickness(8, 0, 0, 1),
             BorderBrush = Theme.Brush("Line"), BorderThickness = new Thickness(0, 0, 0, 1), ToolTip = open ? $"Hide the {section.Name} list" : $"Show the {section.Name} list",
         };
         // quiet until the pointer is over the title; a folded section always shows that it can be opened
@@ -215,10 +264,7 @@ public sealed partial class MainWindow
 
     private Border SidebarRow(SidebarPlace place, bool rail)
     {
-        FrameworkElement icon = place.Dot != null
-            ? new Ellipse { Width = 10, Height = 10, Fill = new SolidColorBrush((Color)ColorConverter.ConvertFromString(place.Dot)), Margin = new Thickness(5, 0, 5, 0) }
-            : Theme.Icon(place.Glyph, rail ? Metrics.Now.RailIconSize : Metrics.Now.IconSize, place.GlyphBrush);
-        if (icon is TextBlock glyph) { glyph.Width = Metrics.Now.IconColumn; glyph.TextAlignment = TextAlignment.Center; }
+        var icon = SidebarIcon(place, rail);
         icon.VerticalAlignment = VerticalAlignment.Center;
         var drive = place.Drive is { HasUsage: true } d ? d : null;
         ProgressBar? bar = null;
@@ -361,7 +407,7 @@ public sealed partial class MainWindow
         bool selected = ReferenceEquals(row, _selectedSidebarRow);
         row.Background = selected ? Theme.Brush("Sel") : row.IsMouseOver ? Theme.Brush("Hover") : Brushes.Transparent;
         if (row.Tag is SidebarPlace { Dot: null } place && SidebarIcon(row) is TextBlock icon)
-            icon.Foreground = Theme.Brush(selected ? "Fg1" : place.GlyphBrush);
+            icon.Foreground = Theme.Brush(selected && Settings.SidebarIcons == SidebarIconStyle.ThemeColour ? "Fg1" : SidebarIconBrush(place));
         if (row.Child is StackPanel { Children: [_, StackPanel { Children: [_, TextBlock usage] }] })
             usage.Foreground = Theme.Brush(selected ? "Fg1" : "Fg3");
     }

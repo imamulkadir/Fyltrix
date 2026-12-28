@@ -13,6 +13,7 @@ public static class LocationIcons
     public static readonly string Favourite = G(0xE735);
     public static readonly string FavouriteOutline = G(0xE734);
     public static readonly string Clear = G(0xE894);
+    public const string Tag = "\uE8EC";
     public static readonly string Recent = G(0xE81C);
     public static readonly string Drive = G(0xEDA2);
     public static readonly string ThisPC = G(0xE7F8);
