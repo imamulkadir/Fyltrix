@@ -1,0 +1,159 @@
+# Feature and regression matrix
+
+- **Baseline:** 2026-12-28, source `90155679` (0.1.14), Windows 11 build 26200, .NET SDK 10.0.405, .NET runtime 8.0.34
+- **Use:** before a stage, list the rows it touches. After it, mark each one: *unchanged and tested / changed and tested / manual test pending / blocked / not applicable (reason)*.
+- **Evidence words:** **Auto** = automated test passed in Stage 0. **Review** = code read only. **Manual** = needs a person on a real desktop; none was done in Stage 0.
+
+Automated UI tests use off-screen windows. They do not prove that something looks or feels right on screen.
+
+## 1. Baseline test results
+
+Build (Release): 0 errors, 4 known warnings (three `CS8602`, one `WFAC010`).
+
+| Suite | Tests | Result |
+|---|---:|---|
+| `Fyltrix.Tests` | 700 | First full run: 699 passed, 1 failed |
+| `Fyltrix.Updates.Tests` | 136 | Passed |
+| `Fyltrix.Packaging.Tests` | 39 | Passed |
+| `tests/installer/test_builder.py` | 10 | Passed |
+| `tests/release/test_tools.py` | 14 | Passed |
+
+`Fyltrix.Tests` ran as parallel groups in separate processes, which loads the machine more than CI does. A second run of 469 of the 700 tests had 467 passes and 2 different failures. **Every test passed in at least one run, and all three failing ones passed when repeated alone.** No single run was fully green.
+
+| Test | What happened | Repeats |
+|---|---|---|
+| `NumberedRenameUiTests.Rename_routes…("keyboard", 256, False)` | Undo met a locked file; the app's modal error then **blocked the run for 9 minutes** until it was closed. Shows defect R2. What held the file is unknown. | 6 of 6 class runs passed |
+| `CustomActionTests.Runs_without_a_shell…` | Test reads a file while `cmd` may still be writing it | 3 of 3 passed |
+| `MonitorPlacementTests.Closing_the_palette_keeps_the_app_active(True)` | Activation did not arrive in time | 3 of 3 passed |
+
+Commands (repository root):
+
+```powershell
+dotnet build tests/Fyltrix.Tests/Fyltrix.Tests.csproj -c Release -p:Platform=x64
+dotnet test tests/Fyltrix.Tests/Fyltrix.Tests.csproj -c Release -p:Platform=x64 --no-build --blame-hang-timeout 60s --blame-hang-dump-type none
+dotnet test tests/Fyltrix.Updates.Tests/Fyltrix.Updates.Tests.csproj -c Release
+dotnet test tests/Fyltrix.Packaging.Tests/Fyltrix.Packaging.Tests.csproj -c Release
+python -m unittest discover -s tests/installer -p test_builder.py
+python -m unittest discover -s tests/release -p "test_*.py"
+```
+
+Keep the hang timeout: without it, an unexpected dialog can stop a run indefinitely.
+
+Not run in Stage 0: `tests/installer/verify_*.py`, building or running Setup, and any real update. They install or start applications and need owner approval.
+
+## 2. Features
+
+### Navigation and workspace
+
+| Feature | Code | Tests | Gaps and manual checks |
+|---|---|---|---|
+| Tabs: new, close, duplicate, cycle, overflow | `MainWindow.cs`, `.TitleBar.cs` | Auto: `TitleBarUiTests`, `MainWindowUiTests` | Manual: middle-click, switch while dragging a file |
+| Title bar, Snap Layouts, maximized edges | `.TitleBar.cs` | Auto: `TitleBarUiTests` | Manual: Snap flyout, second monitor |
+| Back, Forward, Up | `FolderView.cs` | Auto: `BreadcrumbTests` | Add: history limits before 2A |
+| Breadcrumbs, path typing, ▸ menus | `BreadcrumbBar.cs`, `.Address.cs` | Auto: `BreadcrumbTests` | Manual: menus on screen, DPI |
+| Sidebar: Quick Access, Favourites, Recent, tags, drives | `MainWindow.cs`, `.Places.cs`, `.DriveUsage.cs` | Auto: `PlacesTests`, `DriveUsageRefreshTests` | Not reachable by keyboard; Manual: USB and network drives |
+| Restore tabs, window position | `AppSettings.cs`, `MainWindow.cs` | Auto: `SettingsCustomizationTests` | Add: restore with missing folders |
+| Popups on the right monitor | `WindowPlacement.cs` | Auto: `MonitorPlacementTests`; most skip their checks with one monitor, as here | Manual: two monitors, mixed DPI |
+
+### Views and selection
+
+| Feature | Code | Tests | Gaps and manual checks |
+|---|---|---|---|
+| Details and four icon sizes, per-folder views | `FolderView.Tiles.cs`, `.View.cs` | Auto: `FolderViewUiTests`, `FolderViewStorageTests`, `ThumbnailGridTests` | – |
+| Sort, filter, group by date | `FolderView.cs`, `.Groups.cs` | Auto: `DateGroupTests`, `DateGroupUiTests` | Add: sort order test for all columns |
+| Marquee, Ctrl and Shift selection | `FolderView.Marquee.cs` | Auto: `MarqueeSelectionTests` | Manual: feel, auto-scroll speed |
+| Large folders | `VirtualizingWrapPanel.cs` | Auto (5,000 files); benchmark (100,000) | Add: Select All budget test with the R1 fix |
+| Thumbnails and icons | `ThumbnailService.cs`, `ThumbnailImage.cs` | Auto: `ThumbnailPipelineTests`, `DetailsIconTests` | Manual: third-party codecs |
+
+### File operations
+
+| Feature | Code | Tests | Gaps and manual checks |
+|---|---|---|---|
+| Copy, cut, paste, move | `FileOps.cs`, `MainWindow.cs` | Auto: `MultiFileOperationsTests`, `ToolbarBehaviorTests` | Manual: real clipboard with Explorer |
+| Background transfer, refuse to close | `TransferAsync` | Auto: `BackgroundFileOperationTests` | Manual: large copy, cancel, disk full, unplugged drive |
+| Conflicts | `ConflictDialog.cs` | Auto: `BackgroundFileOperationTests` | Add: *Replace* on a drive without a Recycle Bin |
+| Delete, permanent delete | `DeleteSelection` | Auto with a stand-in for the Recycle Bin | Manual: real Recycle Bin, locked files |
+| Undo | `UndoManager.cs` | Auto: rename, create, delete (stand-in) | **R2.** Add: failed undo stays available |
+| Drag and drop | `FolderView.cs` | Auto: handler level | Manual: to and from Explorer, Shift and Ctrl |
+| Inline, numbered and batch rename | `.Rename.cs`, `BatchRename.cs` | Auto: `NumberedRename*`, `BatchRenameTests` | – |
+| Paste image as file | `ClipboardFiles.cs` | Auto: `ToolbarBehaviorTests` | Manual: Snipping Tool |
+| New menu, templates | `FileTemplates.cs`, `.New.cs` | Auto: `TemplateTests`, `TemplateUiTests` | – |
+
+### Windows integration
+
+| Feature | Code | Tests | Gaps and manual checks |
+|---|---|---|---|
+| Context menu and icon row | `MainWindow.cs`, `ContextActionBar.cs` | Auto: `ContextMenuUiTests`, `ContextActionBarTests`, `BackgroundMenuUiTests` | **R8.** Add: every menu item maps to a stable ID |
+| Run as administrator | `Elevation.cs` | Auto: `RunAsAdministratorTests` (no prompt) | Manual: real UAC prompt |
+| Git Bash, terminal, IDEs | `GitBash.cs`, `IdeIntegration.cs` | Auto: `GitBashTests`, `IdeIntegrationTests` | Manual: launch |
+| Send to Desktop | `DesktopShortcuts.cs` | Auto: `SendToDesktopTests` | Manual: OneDrive Desktop |
+| Properties, Open with | `Shell.cs` | Review | Manual |
+| Taskbar identity | `TaskbarIdentity.cs` | Auto: `TaskbarIdentityTests`, `WindowsAppIdentityTests` | Manual: pin and group |
+
+### Preview, PDF and Compare
+
+| Feature | Code | Tests | Gaps and manual checks |
+|---|---|---|---|
+| Documents, code, tables, images | `PreviewPane.cs`, `viewer.js` | Auto: `PreviewUiTests`, `FileKindTests` | Manual: visual check per type |
+| Audio, video, subtitles | `NativeMediaPlayer.cs` | Auto: `MediaUiTests`, `MediaSweepTests`, `SubtitleTests` | Manual: codecs, fullscreen |
+| Engine recovery | `PreviewPane.cs` | Auto: `PreviewRecoveryTests` | – |
+| Shell preview handlers | `ShellPreviewHost.cs` | Review | Manual: Office, Outlook |
+| Quick View | `QuickViewWindow.cs` | Auto: availability only | Manual |
+| PDF comments, threads, popups | `PdfComments*.cs`, `NativePdf*.cs` | Auto: `PdfAnnotation*`, `PdfComment*` | Manual: outline position after WebView2 updates |
+| PDF and file Compare, sync scrolling | `CompareWindow.cs` | Auto: `CompareScrollTests`, `NativePdfCompareTests`, `NativePdfInputTests` | Manual: scrollbar, touch |
+
+### Tools
+
+| Feature | Code | Tests | Gaps and manual checks |
+|---|---|---|---|
+| Search, saved searches | `SearchCriteria.cs`, `.Search.cs` | Auto: `SearchCriteriaTests`, `SearchUiTests` | Add: golden results before 4A |
+| Archives | `Core/Archives/*` | Auto: `ArchiveTests`, `ArchiveFixtureTests` | – |
+| Duplicates, folder sizes, checksums | `Core/Tools/*` | Auto: `DuplicateFinderTests`, `FolderAnalyzerTests`, `FileHasherTests`, `ToolsUiTests` | – |
+| Folder compare and sync | `FolderSync.cs` | Auto: `FolderSyncTests` | Manual: network folder |
+| PDF and image tools | `PdfService.cs`, `ImageService.cs` | Auto: `PdfTests`, `ImageServiceTests` | – |
+| FFmpeg conversion | `Ffmpeg.cs` | Auto: `FfmpegTests`, `ConvertUiTests` | FFmpeg not on PATH here; real conversion unverified |
+| Tags and labels | `TagStore.cs` | Auto: `TagStoreTests`, `TagChipUiTests` | **R5** |
+| Palette, custom actions | `CommandPalette.cs`, `CustomActions.cs` | Auto: `PaletteUiTests`, `CustomAction*` | Keyboard map not covered as a whole; add before 2C |
+| Automation | `AutomationEngine.cs` | Auto: `AutomationTests` | – |
+| Sharing | `ShareHost.cs` | Auto: `ShareServerTests`, `SharingLifecycleUiTests` | Manual: second device, firewall |
+
+### Settings, updates, packaging
+
+| Feature | Code | Tests | Gaps and manual checks |
+|---|---|---|---|
+| Every setting survives save and load | `AppSettings.cs`, `SettingsWindow.cs` | Auto: `SettingsCustomizationTests`, `ApplicationDefaultsTests` | **R3, R4.** Add before 1B: a fixture `settings.json` from 0.1.14, and a check that no property disappears |
+| Save, Cancel, immediate buttons | `SettingsWindow.cs` | Auto: partly | Add before 1B: page-by-page parity list |
+| Themes | `Theme.cs` | Auto: `ThemeTests` | Manual: light theme, high contrast |
+| Profile migration | `DataFolders.cs` | Auto: `DataFolderMigrationTests` | – |
+| Check, download, verify | `Fyltrix.Updates` | Auto: `Fyltrix.Updates.Tests`, `ManualUpdateTests`, `AutomaticDownloadTests` | – |
+| Install and restart, install on exit | `.Updates.cs`, `.InstallOnExit.cs` | Auto: `UpdateShutdownTests`, `InstallOnExitTests`, `UpdateLifecycleTests` | Manual: real update from 0.1.14 |
+| Trial, rollback, recovery | `UpdateApplier.cs`, `UpdateRecovery.cs` | Auto: `ApplyTests`, `HandoverTests` | – |
+| Launcher, layout, installer script | `Fyltrix.Launcher`, `Fyltrix.iss` | Auto: `Fyltrix.Packaging.Tests`, `test_builder.py` | Manual: install, upgrade, uninstall |
+
+### Accessibility and reliability
+
+| Feature | Evidence | Gaps |
+|---|---|---|
+| Keyboard use | Auto for the address bar, menu row and tiles | Tabs and sidebar rows are not keyboard stops |
+| Screen-reader names | Auto for a few controls | No full pass with Narrator |
+| High contrast, reduced motion | None found in source | Not supported today |
+| Logs, crash reports | Auto: `DiagnosticsTests` | – |
+| Offline use | Review | Manual |
+
+## 3. Tests to add before the stage that needs them
+
+| Before | Test |
+|---|---|
+| 0.6 / 1A | Failed undo stays available; Select All time budget; test hook for the Undo error dialog |
+| 1A | Before/after renders of the main window in both themes at 100 % and 150 % |
+| 1B | Settings fixture and parity list; damaged settings file is kept |
+| 2A | Every command acts on the active pane |
+| 2C | Full list of current keyboard shortcuts |
+| 3A | Transfer results compared with today's engine: attributes, streams, long paths, locked files |
+| 4A | Index results equal live search results |
+
+## 4. Stage log
+
+| Stage | Date | Rows changed | Result |
+|---|---|---|---|
+| 0 | 2026-12-28 | None (no production change) | Baseline recorded |

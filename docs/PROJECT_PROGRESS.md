@@ -1,5 +1,34 @@
 # Installation and update infrastructure progress
 
+## Modernization roadmap Stage 0 — audit and baseline (2026-12-28)
+
+Status: **Complete; owner review pending.** No production code changed. No later stage is authorized.
+
+**Reports:**
+- `docs/ROADMAP_EXECUTION_STATUS.md`: stage tracker, start here for the roadmap
+- `docs/ARCHITECTURE_AUDIT.md`: components, 13 findings (R1-R13), proposed decisions (D1-D10), dependencies, Phase 1 readiness
+- `docs/FEATURE_REGRESSION_MATRIX.md`: features, tests, manual checks, test results
+- `docs/PERFORMANCE_BASELINE.md` and `docs/STAGE0_BENCHMARK.json`: measurements, method, gaps
+
+**Tests (source `90155679`, SDK 10.0.405, runtime 8.0.34):**
+- `Fyltrix.Tests`: 699/700 in the first full run. A second run of 469 of the tests had 2 other failures. Every test passed in at least one run, and the three failing ones passed when repeated alone. No single run was fully green.
+- `Fyltrix.Updates.Tests` 136/136, `Fyltrix.Packaging.Tests` 39/39, installer builder 10/10, release tooling 14/14.
+
+**Most important findings:**
+- R1: selecting many files freezes the window (Select All: about 1.4 s for 1,000 files, 14-20 s for 10,000).
+- R2: a failed Undo loses the undo step.
+- R3: an unreadable `settings.json` is silently replaced by defaults.
+- R4: removing or renaming a setting would make the updater's trial run reject the new version.
+- R13: .NET 8 has been out of support since November 2026.
+
+**Added:** `tests/Fyltrix.PlacementProbe/ScaleBench.cs` and one dispatch line in `Program.cs` (opt-in benchmark, not part of the application).
+
+**Not done:** any check on a real desktop, cold startup, network and USB drives, `tests/installer/verify_*.py`, a real update.
+
+**Toolchain:** the PC was reset in December 2026. .NET SDK 10 and the .NET 8 Desktop Runtime were reinstalled; `gh` and FFmpeg are not on PATH.
+
+**Next (needs owner approval):** decide the open items in the audit, section 6. Suggested commit: `docs(audit): establish Fyltrix architecture and regression baseline`.
+
 ## Release 0.1.14 published (2026-11-30)
 
 The owner published `v0.1.14` as Latest at 11:16:58 UTC. Read-only checks by the agent:
