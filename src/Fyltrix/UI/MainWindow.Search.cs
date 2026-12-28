@@ -83,9 +83,10 @@ public sealed partial class MainWindow
 
         _searchBox = new Border
         {
-            Width = 330, MinHeight = Metrics.Now.FieldHeight, Margin = new Thickness(8, 6, Metrics.Now.BarInset, 6), CornerRadius = Metrics.Now.RadiusField, BorderThickness = new Thickness(1),
+            Width = 330, Margin = new Thickness(8, 6, Metrics.Now.BarInset, 6), CornerRadius = Metrics.Now.RadiusField, BorderThickness = new Thickness(1),
             Background = Theme.Brush("Bg0"), BorderBrush = Theme.Brush("Line"), Child = grid, Cursor = Cursors.IBeam,
         };
+        Sized(() => _searchBox.MinHeight = Metrics.Now.FieldHeight);
         // clicking anywhere in the field (padding, icon) puts the caret in the text box
         _searchBox.MouseLeftButtonDown += (_, e) => { if (e.OriginalSource is not TextBox) { _search.Focus(); e.Handled = true; } };
         _searchBox.IsKeyboardFocusWithinChanged += (_, _) => _searchBox.BorderBrush = Theme.Brush(_searchBox.IsKeyboardFocusWithin ? "Accent" : "Line");

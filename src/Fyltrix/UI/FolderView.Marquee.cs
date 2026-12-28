@@ -34,13 +34,18 @@ public sealed partial class FolderView
     internal bool MarqueeVisible => _marqueeRectangle.Visibility == Visibility.Visible;
     internal bool MarqueeAutoScrolling => _marqueeTimer?.IsEnabled == true;
 
-    private void InitializeMarquee()
+    private void PaintMarquee()
     {
         var accent = Theme.Brush("Accent");
         _marqueeRectangle.Stroke = accent;
         var fill = accent.Clone();
         fill.Opacity = .18;
         _marqueeRectangle.Fill = fill;
+    }
+
+    private void InitializeMarquee()
+    {
+        PaintMarquee();
         _marqueeLayer.Children.Add(_marqueeRectangle);
         Children.Add(_marqueeLayer);
         List.LostMouseCapture += (_, e) => { if (ReferenceEquals(e.OriginalSource, List)) CancelMarquee(); };

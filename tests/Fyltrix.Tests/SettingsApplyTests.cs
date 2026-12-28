@@ -1,0 +1,212 @@
+using System.Diagnostics;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
+using Fyltrix.Core;
+using Fyltrix.UI;
+using Xunit.Abstractions;
+using ThemeMode = Fyltrix.Core.ThemeMode;
+
+namespace Fyltrix.Tests;
+
+/// <summary>Settings: changes show at once, are kept only by Apply or Save, and closing with changes left asks.</summary>
+[Collection("UI")]
+public class SettingsApplyTests(ITestOutputHelper output)
+{
+    /// <summary>A main window with Settings open on it, both off-screen, in a known look that is restored afterwards.</summary>
+    private static void WithSettings(Action<MainWindow, SettingsWindow> check)
+    {
+        using var t = new TempDir();
+        t.File("report.txt"); t.Dir("Folder");
+        Sta.Run(() =>
+        {
+            var w = MainWindowUiTests.OpenWindow(t, t.Path, s => s.Theme = ThemeMode.Dark);
+            try
+            {
+                Assert.True(w.Settings.Save());
+                var dialog = new SettingsWindow(w, w.Settings, templates: new List<Core.Templates.FileTemplate>(), host: w.SettingsHostFor());
+                Sta.ShowOffscreen(dialog);
+                Sta.DoEvents(100);
+                try { check(w, dialog); }
+                finally { dialog.CloseWithoutAsking = true; dialog.Close(); }
+            }
+            finally { w.Close(); ResetLook(); }
+        });
+    }
+
+    private static void ResetLook() => Theme.Change(Application.Current, ThemeMode.Dark, ThemeColour.Blue, Density.Default);
+
+    private static CheckBox Box(SettingsWindow d, string text) =>
+        VisualTree.FindDescendants<CheckBox>(d).First(c => c.Content is TextBlock t && t.Text.StartsWith(text));
+
+    [Fact]
+    public void A_change_shows_at_once_but_is_not_saved_and_Discard_takes_it_back()
+    {
+        WithSettings((w, d) =>
+        {
+            Assert.Empty(d.UnsavedChanges);
+            Assert.False(d.ApplyButton.IsEnabled);
+            var bar = w.MaxButton.ActualHeight;
+
+            d.ColourChoice.SelectedIndex = 2;   // Amber
+            d.DensityChoice.SelectedIndex = 0;  // Compact
+            Box(d, "Show file extensions").IsChecked = false;
+            Sta.DoEvents(300);
+
+            Assert.Equal("#F2B93B", Theme.Colors["Accent"]);
+            Assert.Equal("#FF242424", ((SolidColorBrush)VisualTree.FindDescendants<DockPanel>(w).First(p => p.Height == Metrics.Now.FieldHeight + 12).Background).Color.ToString());
+            Assert.True(w.MaxButton.ActualHeight < bar);
+            Assert.True(FileItem.HideExtensions);
+            Assert.True(d.ApplyButton.IsEnabled);
+            Assert.Equal(new[] { "Colour: Blue \u2192 Amber", "Size of rows and bars: Default \u2192 Compact", "Show file extensions: on \u2192 off" }, d.UnsavedChanges);
+            Assert.StartsWith("Not applied yet (3)", d.ChangesText);
+
+            // the main window may save its settings at any time (a visited folder, a pane width): the preview must not get in
+            Assert.True(w.Settings.Save());
+            var saved = AppSettings.Load();
+            Assert.Equal((ThemeColour.Blue, Density.Default, true), (saved.Colour, saved.Density, saved.ShowExtensions));
+
+            IReadOnlyList<string>? asked = null;
+            d.AskAboutChanges = c => { asked = c; return false; };
+            d.Close();
+            Sta.DoEvents(200);
+            Assert.Equal(3, asked!.Count);
+            Assert.Equal("#5AA9FF", Theme.Colors["Accent"]);
+            Assert.Equal(bar, w.MaxButton.ActualHeight);
+            Assert.False(FileItem.HideExtensions);
+            Assert.Equal((ThemeColour.Blue, Density.Default, true), (w.Settings.Colour, w.Settings.Density, w.Settings.ShowExtensions));
+            Assert.Null(w.Settings.AppliedValues);
+        });
+    }
+
+    [Fact]
+    public void Apply_keeps_the_changes_and_Settings_stays_open_showing_what_was_applied()
+    {
+        WithSettings((w, d) =>
+        {
+            d.ColourChoice.SelectedIndex = 1; // Green
+            Sta.DoEvents(200);
+            d.ApplyButton.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
+            Assert.True(d.IsLoaded);
+            Assert.Equal(ThemeColour.Green, AppSettings.Load().Colour);
+            Assert.False(d.ApplyButton.IsEnabled);
+            Assert.Equal("Applied: Colour: Blue \u2192 Green", d.ChangesText);
+
+            // back to amber without applying: only that is dropped, green stays
+            d.ColourChoice.SelectedIndex = 2;
+            Sta.DoEvents(200);
+            Assert.Equal(new[] { "Colour: Green \u2192 Amber" }, d.UnsavedChanges);
+            var question = d.UnsavedDialog(d.UnsavedChanges, _ => { });
+            Sta.ShowOffscreen(question);
+            Sta.DoEvents(100);
+            Sta.Render(question, "settings-unsaved-question");
+            question.Close();
+            Sta.Render(d, "settings-apply");
+            d.AskAboutChanges = _ => false;
+            d.Close();
+            Sta.DoEvents(200);
+            Assert.Equal("#4FD18B", Theme.Colors["Accent"]);
+            Assert.Equal(ThemeColour.Green, w.Settings.Colour);
+            Assert.True(w.Settings.Save());
+            Assert.Equal(ThemeColour.Green, AppSettings.Load().Colour);
+        });
+    }
+
+    [Fact]
+    public void Closing_with_changes_asks_and_can_save_or_stay_open()
+    {
+        WithSettings((w, d) =>
+        {
+            int asked = 0;
+            bool? answer = null;
+            d.AskAboutChanges = _ => { asked++; return answer; };
+            var tabIcons = Box(d, "Show folder icons in tabs");
+            bool before = tabIcons.IsChecked == true;
+            tabIcons.IsChecked = !before;
+            d.Close();                       // Keep editing
+            Assert.True(d.IsLoaded);
+            tabIcons.IsChecked = before;     // changed back: nothing to ask about
+            Assert.Empty(d.UnsavedChanges);
+            tabIcons.IsChecked = !before;
+            answer = true;                   // Save
+            d.Close();
+            Sta.WaitUntil(() => !d.IsLoaded, "Settings closed");
+            Assert.Equal(2, asked);
+            Assert.Equal(!before, AppSettings.Load().ShowTabIcons);
+        });
+    }
+
+    [Fact]
+    public void Saving_from_the_question_with_an_invalid_value_keeps_Settings_open()
+    {
+        WithSettings((w, d) =>
+        {
+            d.AskAboutChanges = _ => true;
+            d.StartupFolderBox.Text = @"C:\no such folder here";
+            d.ColourChoice.SelectedIndex = 1;
+            Assert.Contains(d.UnsavedChanges, c => c.StartsWith("Start in: Desktop"));
+            d.Close();
+            Assert.True(d.IsLoaded);
+            Assert.Equal(ThemeColour.Blue, AppSettings.Load().Colour); // all or nothing
+        });
+    }
+
+    [Theory]
+    [InlineData(ThemeMode.Light, ThemeColour.Green, Density.Compact)]
+    [InlineData(ThemeMode.Dark, ThemeColour.Amber, Density.Comfortable)]
+    public void An_open_window_looks_the_same_as_one_opened_in_that_look(ThemeMode mode, ThemeColour colour, Density density)
+    {
+        using var t = new TempDir();
+        t.File("report.txt"); t.File("photo.png"); t.Dir("Folder");
+        Sta.Run(() =>
+        {
+            ResetLook();
+            void Configure(AppSettings s) { s.TrackRecent = false; s.ToolbarExtras = new List<string> { "Undo" }; }
+            var open = MainWindowUiTests.OpenWindow(t, t.Path, Configure);
+            try
+            {
+                open.AddTabForTest(t["Folder"]);
+                open.ActivateTabForTest(0);
+                Sta.DoEvents(500);
+                var time = Stopwatch.StartNew();
+                Theme.Change(Application.Current, mode, colour, density);
+                open.UpdateLayout();
+                output.WriteLine($"change: {time.ElapsedMilliseconds} ms");
+                Sta.DoEvents(500);
+                var changed = Pixels(open);
+                Sta.Render(open, $"look-changed-{colour}");
+                open.Close();
+
+                var fresh = MainWindowUiTests.OpenWindow(t, t.Path, Configure);
+                try
+                {
+                    fresh.AddTabForTest(t["Folder"]);
+                    fresh.ActivateTabForTest(0);
+                    Sta.DoEvents(1000);
+                    var expected = Pixels(fresh);
+                    Sta.Render(fresh, $"look-fresh-{colour}");
+                    Assert.Equal(expected.Length, changed.Length);
+                    int different = 0;
+                    for (int i = 0; i < expected.Length; i++) if (expected[i] != changed[i]) different++;
+                    output.WriteLine($"different: {different} of {expected.Length}");
+                    Assert.True(different < expected.Length / 1000, $"{different} of {expected.Length} pixels differ"); // a drive's free space may change
+                }
+                finally { fresh.Close(); }
+            }
+            finally { open.Close(); ResetLook(); }
+        });
+    }
+
+    private static int[] Pixels(FrameworkElement e)
+    {
+        e.UpdateLayout();
+        int w = (int)e.ActualWidth, h = (int)e.ActualHeight;
+        var picture = new RenderTargetBitmap(w, h, 96, 96, PixelFormats.Pbgra32);
+        picture.Render(e);
+        var pixels = new int[w * h];
+        picture.CopyPixels(pixels, w * 4, 0);
+        return pixels;
+    }
+}

@@ -27,6 +27,7 @@ internal static class Program
         if (args.Length >= 3 && args[0].StartsWith("scale-", StringComparison.Ordinal)) return ScaleBench.Run(args);
         if (args.Length >= 3 && args[0] == "bench") return Bench.Run(args[1], args[2], System.Diagnostics.Process.GetCurrentProcess().StartTime);
         if (args.Length >= 4 && args[0] == "render") return RenderTheme(Enum.Parse<Core.ThemeMode>(args[1]), args[2], args[3]);
+        if (args.Length >= 4 && args[0] == "icons") return FirstIcons(args[3]);
         var result = new Dictionary<string, object?>();
         try
         {
@@ -37,6 +38,28 @@ internal static class Program
         }
         catch (Exception ex) { result["error"] = ex.ToString(); }
         File.WriteAllText(args[3], JsonSerializer.Serialize(result));
+        return 0;
+    }
+
+    /// <summary>The first icons of a new process, asked for by several threads at once: what tabs reopened at startup do.</summary>
+    private static int FirstIcons(string output)
+    {
+        const int threads = 6;
+        var answers = new System.Collections.Concurrent.ConcurrentBag<string>();
+        using var together = new Barrier(threads);
+        var explorer = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "explorer.exe");
+        var all = Enumerable.Range(0, threads).Select(n => new Thread(() =>
+        {
+            together.SignalAndWait();
+            // half the threads start with a program, whose icon is read from its own file
+            if (n % 2 == 0) answers.Add("program: " + (ShellInfo.Icon(explorer, false) != null));
+            for (int i = 0; i < 20; i++) answers.Add("folder: " + (ShellInfo.Icon(@"C:\folder" + i, true) != null));
+            answers.Add("text: " + (ShellInfo.Icon("a.txt", false) != null));
+            answers.Add("type: " + ShellInfo.TypeName("a.txt", false));
+        })).ToList();
+        all.ForEach(t => t.Start());
+        all.ForEach(t => t.Join());
+        File.WriteAllText(output, JsonSerializer.Serialize(new { answers = answers.Distinct().Order() }));
         return 0;
     }
 
@@ -108,14 +131,14 @@ internal static class Program
         string Name(IntPtr h) => h == ownerH ? "app" : h == IntPtr.Zero ? "none" : h == paletteH ? "palette" : $"other 0x{h:X}";
         owner.Activated += (_, _) => log.Add("app activated");
         var sinceClosed = new System.Diagnostics.Stopwatch();
-        bool taken = false;
+        bool taken = false, activeAtClose = false;
         owner.Deactivated += (_, _) =>
         {
             GetWindowThreadProcessId(GetForegroundWindow(), out int pid);
             string who = "?";
             try { who = pid == Environment.ProcessId ? "this process" : System.Diagnostics.Process.GetProcessById(pid).ProcessName; } catch (ArgumentException) { }
-            // Closing the palette moves activation at once. Later, another program took it: that says nothing about Fyltrix.
-            taken |= pid != Environment.ProcessId && sinceClosed.ElapsedMilliseconds > 100;
+            // The app was active when the palette closed, then another program took over: that says nothing about Fyltrix.
+            taken |= pid != Environment.ProcessId && activeAtClose;
             log.Add($"app deactivated; foreground: {who}" + (sinceClosed.IsRunning ? $", {sinceClosed.ElapsedMilliseconds} ms after the palette closed" : ""));
         };
         SetActiveWindow(ownerH);
@@ -125,7 +148,7 @@ internal static class Program
         {
             var p = new CommandPalette(owner, _ => new[] { new PaletteEntry("Harmless test command", "Test", () => log.Add("command ran")) });
             p.SourceInitialized += (_, _) => { paletteH = new WindowInteropHelper(p).Handle; Cloak(paletteH); };
-            p.Closed += (_, _) => { log.Add("palette closed"); sinceClosed.Restart(); };
+            p.Closed += (_, _) => { log.Add("palette closed"); sinceClosed.Restart(); activeAtClose = GetActiveWindow() == ownerH; };
             p.Show();
             for (int i = 0; i < 30 && GetActiveWindow() != paletteH; i++) DoEvents(100); // a busy machine is slower
             DoEvents(200);
@@ -149,7 +172,7 @@ internal static class Program
                 SetActiveWindow(ownerH);
                 DoEvents(100);
                 var p = Open();
-                taken = false;
+                taken = activeAtClose = false;
                 log.Add($"-- {what} --");
                 close(p);
                 var active = After(what, p);
@@ -181,11 +204,14 @@ internal static class Program
         AppSettings.Folder = Path.Combine(folder, "_settings");
         Fyltrix.Preview.PreviewPane.WebDataFolder = Path.Combine(folder, "_webview2");
         var w = new MainWindow(new AppSettings { SidebarCollapsed = Environment.GetEnvironmentVariable("RENDER_RAIL") == "1", PreviewVisible = Environment.GetEnvironmentVariable("RENDER_PREVIEW") != "0", PreviewWidth = 370, WindowWidth = 1440, WindowHeight = 900, Favourites = new() { folder } }, folder);
+        // "960x540": the room a 1920 x 1080 screen has at 200 %
+        if (Environment.GetEnvironmentVariable("RENDER_SIZE")?.Split('x') is [var width, var height]) { w.Width = double.Parse(width); w.Height = double.Parse(height); }
         w.ShowActivated = false;
         w.ShowInTaskbar = false;
         w.SourceInitialized += (_, _) => Cloak(new WindowInteropHelper(w).Handle);
         w.Show();
         DoEvents(1500);
+        if (int.TryParse(Environment.GetEnvironmentVariable("RENDER_VIEW"), out var tiles)) { w.SetView(tiles); DoEvents(1500); }
         if (Environment.GetEnvironmentVariable("RENDER_SELECT") is { } file) w.View!.SelectPaths(new[] { Path.Combine(folder, file) });
         DoEvents(1000);
         var dpi = System.Windows.Media.VisualTreeHelper.GetDpi(w);

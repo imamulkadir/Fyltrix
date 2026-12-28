@@ -28,6 +28,19 @@ public class MonitorPlacementTests
         return json;
     }
 
+    /// <summary>Several tabs reopened at startup ask Windows for the first folder icon at the same moment. Each run is a new
+    /// process: only its first calls could fail.</summary>
+    [Fact]
+    public void Tabs_reopened_together_all_get_their_icons()
+    {
+        for (int run = 0; run < 5; run++)
+        {
+            var answers = Probe("icons", maximized: false).GetProperty("answers").EnumerateArray().Select(a => a.GetString()!).ToList();
+            Assert.DoesNotContain(answers, a => a.EndsWith("False"));
+            Assert.Single(answers, a => a.StartsWith("type: ")); // not "TXT File" in one tab and Windows' name in another
+        }
+    }
+
     private static int[] Box(JsonElement e, string name) => e.GetProperty(name).EnumerateArray().Select(x => x.GetInt32()).ToArray();
     private static string Show(int[] r) => $"({r[0]},{r[1]})-({r[2]},{r[3]})";
     private static bool Inside(int[] outer, int[] r) => r[0] >= outer[0] && r[1] >= outer[1] && r[2] <= outer[2] && r[3] <= outer[3];

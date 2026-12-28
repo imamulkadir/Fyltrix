@@ -175,6 +175,8 @@ public sealed class BreadcrumbBar : Border
 
     private static DataTemplate? EntryTemplate;
     private static Style? EntryStyle;
+    /// <summary>The look changed: the cached style is based on the old one.</summary>
+    internal static void ForgetStyles() => EntryStyle = null;
     private static DataTemplate MakeEntryTemplate()
     {
         var row = new FrameworkElementFactory(typeof(StackPanel));
@@ -183,7 +185,7 @@ public sealed class BreadcrumbBar : Border
         glyph.SetValue(TextBlock.TextProperty, "");
         glyph.SetValue(TextBlock.FontFamilyProperty, Theme.Icon("").FontFamily);
         glyph.SetValue(TextBlock.FontSizeProperty, 13.0);
-        glyph.SetValue(TextBlock.ForegroundProperty, Theme.Brush("Fg2"));
+        glyph.SetResourceReference(TextBlock.ForegroundProperty, "Fg2Brush");
         glyph.SetValue(FrameworkElement.MarginProperty, new Thickness(0, 0, 8, 0));
         glyph.SetValue(FrameworkElement.VerticalAlignmentProperty, VerticalAlignment.Center);
         glyph.SetBinding(UIElement.VisibilityProperty, new System.Windows.Data.Binding(nameof(FolderEntry.IsChoice)) { Converter = new BooleanToVisibilityConverter() });

@@ -32,7 +32,7 @@ public interface IFolderHost
 public enum SortColumn { Name, Modified, Type, Size, Folder }
 
 /// <summary>One tab's folder listing: navigation history, sorting, filtering, search, rename, drag and drop.</summary>
-public sealed partial class FolderView : Grid
+public sealed partial class FolderView : Grid, ILookChanged
 {
     public const string ThisPC = "";
 
@@ -141,8 +141,7 @@ public sealed partial class FolderView : Grid
 
         // ---------- columns ----------
         _grid.AllowsColumnReorder = true;
-        _nameColumn = MakeColumn("Name", SortColumn.Name, 320, NameTemplate());
-        _grid.Columns.Add(_nameColumn);
+        _grid.Columns.Add(MakeColumn("Name", SortColumn.Name, Metrics.Now.NameColumnWidth, NameTemplate()));
         _grid.Columns.Add(MakeColumn("Date modified", SortColumn.Modified, 150, TextTemplate(nameof(FileItem.ModifiedText), "FgCell")));
         _typeColumn = MakeColumn("Type", SortColumn.Type, 170, TextTemplate(nameof(FileItem.TypeName), "FgCell"));
         _grid.Columns.Add(_typeColumn);
@@ -185,9 +184,6 @@ public sealed partial class FolderView : Grid
         _empty.TextAlignment = TextAlignment.Center;
         Children.Add(_empty);
 
-        ((INotifyPropertyChanged)_nameColumn).PropertyChanged += (_, e) => { if (e.PropertyName == nameof(GridViewColumn.Width) && !_fittingName) _nameWidthChosen = true; };
-        List.SizeChanged += (_, e) => { if (e.WidthChanged) FitNameColumn(); };
-
         InitializeMarquee();
 
         UpdateHeaders();
@@ -210,7 +206,7 @@ public sealed partial class FolderView : Grid
     {
         var tb = new FrameworkElementFactory(typeof(TextBlock));
         tb.SetBinding(TextBlock.TextProperty, new Binding(property));
-        tb.SetValue(TextBlock.ForegroundProperty, Theme.Brush(brush));
+        tb.SetResourceReference(TextBlock.ForegroundProperty, brush + "Brush");
         tb.SetValue(TextBlock.TextTrimmingProperty, TextTrimming.CharacterEllipsis);
         if (right) tb.SetValue(FrameworkElement.HorizontalAlignmentProperty, HorizontalAlignment.Right);
         tb.SetBinding(UIElement.OpacityProperty, new Binding(nameof(FileItem.ItemOpacity)));
@@ -281,7 +277,7 @@ public sealed partial class FolderView : Grid
         usage.AppendChild(bar);
         var free = new FrameworkElementFactory(typeof(TextBlock));
         free.SetBinding(TextBlock.TextProperty, new Binding(nameof(FileItem.UsageText)));
-        free.SetValue(TextBlock.ForegroundProperty, Theme.Brush("Fg2"));
+        free.SetResourceReference(TextBlock.ForegroundProperty, "Fg2Brush");
         free.SetValue(TextBlock.FontSizeProperty, 11.5);
         free.SetValue(FrameworkElement.MarginProperty, new Thickness(10, 0, 0, 0));
         free.SetValue(FrameworkElement.VerticalAlignmentProperty, VerticalAlignment.Center);
@@ -301,7 +297,7 @@ public sealed partial class FolderView : Grid
         bar.SetValue(RangeBase.MaximumProperty, 1.0);
         bar.SetBinding(RangeBase.ValueProperty, new Binding(nameof(FileItem.UsedFraction)) { Mode = BindingMode.OneWay });
         bar.SetBinding(Control.ForegroundProperty, new Binding(nameof(FileItem.IsLowSpace)) { Converter = new LowSpaceBrush() });
-        bar.SetValue(Control.BackgroundProperty, Theme.Brush("Line"));
+        bar.SetResourceReference(Control.BackgroundProperty, "LineBrush");
         bar.SetValue(FrameworkElement.HeightProperty, 6.0);
         bar.SetValue(UIElement.FocusableProperty, false);
         bar.SetValue(UIElement.IsHitTestVisibleProperty, false); // clicks go to the row
@@ -351,15 +347,15 @@ public sealed partial class FolderView : Grid
         chips.SetValue(ItemsControl.ItemsPanelProperty, new ItemsPanelTemplate(panel));
         var chip = new FrameworkElementFactory(typeof(Border));
         chip.SetValue(Border.CornerRadiusProperty, new CornerRadius(8));
-        chip.SetValue(Border.BackgroundProperty, Theme.Brush("Bg3"));
-        chip.SetValue(Border.BorderBrushProperty, Theme.Brush("Line"));
+        chip.SetResourceReference(Border.BackgroundProperty, "Bg3Brush");
+        chip.SetResourceReference(Border.BorderBrushProperty, "LineBrush");
         chip.SetValue(Border.BorderThicknessProperty, new Thickness(1));
         chip.SetValue(Border.PaddingProperty, new Thickness(6, 0, 6, 1));
         chip.SetValue(FrameworkElement.MarginProperty, new Thickness(6, 0, 0, 0));
         var label = new FrameworkElementFactory(typeof(TextBlock));
         label.SetBinding(TextBlock.TextProperty, new Binding { StringFormat = "#{0}" });
         label.SetValue(TextBlock.FontSizeProperty, 11.0);
-        label.SetValue(TextBlock.ForegroundProperty, Theme.Brush("Accent"));
+        label.SetResourceReference(TextBlock.ForegroundProperty, "AccentBrush");
         chip.AppendChild(label);
         chips.SetValue(ItemsControl.ItemTemplateProperty, new DataTemplate { VisualTree = chip });
         return chips;
@@ -387,24 +383,13 @@ public sealed partial class FolderView : Grid
         _typeWidth = widest;
         double width = Math.Ceiling(widest + 22); // cell margins + a little air
         if (Math.Abs(_typeColumn.Width - width) > 0.5) _typeColumn.Width = width;
-        FitNameColumn();
     }
 
-    private readonly GridViewColumn _nameColumn;
-    private bool _fittingName, _nameWidthChosen;
-    /// <summary>Kept free to the right of the columns: it is background, for the folder's menu and for dragging a selection.</summary>
-    private const double BackgroundStrip = 72;
-
-    /// <summary>The Name column takes the width the other columns leave, until the user drags it to a width of their own.</summary>
-    private void FitNameColumn()
+    void ILookChanged.LookChanged()
     {
-        if (_nameWidthChosen || Mode != ViewMode.Details || List.ActualWidth <= 0) return;
-        double others = _grid.Columns.Where(c => c != _nameColumn).Sum(c => double.IsNaN(c.Width) ? c.ActualWidth : c.Width);
-        double width = Math.Max(220, Math.Floor(List.ActualWidth - others - BackgroundStrip));
-        if (Math.Abs(_nameColumn.Width - width) < 1) return;
-        _fittingName = true;
-        try { _nameColumn.Width = width; }
-        finally { _fittingName = false; }
+        Theme.Repaint(_grid); // not in the window while thumbnails are shown
+        PaintMarquee();
+        if (IsThisPC) List.Items.Refresh(); // the drives' usage bars
     }
 
     private void UpdateHeaders()

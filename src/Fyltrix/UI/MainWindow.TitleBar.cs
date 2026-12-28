@@ -32,7 +32,8 @@ public sealed partial class MainWindow
 
     private UIElement BuildTitleBar()
     {
-        var bar = new Grid { Height = TitleBarHeight, Background = Theme.Brush("Strip") };
+        var bar = new Grid { Background = Theme.Brush("Strip") };
+        Sized(() => bar.Height = TitleBarHeight);
         bar.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         bar.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
 
@@ -123,18 +124,19 @@ public sealed partial class MainWindow
         var face = new Border { Background = Brushes.Transparent, Child = icon };
         var b = new Button
         {
-            Content = face, Width = 46, Height = TitleBarHeight, Focusable = false, ToolTip = name,
+            Content = face, Width = 46, Focusable = false, ToolTip = name,
             Template = new ControlTemplate(typeof(Button)) { VisualTree = new FrameworkElementFactory(typeof(ContentPresenter)) },
         };
+        Sized(() => b.Height = TitleBarHeight);
         AutomationProperties.SetName(b, name);
         WindowChrome.SetIsHitTestVisibleInChrome(b, true);
-        var hover = isClose ? new SolidColorBrush(Color.FromRgb(0xC4, 0x2B, 0x1C)) : Theme.Brush("Hover");
-        var pressed = isClose ? new SolidColorBrush(Color.FromRgb(0xB2, 0x27, 0x1A)) : Theme.Brush("Bg3");
+        var closeHover = new SolidColorBrush(Color.FromRgb(0xC4, 0x2B, 0x1C));
+        var closePressed = new SolidColorBrush(Color.FromRgb(0xB2, 0x27, 0x1A));
         void Paint()
         {
             bool over = b.IsMouseOver || (b == _maxButton && _maxHover);
             bool down = b.IsPressed || (b == _maxButton && _maxPressed);
-            face.Background = down ? pressed : over ? hover : Brushes.Transparent;
+            face.Background = down ? (isClose ? closePressed : Theme.Brush("Bg3")) : over ? (isClose ? closeHover : Theme.Brush("Hover")) : Brushes.Transparent;
             icon.Foreground = isClose && over ? Brushes.White : Theme.Brush(IsActive ? "Fg1" : "Fg3");
         }
         b.MouseEnter += (_, _) => Paint();

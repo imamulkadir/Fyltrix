@@ -293,7 +293,7 @@ public class SidebarTests
     }
 
     [Fact]
-    public void Name_column_uses_the_free_width_leaves_background_and_keeps_a_width_the_user_chose()
+    public void Name_column_starts_at_300_and_changes_only_when_the_user_drags_it()
     {
         using var t = Data();
         Sta.Run(() =>
@@ -304,21 +304,52 @@ public class SidebarTests
                 w.AnimationsEnabled = () => false;
                 var list = w.View!.List;
                 var columns = ((GridView)list.View).Columns;
-                double Free() { w.UpdateLayout(); return list.ActualWidth - columns.Sum(c => c.ActualWidth); }
-                double open = columns[0].ActualWidth;
-                Assert.InRange(Free(), 60, 90); // background for the folder menu and for dragging a selection
+                double Name() { Sta.DoEvents(100); w.UpdateLayout(); return columns[0].ActualWidth; }
+                Assert.Equal(300, Name());
                 w.ToggleSidebar();
-                Assert.InRange(Free(), 60, 90);
-                Assert.Equal(open + 192, columns[0].ActualWidth, 2);
-                w.Width = 700; // narrow: names stay readable
-                Sta.DoEvents(100);
-                w.UpdateLayout();
-                Assert.True(columns[0].ActualWidth >= 220);
-                columns[0].Width = 300; // dragged by the user
+                Assert.Equal(300, Name());
+                w.Width = 700;
+                Assert.Equal(300, Name());
+                columns[0].Width = 420; // dragged by the user
                 w.Width = 1300;
+                Assert.Equal(420, Name());
+            }
+            finally { w.Close(); }
+        });
+    }
+
+    [Fact]
+    public void A_narrow_window_makes_the_preview_smaller_but_keeps_the_width_the_user_chose()
+    {
+        using var t = Data();
+        Sta.Run(() =>
+        {
+            var w = Open(t, t["Work"]);
+            try
+            {
+                w.AnimationsEnabled = () => false;
+                w.Settings.PreviewWidth = 500;
+                w.SetPreviewVisibleForTest(true);
                 Sta.DoEvents(100);
-                w.UpdateLayout();
-                Assert.Equal(300, columns[0].ActualWidth);
+                Assert.Equal(500, w.PreviewForTest.ActualWidth, 4.0);
+                w.Width = 700;
+                Sta.DoEvents(200);
+                var content = (FrameworkElement)w.Content;
+                var settings = (Button)w.ToolbarForTest.Single(b => b.Id == "settings").Element;
+                foreach (var e in new FrameworkElement[] { w.PreviewForTest, settings })
+                    Assert.True(e.TranslatePoint(new Point(e.ActualWidth, 0), content).X <= content.ActualWidth, $"{e.GetType().Name} is outside the window");
+                w.SetPreviewVisibleForTest(false);
+                Assert.Equal(500, w.Settings.PreviewWidth);
+
+                // both scroll bars: WPF's white corner lines are gone
+                var list = w.View!.List;
+                w.Height = 450; ((GridView)list.View).Columns[0].Width = 900;
+                for (int i = 0; i < 60; i++) File.WriteAllText(Path.Combine(t["Work"], $"{i}.txt"), "");
+                Sta.WaitUntil(() => w.View.Items.Count >= 60, "files listed");
+                Sta.DoEvents(200);
+                var scroller = VisualTree.FindDescendants<ScrollViewer>(list).First();
+                Assert.Equal((Visibility.Visible, Visibility.Visible), (scroller.ComputedHorizontalScrollBarVisibility, scroller.ComputedVerticalScrollBarVisibility));
+                Assert.DoesNotContain(VisualTree.FindDescendants<System.Windows.Shapes.Rectangle>(list), r => ReferenceEquals(r.Fill, Brushes.White));
             }
             finally { w.Close(); }
         });

@@ -1,5 +1,7 @@
 using Fyltrix.Core;
 using Fyltrix.Core.Archives;
+using Fyltrix.Core.Tools;
+using ThemeMode = Fyltrix.Core.ThemeMode;
 
 namespace Fyltrix.UI;
 
@@ -20,21 +22,21 @@ public sealed partial class MainWindow
     private void OpenSettings() => OpenSettings(null);
     private void OpenSettings(string? tab)
     {
-        var before = (Settings.ShowHidden, Settings.ShowExtensions, Settings.SearchFinds, Look: (Settings.Theme, Settings.Colour, Settings.Density));
         var dlg = new SettingsWindow(this, Settings, _templates, WindowsNewTypes(), SettingsHostFor());
         if (tab != null) dlg.SelectTab(tab);
         bool saved = (SettingsDialogForTest != null ? SettingsDialogForTest(dlg) : dlg.ShowDialog()) == true;
-        foreach (var t in _tabs) ApplyView(t.View); // a new default view, or "Reset all folder views" (which applies even on Cancel)
-        if (!saved) return;
-        ApplySettings(before.ShowHidden != Settings.ShowHidden || before.ShowExtensions != Settings.ShowExtensions,
-                      before.SearchFinds != Settings.SearchFinds);
-        SetStatus(before.Look != (Settings.Theme, Settings.Colour, Settings.Density) ? $"Settings saved. The new look applies the next time {ProductBranding.Name} starts." : "Settings saved.");
+        foreach (var t in _tabs) ApplyView(t.View); // "Reset all folder views" applies even without Apply
+        if (dlg.AppliedChanges.Count > 0) SetStatus("Settings applied: " + string.Join("; ", dlg.AppliedChanges));
+        else if (saved) SetStatus("Settings saved.");
     }
 
     internal Func<SettingsWindow, bool?>? SettingsDialogForTest { get; set; }
 
     /// <summary>What Settings needs from this window: toolbar and command catalogues, and actions that act at once.</summary>
-    internal SettingsHost SettingsHostFor() => new(
+    internal SettingsHost SettingsHostFor()
+    {
+        _shown = ShownSettings();
+        return new(
         ToolbarButtons,
         ToolbarCommandChoices(),
         View is { IsThisPC: false, IsSearchResults: false } v ? v.Title : null,
@@ -49,13 +51,30 @@ public sealed partial class MainWindow
             IsUpdateDownloading = () => UpdatesSession.Downloading,
             CancelUpdateDownload = () => { if (UpdatesSession.Downloading) UpdatesSession.Cancel(); },
             SubscribeUpdateStatus = handler => updateStatusChanged += handler,
-            UnsubscribeUpdateStatus = handler => updateStatusChanged -= handler
+            UnsubscribeUpdateStatus = handler => updateStatusChanged -= handler,
+            Show = ShowSettings
         };
+    }
 
-    /// <summary>Puts saved settings into effect without a restart (the theme is the exception: it is chosen at startup).</summary>
-    internal void ApplySettings(bool relist = true, bool refilter = true)
+    private (bool Hidden, bool Extensions, ItemTypeFilter Finds, (ThemeMode, ThemeColour, Density) Look) ShownSettings() =>
+        (Settings.ShowHidden, Settings.ShowExtensions, Settings.SearchFinds, (Settings.Theme, Settings.Colour, Settings.Density));
+    /// <summary>What this window shows now, to redo only what a change in Settings affects.</summary>
+    private (bool Hidden, bool Extensions, ItemTypeFilter Finds, (ThemeMode, ThemeColour, Density) Look) _shown;
+
+    /// <summary>Settings changed: shows them at once, as a preview or (<paramref name="applied"/>) for good.</summary>
+    private void ShowSettings(bool applied)
     {
-        ReloadTemplates(); // New-menu visibility applies to the next menu
+        var (before, now) = (_shown, ShownSettings());
+        _shown = now;
+        if (before.Look != now.Look) Theme.Change(System.Windows.Application.Current, Settings.Theme, Settings.Colour, Settings.Density);
+        ApplySettings(before.Hidden != now.Hidden || before.Extensions != now.Extensions, before.Finds != now.Finds, applied);
+        foreach (var t in _tabs) ApplyView(t.View);
+    }
+
+    /// <summary>Puts settings into effect without a restart. A preview (not <paramref name="applied"/>) only changes what is seen.</summary>
+    internal void ApplySettings(bool relist = true, bool refilter = true, bool applied = true)
+    {
+        if (applied) ReloadTemplates(); // New-menu visibility applies to the next menu
         FileItem.HideExtensions = !Settings.ShowExtensions;
         if (relist) foreach (var t in _tabs) _ = t.View.Refresh(); // names with/without extensions, hidden files
         if (refilter && View != null && !View.IsSearchResults) View.SetFilter(View.Filter);
@@ -64,7 +83,7 @@ public sealed partial class MainWindow
         RebuildSidebar();
         UpdateSearchChrome();
         UpdateCommands();
-        ApplyUpdatePreferences();
+        if (applied) ApplyUpdatePreferences();
     }
 
     internal IEnumerable<PaletteEntry> PaletteEntries(string text) => PaletteEntries(text, null);

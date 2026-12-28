@@ -12,7 +12,7 @@ using Fyltrix.Preview;
 
 namespace Fyltrix.UI;
 
-public sealed partial class MainWindow : Window, IFolderHost
+public sealed partial class MainWindow : Window, IFolderHost, ILookChanged
 {
     private sealed class Tab
     {
@@ -205,6 +205,22 @@ public sealed partial class MainWindow : Window, IFolderHost
     // Layout
     // =====================================================================================
 
+    /// <summary>What to set again when the density changes.</summary>
+    private readonly List<Action> _sizes = new();
+    private void Sized(Action set) { set(); _sizes.Add(set); }
+
+    /// <summary>The theme, colour or density changed while the window is open.</summary>
+    void ILookChanged.LookChanged()
+    {
+        foreach (var set in _sizes) set();
+        foreach (var t in _tabs) t.Header.Height = Metrics.Now.TitleBarHeight;
+        if (_windowChrome != null) _windowChrome.CaptionHeight = TitleBarHeight;
+        PaintTabs();
+        UpdateWindowFrame();
+        ApplyToolbar();
+        RebuildSidebar();
+    }
+
     private UIElement BuildLayout()
     {
         var root = new DockPanel { LastChildFill = true };
@@ -216,7 +232,8 @@ public sealed partial class MainWindow : Window, IFolderHost
         _chrome.Add(titleBar);
 
         // ----- navigation bar -----
-        var nav = new DockPanel { Background = Theme.Brush("Bg1"), LastChildFill = true, Height = Metrics.Now.FieldHeight + 12 }; // the active tab's colour
+        var nav = new DockPanel { Background = Theme.Brush("Bg1"), LastChildFill = true }; // the active tab's colour
+        Sized(() => nav.Height = Metrics.Now.FieldHeight + 12);
         var navButtons = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(Metrics.Now.BarInset, 0, 4, 0), VerticalAlignment = VerticalAlignment.Center };
         _btnBack = Theme.SmallButton("\uE72B", "", "Back (Alt+Left)");
         _btnForward = Theme.SmallButton("\uE72A", "", "Forward (Alt+Right)");
@@ -253,7 +270,7 @@ public sealed partial class MainWindow : Window, IFolderHost
             if (label.Length == 0) label = name;
             var b = Theme.SmallButton(glyph, label, tip);
             b.MinWidth = Metrics.Now.ToolbarButtonWidth;
-            b.MinHeight = Metrics.Now.ToolbarButtonHeight;
+            Sized(() => b.MinHeight = Metrics.Now.ToolbarButtonHeight);
             b.HorizontalContentAlignment = HorizontalAlignment.Center;
             System.Windows.Automation.AutomationProperties.SetName(b, name);
             ToolTipService.SetShowOnDisabled(b, true);
@@ -308,7 +325,8 @@ public sealed partial class MainWindow : Window, IFolderHost
         _chrome.Add(toolbar);
 
         // ----- status bar -----
-        var status = new DockPanel { Background = Theme.Brush("Bg0"), Height = Metrics.Now.StatusBarHeight };
+        var status = new DockPanel { Background = Theme.Brush("Bg0") };
+        Sized(() => status.Height = Metrics.Now.StatusBarHeight);
         _statusLeft.Foreground = Theme.Brush("Fg2");
         _statusLeft.Margin = new Thickness(Metrics.Now.StatusInset, 0, 0, 0);
         _statusLeft.VerticalAlignment = VerticalAlignment.Center;
@@ -367,6 +385,8 @@ public sealed partial class MainWindow : Window, IFolderHost
         FramePanels(true);
 
         root.Children.Add(body);
+        _frame.SizeChanged += (_, _) => FitPreview();
+        _sidebarPanel.SizeChanged += (_, _) => FitPreview();
         _frame.Child = root;
         return _frame;
     }
@@ -381,6 +401,7 @@ public sealed partial class MainWindow : Window, IFolderHost
         _content.Margin = on ? new Thickness(8, 2, 0, 9) : new Thickness(0);
         _previewFrame.BorderThickness = new Thickness(on ? 1 : 0, 0, 0, 0);
         _previewFrame.Margin = on ? new Thickness(0, 0, 1, 9) : new Thickness(0);
+        FitPreview();
     }
 
     // =====================================================================================
@@ -1182,12 +1203,30 @@ public sealed partial class MainWindow : Window, IFolderHost
         _preview.Reload();
     }
 
+    /// <summary>Remembers the width the user chose, not the smaller one a narrow window allows (<see cref="FitPreview"/>).</summary>
+    private void KeepPreviewWidth()
+    {
+        if (Settings.PreviewVisible && _previewCol.Width is { IsAbsolute: true, Value: > 50 } chosen) Settings.PreviewWidth = chosen.Value;
+    }
+
+    /// <summary>In a narrow window the preview gives way: otherwise it, and the buttons above it, would lie outside the window.</summary>
+    private void FitPreview()
+    {
+        const double least = 120, usual = 200;
+        // the frame's width: the body's own is that of its columns, even where they don't fit
+        double width = _frame.ActualWidth - _frame.Padding.Left - _frame.Padding.Right - _body.Margin.Left - _body.Margin.Right;
+        double room = _fullScreen != null || _frame.ActualWidth <= 0 ? double.PositiveInfinity
+            : Math.Max(least, width - _sidebarCol.ActualWidth - 2 * Metrics.Now.SplitterWidth - Metrics.Now.FileListMinWidth);
+        _previewCol.MinWidth = Settings.PreviewVisible ? Math.Min(usual, room) : 0;
+        _previewCol.MaxWidth = room;
+    }
+
     private void SetPreviewVisible(bool visible)
     {
-        if (!visible && Settings.PreviewVisible && _previewCol.ActualWidth > 50) Settings.PreviewWidth = _previewCol.ActualWidth;
+        if (!visible) KeepPreviewWidth();
         Settings.PreviewVisible = visible;
         _previewCol.Width = visible ? new GridLength(Math.Clamp(Settings.PreviewWidth, 250, 2000)) : new GridLength(0);
-        _previewCol.MinWidth = visible ? 200 : 0;
+        FitPreview();
         _previewSplitCol.Width = new GridLength(visible ? Metrics.Now.SplitterWidth : 0);
         _preview.Visibility = visible ? Visibility.Visible : Visibility.Collapsed;
         if (_btnPreview != null) _btnPreview.Background = visible ? Theme.Brush("Bg3") : Brushes.Transparent;
@@ -1416,7 +1455,7 @@ public sealed partial class MainWindow : Window, IFolderHost
             Settings.WindowHeight = bounds.Height;
         }
         RememberSidebarWidth();
-        if (Settings.PreviewVisible && _previewCol.ActualWidth > 50) Settings.PreviewWidth = _previewCol.ActualWidth;
+        KeepPreviewWidth();
         Settings.OpenTabs = _tabs.Select(t => t.View.CurrentPath).ToList();
         Settings.ActiveTab = _active != null ? _tabs.IndexOf(_active) : 0;
         Settings.Save();

@@ -33,7 +33,7 @@ Tracks the stages in the [roadmap](FYLTRIX_AGENT_IMPLEMENTATION_ROADMAP.md). The
 | 3 | Title bar, tabs, address bar, rounded panels | Done |
 | 4 | Toolbar, file list, status bar | Done |
 | 5 | Colours (blue, green, amber) and density (Compact, Default, Comfortable) | Done |
-| 6 | On-screen acceptance: themes, scaling, two monitors | Proposed |
+| 6 | On-screen acceptance: themes, scaling, two monitors | Waiting for the owner ([checklist](STAGE_1A_ACCEPTANCE.md)) |
 
 ## Stage 0 evidence
 

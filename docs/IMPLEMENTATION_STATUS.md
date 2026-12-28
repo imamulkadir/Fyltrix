@@ -4,6 +4,34 @@ Keep this file current. An agent resuming after context compaction should read i
 
 ## Current state (read first)
 
+### Stage 1A, step 6 — folder icons at startup; preparing the check on a real screen (2026-12-29)
+
+Status: **Fixes complete locally; the on-screen check by the owner is pending** ([checklist](STAGE_1A_ACCEPTANCE.md)).
+
+- **Some folders had a line icon after a start** (owner report). Windows' first icon calls in a process fail when several threads make them at once, which tabs reopened together do. Reproduced in 10 of 10 new processes with three threads. `ShellInfo` now makes calls by file type one at a time and doesn't remember a failure. File type names had the same fault.
+- **Test:** `Tabs_reopened_together_all_get_their_icons` starts new processes; it fails on the old code.
+- **Found while rendering small windows, and fixed:** in a narrow window the preview pushed itself and the Settings and Preview buttons outside the window; it now gives way, and the chosen width is kept. Two white lines where a list's scroll bars meet are gone, and so is the dotted line around the file list.
+- **Palette test:** another program took the focus 48 ms after closing, sooner than the test allowed for. It now checks that Fyltrix was active at that moment, instead of using a time limit.
+
+### Stage 1A follow-up — Apply in Settings, live colours and sizes (2026-12-29)
+
+Status: **Complete locally; owner review and on-screen checks pending.** Owner request; same change set as the Name column below.
+
+- **Settings has Save, Apply and Close.** A line above them lists what isn't applied yet ("Colour: Blue → Amber"), or what was applied. Closing with changes left (button, X or Esc) lists them, and what was already applied, and offers Save, Discard or Keep editing (`SettingsWindow.Changes.cs`).
+- **Preview:** theme, colour, size, extensions, hidden files, tab icons, sidebar, toolbar and default view show at once in the main window. Everything else (updates, scripts in previews, archive limits, startup, menus, search) takes effect on Apply or Save.
+- **A preview is never saved.** Until Apply, any save of the settings writes the applied values (`AppSettings.AppliedValues`). Apply checks every page before it writes anything.
+- **Theme, colour and size no longer need a restart.** `Theme.Change` replaces the styles in one step and repaints the open windows. Templates look colours up by name. Open previews change colour without reloading.
+- **Not live:** state colours in rows of tool windows that are already open (such as Batch rename) follow when their list refreshes. "Same as Windows" is read when Fyltrix starts or the look changes.
+- **Tests:** all 740 `Fyltrix.Tests` pass (four parallel parts; one part run again after correcting a test). New: `SettingsApplyTests`. A window changed while open is pixel-identical to one opened in that look, for two looks. Two existing tests were adapted: styles are now one nested dictionary, and a test closes Settings with an invalid value on purpose.
+- **Speed**, `34a942d` against this version, median of 3 runs: startup to listed 1771 / 1808 ms, opening a folder 125 / 111 ms, a folder of 20,000 files 302 / 241 ms. These differences are within the variation between runs. Changing the look took about 145 ms in a small test window.
+
+### Stage 1A follow-up — fixed Name column width (2026-12-29)
+
+Status: **Complete locally; owner review pending.** Owner request after step 5 (committed as `34a942d`).
+
+- The Name column starts at 300 px (`Metrics.NameColumnWidth`) and changes only when the user drags it. It no longer stretches with the window (`FitNameColumn` removed). When the columns don't fit, the list scrolls sideways.
+- **Tests:** `Name_column_starts_at_300_and_changes_only_when_the_user_drags_it` replaces the test of the stretching column.
+
 ### Stage 1A, step 5 — colours and sizes; tab close button; random test failures (2026-12-29)
 
 Status: **Complete locally; owner review and on-screen checks pending.** Based on `1894080`.

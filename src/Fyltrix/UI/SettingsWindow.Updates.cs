@@ -11,13 +11,13 @@ public sealed partial class SettingsWindow
     internal TextBlock UpdatesStatus { get; private set; } = null!;
     internal Button CancelUpdateDownloadButton { get; private set; } = null!;
 
-    private void BuildUpdatesPage(AppSettings settings, SettingsHost? host, List<Func<string?>> saves)
+    private void BuildUpdatesPage(AppSettings settings, SettingsHost? host, List<Func<AppSettings, bool, string?>> saves)
     {
         // The shared tool template has a single-line strip; wrap Settings' nine tabs locally.
         var dock = new FrameworkElementFactory(typeof(DockPanel));
         var border = new FrameworkElementFactory(typeof(Border));
         border.SetValue(DockPanel.DockProperty, Dock.Top);
-        border.SetValue(Border.BorderBrushProperty, Theme.Brush("Line"));
+        border.SetResourceReference(Border.BorderBrushProperty, "LineBrush");
         border.SetValue(Border.BorderThicknessProperty, new Thickness(0, 0, 0, 1));
         var headers = new FrameworkElementFactory(typeof(WrapPanel));
         headers.SetValue(Panel.IsItemsHostProperty, true);
@@ -72,6 +72,7 @@ public sealed partial class SettingsWindow
         host?.SubscribeUpdateStatus?.Invoke(Refresh);
         Closed += (_, _) => host?.UnsubscribeUpdateStatus?.Invoke(Refresh);
         Refresh();
-        saves.Add(() => { settings.UpdateMode = (UpdateMode)((ComboBoxItem)UpdateModeChoice.SelectedItem).Tag; return null; });
+        Track("Update mode", UpdateModeChoice);
+        saves.Add((s, _) => { s.UpdateMode = (UpdateMode)((ComboBoxItem)UpdateModeChoice.SelectedItem).Tag; return null; });
     }
 }

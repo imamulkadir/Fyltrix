@@ -85,12 +85,12 @@ public sealed class FolderSizeWindow : ToolWindow
         // percentage bar column
         var barCell = new FrameworkElementFactory(typeof(Grid));
         var track = new FrameworkElementFactory(typeof(Border));
-        track.SetValue(Border.BackgroundProperty, Theme.Brush("Bg3"));
+        track.SetResourceReference(Border.BackgroundProperty, "Bg3Brush");
         track.SetValue(Border.CornerRadiusProperty, new CornerRadius(2));
         track.SetValue(HeightProperty, 8.0);
         barCell.AppendChild(track);
         var fill = new FrameworkElementFactory(typeof(Border));
-        fill.SetValue(Border.BackgroundProperty, Theme.Brush("Accent"));
+        fill.SetResourceReference(Border.BackgroundProperty, "AccentBrush");
         fill.SetValue(Border.CornerRadiusProperty, new CornerRadius(2));
         fill.SetValue(HeightProperty, 8.0);
         fill.SetValue(HorizontalAlignmentProperty, HorizontalAlignment.Left);

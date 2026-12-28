@@ -77,7 +77,7 @@ public sealed class UpdateLifecycleTests
         Assert.True(settings.IsLoaded); Assert.True(tool.IsLoaded); Assert.True(dialog.IsLoaded); Assert.True(dialog.InstallButton.IsEnabled);
         Assert.Contains("Settings could not be saved", session.Message);
         Assert.NotEqual(Path.Combine(t.Path, "missing-folder"), AppSettings.Load().StartupFolder);
-        settings.Close(); tool.Close(); dialog.Close();
+        settings.CloseWithoutAsking = true; settings.Close(); tool.Close(); dialog.Close();
     });
 
     [Fact]

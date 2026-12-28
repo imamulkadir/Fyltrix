@@ -15,6 +15,8 @@ public sealed record SettingsHost(
     Action ClearRecent,
     Action ClearFavourites)
 {
+    /// <summary>Shows the settings as they are now in the main window; true when they were applied, false for a preview.</summary>
+    public Action<bool>? Show { get; init; }
     public Func<string>? ReadUpdateStatus { get; init; }
     public Func<Task>? CheckForUpdates { get; init; }
     public Action? ShowUpdateDetails { get; init; }
@@ -25,7 +27,8 @@ public sealed record SettingsHost(
 }
 
 /// <summary>Fyltrix settings, by area: Appearance, Navigation, Sidebar, Views, Context menu, Toolbar, Search, Advanced.
-/// Everything applies when Save is pressed (the theme at the next start); the Clear / Reset buttons act at once.</summary>
+/// What changes the look shows at once in the main window; everything is kept only by Apply or Save (SettingsWindow.Changes.cs).
+/// The Clear / Reset buttons act at once.</summary>
 public sealed partial class SettingsWindow : DialogWindow
 {
     private readonly AppSettings _settings;
@@ -66,7 +69,8 @@ public sealed partial class SettingsWindow : DialogWindow
         _templates = (templates ?? FileTemplates.Load()).Select(t => t.Clone()).ToList();
         _windowsTypes = windowsTypes ?? Array.Empty<ShellNewEntry>();
         var err = Dialogs.Note("", "Danger");
-        var saves = new List<Func<string?>>(); // each page adds how it saves; a returned text is a problem to show
+        // each page adds how it writes its choices to settings (true: for good, also to other files); a returned text is a problem to show
+        var saves = new List<Func<AppSettings, bool, string?>>();
 
         // ---------------------------------------------------------------- Appearance
         var look = Page("Appearance");
@@ -78,15 +82,17 @@ public sealed partial class SettingsWindow : DialogWindow
         look.Children.Add(Dialogs.Field("Theme", theme));
         look.Children.Add(Dialogs.Field("Colour", ColourChoice));
         look.Children.Add(Dialogs.Field("Size of rows and bars", DensityChoice));
-        look.Children.Add(Dialogs.Note($"Theme, colour and size apply the next time {ProductBranding.Name} starts."));
+        look.Children.Add(Dialogs.Note("Changes show at once. Apply or Save keeps them."));
+        Track("Theme", theme); Track("Colour", ColourChoice); Track("Size of rows and bars", DensityChoice);
         var ext = Check(look, "Show file extensions (report.pdf rather than report)", s.ShowExtensions);
         var hidden = Check(look, "Show hidden files", s.ShowHidden);
         var tabIcons = Check(look, "Show folder icons in tabs", s.ShowTabIcons);
         var previewStart = Dialogs.Combo(new[] { ($"As it was when {ProductBranding.Name} closed", PreviewStartup.Remember), ("Always shown", PreviewStartup.Show), ("Always hidden", PreviewStartup.Hide) }, s.PreviewAtStartup);
         previewStart.Width = 260; previewStart.HorizontalAlignment = HorizontalAlignment.Left;
         look.Children.Add(Spaced(Dialogs.Field($"Preview pane when {ProductBranding.Name} starts", previewStart)));
+        Track("Preview pane at startup", previewStart);
         look.Children.Add(Dialogs.Note("A hidden preview pane gives its memory back after half a minute; showing it again takes about a second the first time."));
-        saves.Add(() =>
+        saves.Add((s, _) =>
         {
             s.Theme = Dialogs.Selected<Core.ThemeMode>(theme);
             s.Colour = Dialogs.Selected<ThemeColour>(ColourChoice);
@@ -120,8 +126,9 @@ public sealed partial class SettingsWindow : DialogWindow
         var newTab = Dialogs.Combo(new[] { ("The folder of the current tab", NewTabTarget.CurrentFolder), ("The start folder above", NewTabTarget.StartupFolder), ("This PC", NewTabTarget.ThisPC) }, s.NewTabOpens);
         newTab.Width = 260; newTab.HorizontalAlignment = HorizontalAlignment.Left;
         nav.Children.Add(Dialogs.Field("New tabs open in", newTab));
+        Track("Start in", () => startup.Text.Trim()); Track("New tabs open in", newTab);
         var confirmTabs = Check(nav, "Ask before closing several tabs at once (Close other tabs, or closing the window)", s.ConfirmCloseTabs);
-        saves.Add(() =>
+        saves.Add((s, _) =>
         {
             var text = startup.Text.Trim();
             string folder = text is "" or "Desktop" ? "" : text.Equals("This PC", StringComparison.OrdinalIgnoreCase) ? "This PC" : text;
@@ -138,6 +145,7 @@ public sealed partial class SettingsWindow : DialogWindow
         SidebarIconChoice = Dialogs.Combo(new[] { ("Theme colour", SidebarIconStyle.ThemeColour), ("Multicolour", SidebarIconStyle.Multicolour), ("Windows icons", SidebarIconStyle.Windows) }, s.SidebarIcons);
         SidebarIconChoice.Width = 220; SidebarIconChoice.HorizontalAlignment = HorizontalAlignment.Left;
         side.Children.Add(Dialogs.Field("Icons", SidebarIconChoice));
+        Track("Sidebar icons", SidebarIconChoice);
         side.Children.Add(Spaced(Dialogs.Heading("Sections")));
         var showQuick = Check(side, "Quick access", s.ShowQuickAccess, first: true);
         var showFav = Check(side, "Favourites", s.ShowFavourites);
@@ -150,6 +158,7 @@ public sealed partial class SettingsWindow : DialogWindow
         {
             var cb = new CheckBox { Content = p.Name, IsChecked = !s.HiddenQuickAccess.Contains(p.Name, StringComparer.OrdinalIgnoreCase), Margin = new Thickness(0, 4, 18, 4), MinWidth = 110 };
             placeChecks.Add((p.Name, cb));
+            Track("Quick access: " + p.Name, cb);
             places.Children.Add(cb);
         }
         side.Children.Add(places);
@@ -168,7 +177,7 @@ public sealed partial class SettingsWindow : DialogWindow
             side.Children.Add(buttons);
             side.Children.Add(Dialogs.Note($"Both ask first, and only clear {ProductBranding.Name}'s lists: no file or folder is touched."));
         }
-        saves.Add(() =>
+        saves.Add((s, _) =>
         {
             s.SidebarIcons = Dialogs.Selected<SidebarIconStyle>(SidebarIconChoice);
             s.ShowQuickAccess = showQuick.IsChecked == true;
@@ -187,6 +196,7 @@ public sealed partial class SettingsWindow : DialogWindow
         DefaultView.Width = 200;
         DefaultView.HorizontalAlignment = HorizontalAlignment.Left;
         views.Children.Add(Dialogs.Field("Default view", DefaultView));
+        Track("Default view", DefaultView);
         var perFolder = Check(views, "Remember a view for each folder (otherwise the default view is used everywhere)", s.RememberFolderViews);
         views.Children.Add(Dialogs.Note("Each folder keeps the view you choose for it (View menu, Ctrl+Shift+1…6, Ctrl + mouse wheel). " +
                                         "Folders you haven't set use the default; changing the default doesn't change them. Saved views are kept while this is off."));
@@ -228,8 +238,9 @@ public sealed partial class SettingsWindow : DialogWindow
         var sortRow = new StackPanel { Orientation = Orientation.Horizontal };
         sortRow.Children.Add(sortCol);
         sortRow.Children.Add(sortDir);
+        Track("Sort by", sortCol); Track("Sort order", sortDir);
         views.Children.Add(Dialogs.Field("Sort folders by (new tabs; a column header changes it for that tab)", sortRow));
-        saves.Add(() =>
+        saves.Add((s, _) =>
         {
             s.ViewTileSize = DefaultView.SelectedItem is ComboBoxItem { Tag: int v } ? v : 0; // folders with their own view keep it
             s.RememberFolderViews = perFolder.IsChecked == true;
@@ -248,6 +259,7 @@ public sealed partial class SettingsWindow : DialogWindow
         {
             var cb = new CheckBox { Content = a.Name, IsChecked = !s.HiddenMenuActions.Contains(a.Id, StringComparer.OrdinalIgnoreCase), Margin = new Thickness(0, 3, 12, 3), Width = 230 };
             actionChecks.Add((a.Id, cb));
+            Track("Menu action: " + a.Name, cb);
             actionsPanel.Children.Add(cb);
         }
         menu.Children.Add(actionsPanel);
@@ -286,11 +298,11 @@ public sealed partial class SettingsWindow : DialogWindow
         restoreMenu.Margin = new Thickness(0, 12, 0, 0);
         restoreMenu.Click += (_, _) => RestoreDefaultMenu();
         menu.Children.Add(restoreMenu);
-        menu.Children.Add(Dialogs.Note("Ticks every action, IDE and file type again (custom IDEs you added stay). Applies when you press Save."));
-        saves.Add(() =>
+        menu.Children.Add(Dialogs.Note("Ticks every action, IDE and file type again (custom IDEs you added stay). Kept when you press Apply or Save."));
+        saves.Add((s, keep) =>
         {
             s.HiddenMenuActions = actionChecks.Where(c => c.Box.IsChecked != true).Select(c => c.Id).ToList();
-            return SaveContextMenu(out var problem) ? null : problem;
+            return SaveContextMenu(s, keep, out var problem) ? null : problem;
         });
 
         // ---------------------------------------------------------------- Toolbar
@@ -309,6 +321,7 @@ public sealed partial class SettingsWindow : DialogWindow
             {
                 var cb = new CheckBox { Content = name, IsChecked = !s.HiddenToolbarButtons.Contains(id, StringComparer.OrdinalIgnoreCase), Margin = new Thickness(0, 3, 12, 3), Width = 220 };
                 buttonChecks.Add((id, cb));
+                Track("Toolbar button: " + name, cb);
                 bp.Children.Add(cb);
             }
             bar.Children.Add(bp);
@@ -350,6 +363,8 @@ public sealed partial class SettingsWindow : DialogWindow
             extraRow.Children.Add(extras);
             bar.Children.Add(extraRow);
             ToolbarExtrasList = extras;
+            Track("More toolbar buttons", () => string.Join("\n", extras.Items.OfType<string>()), show: false);
+            ((System.Collections.Specialized.INotifyCollectionChanged)extras.Items).CollectionChanged += (_, _) => OnChanged();
             ToolbarCommandChoice = choose;
             var restoreBar = Dialogs.Button("Restore default toolbar");
             restoreBar.HorizontalAlignment = HorizontalAlignment.Left;
@@ -366,7 +381,7 @@ public sealed partial class SettingsWindow : DialogWindow
             restoreBar.Click += (_, _) => RestoreToolbarDefaults();
             bar.Children.Add(restoreBar);
         }
-        saves.Add(() =>
+        saves.Add((s, _) =>
         {
             s.ShowFileOperationLabels = operationLabels.IsChecked == true;
             s.ShowSecondaryToolbarLabels = secondaryLabels.IsChecked == true;
@@ -382,9 +397,10 @@ public sealed partial class SettingsWindow : DialogWindow
         var finds = Dialogs.Combo(new[] { ("Files and folders", Core.Tools.ItemTypeFilter.All), ("Files only", Core.Tools.ItemTypeFilter.FilesOnly), ("Folders only", Core.Tools.ItemTypeFilter.FoldersOnly) }, s.SearchFinds);
         finds.Width = 220; finds.HorizontalAlignment = HorizontalAlignment.Left;
         search.Children.Add(Spaced(Dialogs.Field("The search box finds", finds)));
+        Track("The search box finds", finds);
         var live = Check(search, "Filter the open folder while typing (off: only when Enter is pressed)", s.FilterWhileTyping);
         search.Children.Add(Dialogs.Note($"{ProductBranding.Name} keeps no search history. Saved searches (Tools → Advanced search) are kept until you delete them there."));
-        saves.Add(() =>
+        saves.Add((s, _) =>
         {
             s.SearchScope = subfolders.IsChecked == true ? SearchScope.Subfolders : SearchScope.CurrentFolder;
             s.SearchFinds = Dialogs.Selected<Core.Tools.ItemTypeFilter>(finds);
@@ -400,17 +416,19 @@ public sealed partial class SettingsWindow : DialogWindow
         var ratio = new TextBox { Text = s.ArchiveMaxRatio.ToString("0"), Width = 90, HorizontalAlignment = HorizontalAlignment.Left };
         var previewMb = new TextBox { Text = s.ArchivePreviewMaxMB.ToString(), Width = 90, HorizontalAlignment = HorizontalAlignment.Left };
         var ffmpeg = new TextBox { Text = s.FfmpegPath };
+        Track("Extraction limit (GB)", () => maxGb.Text.Trim()); Track("Expansion limit", () => ratio.Text.Trim());
+        Track("Archive preview limit (MB)", () => previewMb.Text.Trim()); Track("FFmpeg", () => ffmpeg.Text.Trim());
         adv.Children.Add(Spaced(Dialogs.Heading("Archive safety limits")));
         adv.Children.Add(Dialogs.Field("Stop extracting after this many GB", maxGb));
         adv.Children.Add(Dialogs.Field("Stop when an archive expands more than this many times its size (decompression bombs)", ratio));
         adv.Children.Add(Dialogs.Field("Largest archive entry to extract just for a preview (MB)", previewMb));
         adv.Children.Add(Spaced(Dialogs.Heading("Conversion")));
         adv.Children.Add(Dialogs.Field("FFmpeg (ffmpeg.exe or its folder; empty = find it automatically)", Dialogs.FilePicker(ffmpeg, this, "Choose ffmpeg.exe", "ffmpeg.exe|ffmpeg.exe|Programs|*.exe")));
-        saves.Insert(0, () =>
+        saves.Insert(0, (s, _) =>
         {
             if (!double.TryParse(maxGb.Text, out var gb) || gb <= 0 || !double.TryParse(ratio.Text, out var r) || r < 2 || !int.TryParse(previewMb.Text, out var mb) || mb < 1)
             {
-                SelectTab("Advanced");
+                if (_keeping) SelectTab("Advanced");
                 return "Limits must be positive numbers (the ratio at least 2).";
             }
             s.OpenArchivesAsFolders = openArchives.IsChecked == true;
@@ -426,16 +444,14 @@ public sealed partial class SettingsWindow : DialogWindow
         BuildUpdatesPage(s, host, saves);
         AddContent(Tabs);
         AddContent(err);
-        TrySave = () =>
-        {
-            foreach (var save in saves)
-                if (save() is { } problem) { err.Text = problem; return false; }
-            if (!s.Save()) { err.Text = "Your settings could not be saved. " + s.SaveProblem; return false; }
-            return true;
-        };
+        _saves = saves;
+        TrySave = () => Keep(err);
+        AddContent(_changesText);
         AddButton("Save", () => { if (TrySave()) DialogResult = true; }, primary: true);
-        AddButton("Cancel", () => DialogResult = false, cancel: true);
+        ApplyButton = AddButton("Apply", () => TrySave());
+        AddButton("Close", () => { }, cancel: true); // IsCancel closes the dialog; Closing asks about unsaved changes
         RefreshIdes();
+        TrackChanges();
     }
 
     internal ComboBox StartupFolderBox { get; private set; } = null!;
@@ -454,10 +470,11 @@ public sealed partial class SettingsWindow : DialogWindow
         return panel;
     }
 
-    private static CheckBox Check(Panel page, string text, bool value, bool first = false)
+    private CheckBox Check(Panel page, string text, bool value, bool first = false)
     {
         var cb = new CheckBox { Content = new TextBlock { Text = text, TextWrapping = TextWrapping.Wrap }, IsChecked = value, Margin = new Thickness(0, first ? 2 : 8, 0, 0) };
         page.Children.Add(cb);
+        Track(text.Split(" (")[0], cb);
         return cb;
     }
 
@@ -519,6 +536,7 @@ public sealed partial class SettingsWindow : DialogWindow
             if (ReferenceEquals(e, select)) _ideList.SelectedItem = item;
         }
         UpdateIdeButtons();
+        OnChanged();
     }
 
     private void RemoveIde()
@@ -600,6 +618,7 @@ public sealed partial class SettingsWindow : DialogWindow
             sp.Children.Add(new TextBlock { Text = "  " + ext, Foreground = Theme.Brush("Fg3"), VerticalAlignment = VerticalAlignment.Center });
             var check = new CheckBox { Content = sp, IsChecked = isChecked, Margin = new Thickness(2, 1, 2, 1) };
             NewTypeChecks[key] = check;
+            Track("New menu: " + name, check);
             list.Items.Add(new ListBoxItem { Content = check, Focusable = false });
         }
         string? category = null;
@@ -619,13 +638,13 @@ public sealed partial class SettingsWindow : DialogWindow
         return list;
     }
 
-    private bool SaveContextMenu(out string problem)
+    private bool SaveContextMenu(AppSettings s, bool keep, out string problem)
     {
         problem = "";
-        _settings.Ides = _ides.Select(i => i.Clone()).ToList();
+        s.Ides = _ides.Select(i => i.Clone()).ToList();
 
         bool templatesChanged = false;
-        foreach (var t in _templates)
+        if (keep) foreach (var t in _templates)
             if (NewTypeChecks.TryGetValue(t.Id, out var c) && (c.IsChecked == true) != t.Enabled) { t.Enabled = c.IsChecked == true; templatesChanged = true; }
         if (templatesChanged)
         {
@@ -640,7 +659,7 @@ public sealed partial class SettingsWindow : DialogWindow
             if (NewTypeChecks.TryGetValue("win:" + w.Extension.ToLowerInvariant(), out var c) && c.IsChecked != true
                 && !hiddenNow.Contains(w.Extension, StringComparer.OrdinalIgnoreCase))
                 hiddenNow.Add(w.Extension);
-        _settings.HiddenNewTypes = hiddenNow;
+        s.HiddenNewTypes = hiddenNow;
         return true;
     }
 }

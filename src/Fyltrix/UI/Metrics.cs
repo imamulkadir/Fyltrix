@@ -60,6 +60,8 @@ internal sealed record Metrics
     // ---- panes ----
     public double SplitterWidth { get; init; } = 8;
     public double FileRowHeight { get; init; } = 34;
+    /// <summary>The Name column to start with (the owner's choice); the user can drag it.</summary>
+    public double NameColumnWidth { get; init; } = 300;
     public double FileListMinWidth { get; init; } = 260;
     public double SidebarMinWidth { get; init; } = 120;
     public Thickness SidebarPadding { get; init; } = new(5, 0, 5, 6);

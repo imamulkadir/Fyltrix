@@ -14,7 +14,7 @@ namespace Fyltrix.Preview;
 /// The preview surface: a WebView2 (PDF, HTML, Markdown, JSON, Word, Excel, images, code...)
 /// plus a Windows preview-handler host for formats like PowerPoint and Outlook .msg.
 /// </summary>
-public sealed class PreviewPane : Grid
+public sealed class PreviewPane : Grid, ILookChanged
 {
     private static Task<CoreWebView2Environment>? _envTask;
     public static AppSettings? Settings { get; set; }
@@ -723,6 +723,21 @@ public sealed class PreviewPane : Grid
         if (Native.Unblock(_currentPath)) StatusMessage?.Invoke(this, $"Unblocked '{Path.GetFileName(_currentPath)}'.");
         else StatusMessage?.Invoke(this, "Couldn't unblock the file.");
         UpdateActions();
+    }
+
+    /// <summary>New colours without reloading the page: it keeps its place, and media keeps playing.</summary>
+    void ILookChanged.LookChanged()
+    {
+        try
+        {
+            _web.DefaultBackgroundColor = Theme.DrawingColor("Bg1");
+            if (!_ready || _web.CoreWebView2 is not { } core) return;
+            core.Profile.PreferredColorScheme = Theme.IsLight ? CoreWebView2PreferredColorScheme.Light : CoreWebView2PreferredColorScheme.Dark;
+            // only Fyltrix's own viewer pages; a previewed web page keeps its colours
+            var set = string.Concat(Theme.ViewerColours.Select(c => $"s.setProperty('{c.Name}','{c.Value}');"));
+            _ = core.ExecuteScriptAsync("if (document.querySelector('link[href*=\"viewer.css\"]')) { const s = document.documentElement.style; " + set + " }");
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or System.Runtime.InteropServices.COMException) { } // the engine is stopping; a new one starts in the new colours
     }
 
     public void Reload()

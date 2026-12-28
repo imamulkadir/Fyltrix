@@ -349,6 +349,17 @@ public sealed class AppSettings
         return JsonSerializer.Deserialize<AppSettings>(File.ReadAllText(FilePath), strict) ?? throw new InvalidDataException("Invalid trial settings.");
     }
 
+    /// <summary>While Settings shows changes that haven't been applied: the applied values, by property name. They are what is saved.</summary>
+    internal IReadOnlyDictionary<string, object?>? AppliedValues { get; set; }
+
+    private string Serialize()
+    {
+        if (AppliedValues is not { } applied) return JsonSerializer.Serialize(this, Options);
+        var all = JsonSerializer.SerializeToNode(this, Options)!.AsObject();
+        foreach (var (name, value) in applied) all[name] = JsonSerializer.SerializeToNode(value, Options);
+        return all.ToJsonString(Options);
+    }
+
     /// <summary>Writes the settings. Returns false (and raises <see cref="SaveFailed"/>) when they could not be written; the
     /// file on disk is then unchanged.</summary>
     public bool Save()
@@ -362,7 +373,7 @@ public sealed class AppSettings
             {
                 Directory.CreateDirectory(Folder);
                 var tmp = FilePath + ".tmp";
-                File.WriteAllText(tmp, JsonSerializer.Serialize(this, Options));
+                File.WriteAllText(tmp, Serialize());
                 File.Move(tmp, FilePath, overwrite: true);
                 return true;
             }

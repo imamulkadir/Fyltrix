@@ -116,8 +116,6 @@ public class LookTests
         t.File("a.txt");
         Sta.Run(() =>
         {
-            var styles = Application.Current.Resources.MergedDictionaries;
-            int before = styles.Count;
             var heights = new List<(double File, double Sidebar, double Title)>();
             try
             {
@@ -139,7 +137,7 @@ public class LookTests
             finally
             {
                 Metrics.Use(Density.Default);
-                while (styles.Count > before) styles.RemoveAt(styles.Count - 1);
+                Theme.Apply(Application.Current);
             }
             for (int i = 1; i < 3; i++)
             {
@@ -200,10 +198,23 @@ public class LookTests
                         while (!task.IsCompleted) Sta.DoEvents(10);
                         return task.Result.Contains(Theme.Colors["Accent"], StringComparison.OrdinalIgnoreCase);
                     }, "the preview page has the amber accent", 30000);
+
+                    // changed while the page is open: new colours in the same page, not a reload
+                    string Run(string script)
+                    {
+                        var task = w.PreviewForTest.Web.CoreWebView2.ExecuteScriptAsync(script);
+                        while (!task.IsCompleted) Sta.DoEvents(10);
+                        return task.Result;
+                    }
+                    Run("window.stillHere = 1");
+                    Theme.Change(Application.Current, ThemeMode.Light, ThemeColour.Green, Density.Default);
+                    Sta.WaitUntil(() => Run("getComputedStyle(document.documentElement).getPropertyValue('--accent')").Contains("#0B7A45", StringComparison.OrdinalIgnoreCase), "green accent", 10000);
+                    Assert.Equal("true", Run("matchMedia('(prefers-color-scheme: light)').matches"));
+                    Assert.Equal("1", Run("window.stillHere"));
                 }
                 finally { w.Close(); }
             }
-            finally { Theme.Use(ThemeMode.Dark); }
+            finally { Theme.Change(Application.Current, ThemeMode.Dark, ThemeColour.Blue, Density.Default); }
         });
     }
 }

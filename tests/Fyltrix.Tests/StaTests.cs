@@ -120,7 +120,7 @@ public class ThemeTests
         Sta.Run(() =>
         {
             Assert.True(Theme.SnippetErrors.Count == 0, string.Join("\n", Theme.SnippetErrors));
-            Assert.True(Application.Current.Resources.MergedDictionaries.Count >= 10);
+            Assert.True(Application.Current.Resources.MergedDictionaries.Sum(d => d.MergedDictionaries.Count) >= 10);
             Assert.NotNull(Application.Current.TryFindResource(typeof(System.Windows.Controls.ComboBox)));
         });
     }

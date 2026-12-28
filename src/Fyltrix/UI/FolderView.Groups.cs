@@ -97,15 +97,15 @@ public sealed partial class FolderView
         var name = new FrameworkElementFactory(typeof(TextBlock));
         name.SetBinding(TextBlock.TextProperty, new Binding(nameof(CollectionViewGroup.Name)));
         name.SetValue(TextBlock.FontWeightProperty, FontWeights.SemiBold);
-        name.SetValue(TextBlock.ForegroundProperty, Theme.Brush("Accent"));
+        name.SetResourceReference(TextBlock.ForegroundProperty, "AccentBrush");
         name.SetValue(DockPanel.DockProperty, Dock.Left);
         var count = new FrameworkElementFactory(typeof(TextBlock));
         count.SetBinding(TextBlock.TextProperty, new Binding(nameof(CollectionViewGroup.ItemCount)) { StringFormat = " ({0})" });
-        count.SetValue(TextBlock.ForegroundProperty, Theme.Brush("Fg3"));
+        count.SetResourceReference(TextBlock.ForegroundProperty, "Fg3Brush");
         count.SetValue(DockPanel.DockProperty, Dock.Left);
         var line = new FrameworkElementFactory(typeof(Border));
         line.SetValue(FrameworkElement.HeightProperty, 1.0);
-        line.SetValue(Border.BackgroundProperty, Theme.Brush("Line"));
+        line.SetResourceReference(Border.BackgroundProperty, "LineBrush");
         line.SetValue(FrameworkElement.VerticalAlignmentProperty, VerticalAlignment.Center);
         line.SetValue(FrameworkElement.MarginProperty, new Thickness(10, 1, 0, 0));
         row.AppendChild(name);

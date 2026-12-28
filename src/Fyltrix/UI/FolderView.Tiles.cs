@@ -70,7 +70,6 @@ public sealed partial class FolderView
         else
         {
             List.ItemContainerStyle = null; // back to the theme's details row style
-            FitNameColumn();
             List.ItemTemplate = null;
             List.ItemsPanel = _detailsPanel;
             List.View = _grid;
@@ -104,16 +103,16 @@ public sealed partial class FolderView
         var template = new ControlTemplate(typeof(ListViewItem)) { VisualTree = bd };
 
         var hover = new Trigger { Property = UIElement.IsMouseOverProperty, Value = true };
-        hover.Setters.Add(new Setter(Border.BackgroundProperty, Theme.Brush("Hover"), "Bd"));
+        hover.Setters.Add(new Setter(Border.BackgroundProperty, new DynamicResourceExtension("HoverBrush"), "Bd"));
         var selected = new MultiTrigger();
         selected.Conditions.Add(new Condition(ListBoxItem.IsSelectedProperty, true));
         selected.Conditions.Add(new Condition(Selector.IsSelectionActiveProperty, true));
-        selected.Setters.Add(new Setter(Border.BackgroundProperty, Theme.Brush("Sel"), "Bd"));
-        selected.Setters.Add(new Setter(Border.BorderBrushProperty, Theme.Brush("Accent"), "Bd"));
+        selected.Setters.Add(new Setter(Border.BackgroundProperty, new DynamicResourceExtension("SelBrush"), "Bd"));
+        selected.Setters.Add(new Setter(Border.BorderBrushProperty, new DynamicResourceExtension("AccentBrush"), "Bd"));
         var selectedInactive = new Trigger { Property = ListBoxItem.IsSelectedProperty, Value = true };
-        selectedInactive.Setters.Add(new Setter(Border.BackgroundProperty, Theme.Brush("SelInactive"), "Bd"));
+        selectedInactive.Setters.Add(new Setter(Border.BackgroundProperty, new DynamicResourceExtension("SelInactiveBrush"), "Bd"));
         var focus = new Trigger { Property = UIElement.IsKeyboardFocusedProperty, Value = true };
-        focus.Setters.Add(new Setter(Border.BorderBrushProperty, Theme.Brush("Fg3"), "Bd"));
+        focus.Setters.Add(new Setter(Border.BorderBrushProperty, new DynamicResourceExtension("Fg3Brush"), "Bd"));
         template.Triggers.Add(hover);
         template.Triggers.Add(selectedInactive);
         template.Triggers.Add(selected);
@@ -121,7 +120,7 @@ public sealed partial class FolderView
 
         var style = new Style(typeof(ListViewItem));
         style.Setters.Add(new Setter(Control.TemplateProperty, template));
-        style.Setters.Add(new Setter(Control.ForegroundProperty, Theme.Brush("Fg1")));
+        style.Setters.Add(new Setter(Control.ForegroundProperty, new DynamicResourceExtension("Fg1Brush")));
         style.Setters.Add(new Setter(Control.FocusVisualStyleProperty, null));
         style.Setters.Add(new Setter(Control.HorizontalContentAlignmentProperty, HorizontalAlignment.Stretch));
         style.Setters.Add(new Setter(Control.VerticalContentAlignmentProperty, VerticalAlignment.Stretch));
@@ -180,7 +179,7 @@ public sealed partial class FolderView
         dot.SetValue(FrameworkElement.HeightProperty, 10.0);
         dot.SetValue(FrameworkElement.HorizontalAlignmentProperty, HorizontalAlignment.Left);
         dot.SetValue(FrameworkElement.VerticalAlignmentProperty, VerticalAlignment.Top);
-        dot.SetValue(System.Windows.Shapes.Shape.StrokeProperty, Theme.Brush("Bg1"));
+        dot.SetResourceReference(System.Windows.Shapes.Shape.StrokeProperty, "Bg1Brush");
         dot.SetValue(System.Windows.Shapes.Shape.StrokeThicknessProperty, 1.5);
         dot.SetBinding(System.Windows.Shapes.Shape.FillProperty, new Binding(nameof(FileItem.LabelBrush)));
         dot.SetBinding(UIElement.VisibilityProperty, new Binding(nameof(FileItem.HasLabel)) { Converter = new BoolToVisibility() });

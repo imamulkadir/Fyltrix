@@ -11,18 +11,21 @@ The release workflow uses that exact section as the GitHub release notes.
 - The sidebar can be collapsed to a narrow bar of icons with the button at its top, leaving more room for files. Point at an icon to see its name, or a drive's free space. Fyltrix remembers the state.
 - The sidebar marks the folder you are in.
 - Settings > Sidebar offers three icon styles: theme colour, multicolour, and Windows icons.
-- Settings > Appearance offers three colours (blue, green, amber), each in dark and light, and three sizes for rows and bars (compact, default, comfortable). They apply the next time Fyltrix starts.
+- Settings > Appearance offers three colours (blue, green, amber), each in dark and light, and three sizes for rows and bars (compact, default, comfortable). No restart needed.
+- Settings has an Apply button. Changes to the look show at once, are listed, and are kept only when you apply or save them. Closing with unsaved changes asks whether to save or discard them.
 
 ### Changed
 
 - Tabs look as in File Explorer: the active tab joins the address row, the others sit behind it.
 - Tabs become narrower to fit before they scroll, so more of them stay visible.
 - A tab's close button is clearly highlighted under the pointer.
-- New look for the main window: rounded tabs, address bar and panels, calmer colours in dark and light, and roomier file rows. The Name column uses the free width until you size it yourself.
+- New look for the main window: rounded tabs, address bar and panels, calmer colours in dark and light, and roomier file rows. The Name column starts 300 pixels wide and can be dragged wider.
 - Fyltrix now runs on .NET 10, the current long-term support release. .NET 8 no longer receives security updates.
 
 ### Fixed
 
+- After a start with several tabs, some folders no longer show a different icon.
+- In a narrow window, the preview and the Settings button no longer end up outside the window.
 - Selecting thousands of files, or refreshing a folder with many files selected, no longer freezes the window.
 - An undo that fails, for example because a file is in use, is no longer lost. You can try again, or skip that step.
 - If the settings file can't be read, Fyltrix keeps a copy and tells you, instead of silently starting over with default settings. It also tells you when settings can't be saved.

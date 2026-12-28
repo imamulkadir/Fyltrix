@@ -157,7 +157,9 @@ public static class Theme
     public static Dictionary<string, string> Colors { get; private set; } = Dark;
     public static bool IsLight { get; private set; }
 
-    /// <summary>Chooses the palette (before <see cref="Apply"/>; Fyltrix does it once at startup).</summary>
+    private static Core.ThemeColour _colour;
+
+    /// <summary>Chooses the palette (before <see cref="Apply"/>). For windows that are already open, see <see cref="Change"/>.</summary>
     public static void Use(Core.ThemeMode mode, Core.ThemeColour colour = Core.ThemeColour.Blue)
     {
         IsLight = mode == Core.ThemeMode.Light || (mode == Core.ThemeMode.System && WindowsUsesLightTheme());
@@ -169,12 +171,15 @@ public static class Theme
         };
         Colors = new Dictionary<string, string>(IsLight ? Light : Dark);
         if (tones != null) foreach (var (key, value) in tones) Colors[key] = value;
-        Brushes.Clear();
+        _colour = colour;
     }
 
     /// <summary>The palette for the preview pages, appended to their style sheet so that they match the window.</summary>
-    internal static string ViewerVariables() =>
-        $"\n:root {{ --bg: {Colors["Bg1"]}; --bg2: {Colors["Bg2"]}; --bg3: {Colors["Bg3"]}; --line: {Colors["Line"]}; --fg: {Colors["Fg1"]}; --fg2: {Colors["Fg2"]}; --accent: {Colors["Accent"]}; --sel: {Colors["Sel"]}; }}\n";
+    internal static string ViewerVariables() => "\n:root { " + string.Concat(ViewerColours.Select(c => $"{c.Name}: {c.Value}; ")) + "}\n";
+
+    internal static IEnumerable<(string Name, string Value)> ViewerColours =>
+        new[] { ("--bg", "Bg1"), ("--bg2", "Bg2"), ("--bg3", "Bg3"), ("--line", "Line"), ("--fg", "Fg1"), ("--fg2", "Fg2"), ("--accent", "Accent"), ("--sel", "Sel") }
+            .Select(c => (c.Item1, Colors[c.Item2]));
 
     /// <summary>Windows' "app mode" (Settings → Personalisation → Colours).</summary>
     public static bool WindowsUsesLightTheme()
@@ -195,14 +200,17 @@ public static class Theme
     }
 
     public const string IconFont = "Segoe Fluent Icons, Segoe MDL2 Assets";
-    private static readonly Dictionary<string, SolidColorBrush> Brushes = new();
+    private static readonly Dictionary<(bool Light, Core.ThemeColour Colour, string Key), SolidColorBrush> Brushes = new();
+    /// <summary>Which colour each brush was handed out for, so that <see cref="Repaint"/> can replace it.</summary>
+    private static readonly Dictionary<SolidColorBrush, string> BrushKeys = new(ReferenceEqualityComparer.Instance);
 
     public static SolidColorBrush Brush(string key)
     {
-        if (Brushes.TryGetValue(key, out var b)) return b;
+        if (Brushes.TryGetValue((IsLight, _colour, key), out var b)) return b;
         b = new SolidColorBrush((Color)ColorConverter.ConvertFromString(Colors[key]));
         b.Freeze();
-        Brushes[key] = b;
+        Brushes[(IsLight, _colour, key)] = b;
+        BrushKeys[b] = key;
         return b;
     }
 
@@ -213,14 +221,15 @@ public static class Theme
 
     public static void Apply(Application app)
     {
-        foreach (var kv in Colors) app.Resources[kv.Key + "Brush"] = Brush(kv.Key);
-        app.Resources[SystemColors.HighlightBrushKey] = Brush("Sel");
-        app.Resources[SystemColors.ControlBrushKey] = Brush("Bg2");
-        app.Resources[SystemColors.WindowBrushKey] = Brush("Bg1");
-        app.Resources[SystemColors.ControlTextBrushKey] = Brush("Fg1");
-        app.Resources[SystemColors.WindowTextBrushKey] = Brush("Fg1");
-        app.Resources[SystemColors.MenuBrushKey] = Brush("Bg2");
-        app.Resources[SystemColors.MenuTextBrushKey] = Brush("Fg1");
+        var look = new ResourceDictionary();
+        foreach (var key in Colors.Keys) look[key + "Brush"] = Brush(key);
+        look[SystemColors.HighlightBrushKey] = Brush("Sel");
+        look[SystemColors.ControlBrushKey] = Brush("Bg2");
+        look[SystemColors.WindowBrushKey] = Brush("Bg1");
+        look[SystemColors.ControlTextBrushKey] = Brush("Fg1");
+        look[SystemColors.WindowTextBrushKey] = Brush("Fg1");
+        look[SystemColors.MenuBrushKey] = Brush("Bg2");
+        look[SystemColors.MenuTextBrushKey] = Brush("Fg1");
 
         foreach (var snippet in Snippets())
         {
@@ -228,8 +237,7 @@ public static class Theme
             {
                 var xaml = "<ResourceDictionary xmlns=\"http://schemas.microsoft.com/winfx/2006/xaml/presentation\" " +
                            "xmlns:x=\"http://schemas.microsoft.com/winfx/2006/xaml\">" + snippet + "</ResourceDictionary>";
-                var dict = (ResourceDictionary)XamlReader.Parse(xaml);
-                app.Resources.MergedDictionaries.Add(dict);
+                look.MergedDictionaries.Add((ResourceDictionary)XamlReader.Parse(xaml));
             }
             catch (Exception ex)
             {
@@ -237,6 +245,66 @@ public static class Theme
                 System.Diagnostics.Debug.WriteLine("Theme snippet failed: " + ex.Message);
             }
         }
+        // in one step: every open window looks its styles up again only once
+        var all = app.Resources.MergedDictionaries;
+        int at = _look == null ? -1 : all.IndexOf(_look);
+        if (at >= 0) all[at] = look; else all.Add(look);
+        _look = look;
+    }
+
+    private static ResourceDictionary? _look;
+
+    /// <summary>WPF draws two white lines where a list's scroll bars meet, whatever the theme.</summary>
+    private static void HideScrollCorner(object sender, ScrollChangedEventArgs e)
+    {
+        if (e.OriginalSource is not ScrollViewer { ComputedHorizontalScrollBarVisibility: Visibility.Visible, ComputedVerticalScrollBarVisibility: Visibility.Visible } scroller
+            || VisualTreeHelper.GetChildrenCount(scroller) == 0 || VisualTreeHelper.GetChild(scroller, 0) is not Grid grid) return;
+        foreach (var corner in grid.Children.OfType<DockPanel>().Where(p => Grid.GetRow(p) == 1 && Grid.GetColumn(p) == 1))
+            foreach (var line in corner.Children.OfType<System.Windows.Shapes.Rectangle>()) line.Fill = null;
+    }
+
+    static Theme() => EventManager.RegisterClassHandler(typeof(ListView), ScrollViewer.ScrollChangedEvent, new ScrollChangedEventHandler(HideScrollCorner));
+
+    /// <summary>Changes colours and sizes while Fyltrix runs: styles are replaced, and every open window is repainted.</summary>
+    internal static void Change(Application app, Core.ThemeMode mode, Core.ThemeColour colour, Core.Density density)
+    {
+        Metrics.Use(density);
+        Use(mode, colour);
+        Apply(app);
+        BreadcrumbBar.ForgetStyles();
+        foreach (var window in app.Windows.OfType<Window>().ToList())
+        {
+            Repaint(window);
+            Shell.UseDarkTitleBar(window);
+        }
+    }
+
+    /// <summary>Gives everything in and under <paramref name="root"/> that was painted with a palette brush the same colour of the
+    /// present palette. Styles and templates follow by themselves; this is for colours set in code.</summary>
+    internal static void Repaint(DependencyObject root) => Repaint(root, new HashSet<DependencyObject>(ReferenceEqualityComparer.Instance));
+
+    private static void Repaint(DependencyObject o, HashSet<DependencyObject> seen)
+    {
+        if (o is Freezable || !seen.Add(o)) return;
+        List<(DependencyProperty Property, Brush New)>? brushes = null;
+        List<DependencyObject>? parts = null;
+        for (var values = o.GetLocalValueEnumerator(); values.MoveNext();)
+        {
+            var (property, value) = (values.Current.Property, values.Current.Value);
+            if (value is SolidColorBrush b)
+            {
+                if (!property.ReadOnly && BrushKeys.TryGetValue(b, out var key) && Brush(key) is var now && now != b) (brushes ??= new()).Add((property, now));
+            }
+            else if (value is DependencyObject part and not Freezable and not Window) (parts ??= new()).Add(part); // content, menus, tooltips, columns
+        }
+        if (brushes != null) foreach (var (property, brush) in brushes) o.SetValue(property, brush);
+        if (parts != null) foreach (var part in parts) Repaint(part, seen);
+        if (o is GridView grid) foreach (var column in grid.Columns) Repaint(column, seen);
+        if (o is Visual or System.Windows.Media.Media3D.Visual3D)
+            for (int i = 0, n = VisualTreeHelper.GetChildrenCount(o); i < n; i++) Repaint(VisualTreeHelper.GetChild(o, i), seen);
+        if (o is FrameworkElement or FrameworkContentElement)
+            foreach (var child in LogicalTreeHelper.GetChildren(o).OfType<DependencyObject>().ToList()) if (child is not Window) Repaint(child, seen);
+        (o as ILookChanged)?.LookChanged();
     }
 
     private static IEnumerable<string> Snippets()
@@ -773,6 +841,7 @@ public static class Theme
         // List view itself
         yield return $@"
 <Style TargetType=""ListView"">
+  <Setter Property=""FocusVisualStyle"" Value=""{{x:Null}}""/>
   <Setter Property=""Background"" Value=""{C("Bg1")}""/>
   <Setter Property=""Foreground"" Value=""{C("Fg1")}""/>
   <Setter Property=""BorderThickness"" Value=""0""/>
@@ -836,4 +905,10 @@ public static class Theme
         mi.Click += (_, _) => onClick();
         return mi;
     }
+}
+
+/// <summary>For elements with more to do than new colours when the theme, colour or density changes while they are open.</summary>
+internal interface ILookChanged
+{
+    void LookChanged();
 }

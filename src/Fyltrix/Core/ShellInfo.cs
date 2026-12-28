@@ -19,6 +19,10 @@ public static class ShellInfo
     internal static int CachedIcons { get { lock (IconCache) return IconCache.Count; } }
     private static readonly HashSet<string> PerFileIcon = new(StringComparer.OrdinalIgnoreCase) { ".exe", ".lnk", ".ico", ".url", ".cpl", ".msc", ".appref-ms" };
 
+    /// <summary>Windows' first icon calls in a process fail when several threads make them at once (tabs reopened at startup), so
+    /// icons and names by type are asked for one at a time. They don't touch the disk, so nobody waits long.</summary>
+    private static readonly object ShellGate = new();
+
     /// <param name="assumeType">Use the generic icon for the extension (for items that don't exist on disk, e.g. archive entries or New-menu templates).</param>
     public static ImageSource? Icon(string path, bool isDirectory, bool large = false, bool assumeType = false)
     {
@@ -39,6 +43,29 @@ public static class ShellInfo
         key = (large ? "L|" : "S|") + key;
         lock (IconCache) if (IconCache.TryGetValue(key, out var cached)) return cached;
 
+        if (useAttributes)
+            lock (ShellGate)
+            {
+                lock (IconCache) if (IconCache.TryGetValue(key, out var meanwhile)) return meanwhile;
+                return Fetch(path, isDirectory, large, true) is { } found ? Keep(key, found) : null; // a failure is not remembered: the next row asks again
+            }
+        // a file's own icon may be slow (a shortcut to a network folder): not one at a time, but only once Windows' icons work
+        Icon("folder", true, large, assumeType: true);
+        return Keep(key, Fetch(path, isDirectory, large, false));
+    }
+
+    private static ImageSource? Keep(string key, ImageSource? img)
+    {
+        lock (IconCache)
+        {
+            if (IconCache.Count >= MaxIcons) IconCache.Clear(); // rebuilt on demand (each icon is one quick shell call)
+            IconCache[key] = img;
+        }
+        return img;
+    }
+
+    private static ImageSource? Fetch(string path, bool isDirectory, bool large, bool useAttributes)
+    {
         ImageSource? img = null;
         try
         {
@@ -59,11 +86,6 @@ public static class ShellInfo
             }
         }
         catch { /* no icon */ }
-        lock (IconCache)
-        {
-            if (IconCache.Count >= MaxIcons) IconCache.Clear(); // rebuilt on demand (each icon is one quick shell call)
-            IconCache[key] = img;
-        }
         return img;
     }
 
@@ -76,13 +98,13 @@ public static class ShellInfo
         try
         {
             var info = new Native.SHFILEINFO();
-            Native.SHGetFileInfo(string.IsNullOrEmpty(ext) ? "file" : "file" + ext, Native.FILE_ATTRIBUTE_NORMAL, ref info,
+            lock (ShellGate) Native.SHGetFileInfo(string.IsNullOrEmpty(ext) ? "file" : "file" + ext, Native.FILE_ATTRIBUTE_NORMAL, ref info,
                 (uint)Marshal.SizeOf<Native.SHFILEINFO>(), Native.SHGFI_TYPENAME | Native.SHGFI_USEFILEATTRIBUTES);
             name = info.szTypeName ?? "";
         }
         catch { }
         if (string.IsNullOrWhiteSpace(name))
-            name = string.IsNullOrEmpty(ext) ? "File" : ext.TrimStart('.').ToUpperInvariant() + " File";
+            return string.IsNullOrEmpty(ext) ? "File" : ext.TrimStart('.').ToUpperInvariant() + " File"; // not remembered: Windows may answer next time
         lock (TypeCache)
         {
             if (TypeCache.Count >= MaxTypes) TypeCache.Clear();

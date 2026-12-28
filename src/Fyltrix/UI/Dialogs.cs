@@ -77,7 +77,7 @@ public class ToolWindow : Window
         tb.SetBinding(TextBlock.TextProperty, new System.Windows.Data.Binding(property));
         tb.SetValue(TextBlock.TextTrimmingProperty, TextTrimming.CharacterEllipsis);
         if (brushProperty != null) tb.SetBinding(TextBlock.ForegroundProperty, new System.Windows.Data.Binding(brushProperty));
-        else tb.SetValue(TextBlock.ForegroundProperty, Theme.Brush(brush));
+        else tb.SetResourceReference(TextBlock.ForegroundProperty, brush + "Brush");
         if (right) tb.SetValue(FrameworkElement.HorizontalAlignmentProperty, HorizontalAlignment.Right);
         return new GridViewColumn { Header = header, Width = width, CellTemplate = new DataTemplate { VisualTree = tb } };
     }

@@ -65,20 +65,20 @@ internal sealed class PdfCommentsPanel : DockPanel
         item.SetValue(MarginProperty, new Thickness(6, 3, 6, 6));
         var title = new FrameworkElementFactory(typeof(TextBlock));
         title.SetBinding(TextBlock.TextProperty, new Binding(nameof(PdfComment.Heading)));
-        title.SetValue(TextBlock.ForegroundProperty, Theme.Brush("Fg2"));
+        title.SetResourceReference(TextBlock.ForegroundProperty, "Fg2Brush");
         item.AppendChild(title);
         var text = new FrameworkElementFactory(typeof(TextBox));
         text.SetBinding(TextBox.TextProperty, new Binding(nameof(PdfComment.Text)) { Mode = BindingMode.OneWay });
         text.SetValue(TextBox.IsReadOnlyProperty, true);
         text.SetValue(TextBox.TextWrappingProperty, TextWrapping.Wrap);
         text.SetValue(TextBox.BorderThicknessProperty, new Thickness(0));
-        text.SetValue(TextBox.BackgroundProperty, Theme.Brush("Bg2"));
-        text.SetValue(TextBox.ForegroundProperty, Theme.Brush("Fg1"));
+        text.SetResourceReference(TextBox.BackgroundProperty, "Bg2Brush");
+        text.SetResourceReference(TextBox.ForegroundProperty, "Fg1Brush");
         item.AppendChild(text);
         // Replies (/IRT) are threaded under the comment they answer, never listed as separate comments.
         var replies = new FrameworkElementFactory(typeof(TextBlock));
         replies.SetBinding(TextBlock.TextProperty, new Binding(nameof(PdfComment.RepliesSummary)));
-        replies.SetValue(TextBlock.ForegroundProperty, Theme.Brush("Fg2"));
+        replies.SetResourceReference(TextBlock.ForegroundProperty, "Fg2Brush");
         replies.SetValue(TextBlock.TextWrappingProperty, TextWrapping.Wrap);
         replies.SetValue(MarginProperty, new Thickness(10, 0, 0, 4));
         var hideEmpty = new Style(typeof(TextBlock));

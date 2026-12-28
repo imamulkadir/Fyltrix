@@ -39,6 +39,7 @@ public sealed partial class MainWindow
             if (saveSettings == null) return "Close Settings, then choose Install and restart again. Nothing was installed.";
             if (saveSettings == true && !settings.TrySave())
                 return "Settings could not be saved. Correct the problem shown in Settings, then try again. Nothing was installed.";
+            settings.CloseWithoutAsking = true; // the user has just been asked
             CloseDialog(settings, saveSettings == true);
         }
         foreach (var w in windows) if (w.IsLoaded && w is not SettingsWindow) w.Close();
