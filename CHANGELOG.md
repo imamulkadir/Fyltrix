@@ -26,6 +26,9 @@ The release workflow uses that exact section as the GitHub release notes.
 
 - After a start with several tabs, some folders no longer show a different icon.
 - In a narrow window, the preview and the Settings button no longer end up outside the window.
+- The window can be resized from its top-right corner, and no longer shrinks to an unusable size.
+- Leaving full screen with Esc keeps the file selected.
+- A sidebar folder is marked while you drag files over it.
 - Selecting thousands of files, or refreshing a folder with many files selected, no longer freezes the window.
 - An undo that fails, for example because a file is in use, is no longer lost. You can try again, or skip that step.
 - If the settings file can't be read, Fyltrix keeps a copy and tells you, instead of silently starting over with default settings. It also tells you when settings can't be saved.

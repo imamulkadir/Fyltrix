@@ -75,6 +75,9 @@ public sealed partial class MainWindow : Window, IFolderHost, ILookChanged
 
         Width = Math.Max(700, settings.WindowWidth);
         Height = Math.Max(450, settings.WindowHeight);
+        // small enough for half of a 1920 x 1080 screen at 150 %; everything still fits
+        MinWidth = 540;
+        MinHeight = 360;
         if (!double.IsNaN(settings.WindowLeft) && !double.IsNaN(settings.WindowTop) && IsOnScreen(settings.WindowLeft, settings.WindowTop))
         {
             WindowStartupLocation = WindowStartupLocation.Manual;
@@ -385,7 +388,7 @@ public sealed partial class MainWindow : Window, IFolderHost, ILookChanged
         FramePanels(true);
 
         root.Children.Add(body);
-        _frame.SizeChanged += (_, _) => FitPreview();
+        _frame.SizeChanged += (_, _) => { FitPreview(); _searchBox.Width = Math.Clamp(_frame.ActualWidth * .35, 180, 330); }; // leaves room for the address
         _sidebarPanel.SizeChanged += (_, _) => FitPreview();
         _frame.Child = root;
         return _frame;
@@ -1212,11 +1215,12 @@ public sealed partial class MainWindow : Window, IFolderHost, ILookChanged
     /// <summary>In a narrow window the preview gives way: otherwise it, and the buttons above it, would lie outside the window.</summary>
     private void FitPreview()
     {
-        const double least = 120, usual = 200;
+        const double least = 120, usual = 200; // with less room than that, there is no preview
         // the frame's width: the body's own is that of its columns, even where they don't fit
         double width = _frame.ActualWidth - _frame.Padding.Left - _frame.Padding.Right - _body.Margin.Left - _body.Margin.Right;
         double room = _fullScreen != null || _frame.ActualWidth <= 0 ? double.PositiveInfinity
-            : Math.Max(least, width - _sidebarCol.ActualWidth - 2 * Metrics.Now.SplitterWidth - Metrics.Now.FileListMinWidth);
+            : width - _sidebarCol.ActualWidth - 2 * Metrics.Now.SplitterWidth - Metrics.Now.FileListMinWidth;
+        if (room < least) room = 0;
         _previewCol.MinWidth = Settings.PreviewVisible ? Math.Min(usual, room) : 0;
         _previewCol.MaxWidth = room;
     }
@@ -1405,6 +1409,13 @@ public sealed partial class MainWindow : Window, IFolderHost, ILookChanged
         if (ctrl && shift && key == Key.P) { ShowPalette(); e.Handled = true; return; }
         if (ctrl && shift && key == Key.F) { AdvancedSearch(); e.Handled = true; return; }
         if (ctrl && key == Key.P) { SetPreviewVisible(!Settings.PreviewVisible); e.Handled = true; return; }
+
+        // Esc only ends the preview's full screen. The page does that itself, and may be done before the key arrives here.
+        if (key == Key.Escape && (_fullScreen != null || Environment.TickCount64 - _fullScreenLeft < 600))
+        {
+            if (_fullScreen != null && !inText) { SetPreviewFullScreen(false); e.Handled = true; }
+            return;
+        }
 
         if (inText || View == null) return;
 

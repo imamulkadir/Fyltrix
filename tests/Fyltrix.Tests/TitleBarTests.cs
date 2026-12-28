@@ -18,7 +18,7 @@ public class TitleBarUiTests
     [DllImport("user32.dll")] private static extern IntPtr SendMessage(IntPtr h, int msg, IntPtr w, IntPtr l);
 
     private const int WM_NCHITTEST = 0x84, WM_NCMOUSEMOVE = 0xA0, WM_NCLBUTTONDOWN = 0xA1, WM_NCLBUTTONUP = 0xA2, WM_NCMOUSELEAVE = 0x2A2;
-    private const int HTCLIENT = 1, HTCAPTION = 2, HTMAXBUTTON = 9, HTLEFT = 10, HTRIGHT = 11, HTTOP = 12, HTTOPLEFT = 13, HTBOTTOMRIGHT = 17;
+    private const int HTCLIENT = 1, HTCAPTION = 2, HTMAXBUTTON = 9, HTLEFT = 10, HTRIGHT = 11, HTTOP = 12, HTTOPLEFT = 13, HTTOPRIGHT = 14, HTBOTTOMRIGHT = 17;
 
     private static IntPtr Pack(Point screen) => (IntPtr)(((int)Math.Round(screen.Y) << 16) | ((int)Math.Round(screen.X) & 0xFFFF));
 
@@ -84,6 +84,8 @@ public class TitleBarUiTests
                 Assert.Equal(HTRIGHT, HitTest(w, root.RenderSize.Width - 2, 300));
                 Assert.Equal(HTTOP, HitTest(w, gap.X, 1));
                 Assert.Equal(HTTOPLEFT, HitTest(w, 1, 1));
+                Assert.Equal(HTTOPRIGHT, HitTest(w, ((FrameworkElement)w.Content).ActualWidth - 2, 2)); // not the Close button
+                Assert.Equal(HTCLIENT, HitTest(w, close));
                 Assert.Equal(HTBOTTOMRIGHT, HitTest(w, root.RenderSize.Width - 2, root.RenderSize.Height - 2));
 
                 // the maximise button acts on Windows' non-client mouse messages (it is HTMAXBUTTON, so WPF never sees the click)

@@ -209,6 +209,7 @@ public sealed partial class MainWindow
         switch (msg)
         {
             case WM_NCHITTEST:
+                if (IsTopRightCorner(lParam)) { handled = true; return (IntPtr)HTTOPRIGHT; }
                 if (IsOverMaxButton(lParam)) { handled = true; return (IntPtr)HTMAXBUTTON; }
                 break;
             case WM_NCMOUSEMOVE:
@@ -247,6 +248,16 @@ public sealed partial class MainWindow
                 break;
         }
         return IntPtr.Zero;
+    }
+
+    /// <summary>The Close button reaches into the corner, where the window must still be resizable (maximized, the corner closes).</summary>
+    private bool IsTopRightCorner(IntPtr lParam)
+    {
+        if (WindowState != WindowState.Normal || _fullScreen != null || PresentationSource.FromVisual(_frame) == null) return false;
+        int x = unchecked((short)(long)lParam), y = unchecked((short)((long)lParam >> 16));
+        var corner = _frame.PointToScreen(new Point(_frame.ActualWidth, 0));
+        double reach = 6 * System.Windows.Media.VisualTreeHelper.GetDpi(this).DpiScaleX;
+        return x >= corner.X - reach && y < corner.Y + reach;
     }
 
     private bool IsOverMaxButton(IntPtr lParam)
@@ -370,7 +381,7 @@ public sealed partial class MainWindow
     // ------------------------------------------------------------------ Win32
 
     private const int WM_NCHITTEST = 0x0084, WM_NCMOUSEMOVE = 0x00A0, WM_NCLBUTTONDOWN = 0x00A1, WM_NCLBUTTONUP = 0x00A2, WM_NCLBUTTONDBLCLK = 0x00A3,
-        WM_NCMOUSELEAVE = 0x02A2, HTMAXBUTTON = 9, TME_LEAVE = 0x2, TME_NONCLIENT = 0x10,
+        WM_NCMOUSELEAVE = 0x02A2, HTMAXBUTTON = 9, HTTOPRIGHT = 14, TME_LEAVE = 0x2, TME_NONCLIENT = 0x10,
         SM_CXSIZEFRAME = 32, SM_CYSIZEFRAME = 33, SM_CXPADDEDBORDER = 92;
 
     [StructLayout(LayoutKind.Sequential)]

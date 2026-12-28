@@ -9,6 +9,8 @@ public sealed partial class MainWindow
 {
     private (WindowState state, WindowStyle style, ResizeMode resize, GridLength sidebar, GridLength list, double listMin, GridLength preview, bool previewVisible)? _fullScreen;
 
+    private long _fullScreenLeft = -10_000;
+
     /// <summary>Fills the screen with the preview pane (video/image fullscreen), hiding everything else; restores it exactly afterwards.</summary>
     private void SetPreviewFullScreen(bool on)
     {
@@ -36,6 +38,7 @@ public sealed partial class MainWindow
         {
             var s = _fullScreen!.Value;
             _fullScreen = null;
+            _fullScreenLeft = Environment.TickCount64;
             foreach (var e in _chrome) e.Visibility = Visibility.Visible;
             _sidebarCol.MinWidth = SidebarMinWidth;
             _sidebarCol.Width = s.sidebar;

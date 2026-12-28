@@ -333,10 +333,13 @@ public sealed partial class MainWindow
             e.Effects = DragDropEffects.None;
             if (e.Data.GetData(DataFormats.FileDrop) is string[] files && files.Length > 0)
                 e.Effects = FolderView.ChooseEffect(e, files, path);
+            if (e.Effects != DragDropEffects.None) row.Background = new SolidColorBrush(Theme.Brush("Accent").Color) { Opacity = .4 }; // the files would go here
         };
+        row.DragLeave += (_, _) => PaintSidebarRow(row);
         row.Drop += (_, e) =>
         {
             e.Handled = true;
+            PaintSidebarRow(row);
             if (e.Data.GetData(DataFormats.FileDrop) is string[] files && files.Length > 0 && View != null)
                 DropFiles(View, files, path, FolderView.ChooseEffect(e, files, path));
         };

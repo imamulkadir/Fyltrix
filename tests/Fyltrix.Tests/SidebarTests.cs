@@ -338,6 +338,10 @@ public class SidebarTests
                 var settings = (Button)w.ToolbarForTest.Single(b => b.Id == "settings").Element;
                 foreach (var e in new FrameworkElement[] { w.PreviewForTest, settings })
                     Assert.True(e.TranslatePoint(new Point(e.ActualWidth, 0), content).X <= content.ActualWidth, $"{e.GetType().Name} is outside the window");
+                w.Width = 100; w.Height = 100; // no smaller than what can be used
+                Sta.DoEvents(200);
+                Assert.Equal((540, 360), (w.ActualWidth, w.ActualHeight));
+                Assert.True(settings.TranslatePoint(new Point(settings.ActualWidth, 0), content).X <= content.ActualWidth, "Settings is outside the smallest window");
                 w.SetPreviewVisibleForTest(false);
                 Assert.Equal(500, w.Settings.PreviewWidth);
 

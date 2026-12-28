@@ -4,6 +4,18 @@ Keep this file current. An agent resuming after context compaction should read i
 
 ## Current state (read first)
 
+### Stage 1A, step 6 — checked on a real screen (2026-12-29)
+
+Status: **Points 1 to 14 of the [checklist](STAGE_1A_ACCEPTANCE.md) pass; scaling, a second screen and the owner's own impression are open.** Run with real mouse and keyboard input on a separate copy with its own settings.
+
+Found and fixed:
+- The window could be made 136 x 113 px small. The smallest size is now 540 x 360; the search box gets narrower and the preview gives way first.
+- Dragging the top-right corner did nothing: the Close button took the click. The outer 6 px of the corner now resize (not when maximized).
+- Esc in a full-screen preview also cleared the file selection, so the preview was empty afterwards.
+- A folder in the sidebar was not marked while files were dragged over it.
+
+**Tests:** `Fyltrix.Tests` 742 of 742, in four parallel parts.
+
 ### Stage 1A, step 6 — folder icons at startup; preparing the check on a real screen (2026-12-29)
 
 Status: **Fixes complete locally; the on-screen check by the owner is pending** ([checklist](STAGE_1A_ACCEPTANCE.md)).
