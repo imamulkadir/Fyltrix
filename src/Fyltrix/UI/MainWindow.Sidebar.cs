@@ -107,7 +107,7 @@ public sealed partial class MainWindow
         _sidebarToggle.Padding = new Thickness(0);
         _sidebarToggle.HorizontalContentAlignment = HorizontalAlignment.Center;
         _sidebarToggle.HorizontalAlignment = HorizontalAlignment.Left;
-        _sidebarToggle.Margin = new Thickness(Metrics.Now.SidebarPadding.Left, 6, 0, 2);
+        _sidebarToggle.Margin = new Thickness(Metrics.Now.SidebarPadding.Left, 4, 0, 2);
         ToolTipService.SetPlacement(_sidebarToggle, PlacementMode.Right);
         _sidebarToggle.Click += (_, _) => ToggleSidebar();
 
@@ -157,7 +157,7 @@ public sealed partial class MainWindow
                 // a folded section stays folded; the line stands for the title
                 if (!open || section.Places.Count == 0) continue;
                 if (_sidebar.Children.Count > 0)
-                    _sidebar.Children.Add(new Border { Height = 1, Width = 28, HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(4, 8, 0, 8), Background = Theme.Brush("Line") });
+                    _sidebar.Children.Add(new Border { Height = 1, Width = 28, HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(4, 5, 0, 5), Background = Theme.Brush("Line") });
             }
             else
             {
@@ -175,7 +175,7 @@ public sealed partial class MainWindow
     private FrameworkElement SectionTitle(SidebarSection section, bool open)
     {
         var title = new TextBlock { Text = section.Name, Foreground = Theme.Brush("Fg2"), FontSize = Metrics.Now.TextSmall, VerticalAlignment = VerticalAlignment.Center };
-        var line = new DockPanel { LastChildFill = true, MinHeight = 22 };
+        var line = new DockPanel { LastChildFill = true, MinHeight = 20 };
         var chevron = Theme.Icon(open ? "\uE70D" : "\uE76C", 8, "Fg3");
         chevron.Margin = new Thickness(6, 0, 4, 0);
         DockPanel.SetDock(chevron, Dock.Right);
@@ -196,7 +196,7 @@ public sealed partial class MainWindow
         line.Children.Add(title);
         var row = new Border
         {
-            Child = line, Tag = section, Background = Brushes.Transparent, Cursor = Cursors.Hand, Margin = new Thickness(0, 8, 0, 4), Padding = new Thickness(8, 0, 0, 2),
+            Child = line, Tag = section, Background = Brushes.Transparent, Cursor = Cursors.Hand, Margin = new Thickness(0, _sidebar.Children.Count == 0 ? 0 : 6, 0, 2), Padding = new Thickness(8, 0, 0, 1),
             BorderBrush = Theme.Brush("Line"), BorderThickness = new Thickness(0, 0, 0, 1), ToolTip = open ? $"Hide the {section.Name} list" : $"Show the {section.Name} list",
         };
         // quiet until the pointer is over the title; a folded section always shows that it can be opened
@@ -234,8 +234,8 @@ public sealed partial class MainWindow
             {
                 // a drive: its usage under the name, like This PC (exact figures in the tooltip)
                 bar = FolderView.NewUsageBar(drive, Metrics.Now.UsageBarHeight);
-                usageText = new TextBlock { Text = drive.UsageText, Foreground = Theme.Brush("Fg3"), FontSize = Metrics.Now.TextCaption, Margin = new Thickness(0, 3, 0, 0), TextTrimming = TextTrimming.CharacterEllipsis };
-                content = new StackPanel { Children = { line, new StackPanel { Margin = new Thickness(Metrics.Now.IconColumn + Metrics.Now.IconGap, 4, 0, 1), Children = { bar, usageText } } } };
+                usageText = new TextBlock { Text = drive.UsageText, Foreground = Theme.Brush("Fg3"), FontSize = Metrics.Now.TextCaption, Margin = new Thickness(0, 2, 0, 0), TextTrimming = TextTrimming.CharacterEllipsis };
+                content = new StackPanel { Children = { line, new StackPanel { Margin = new Thickness(Metrics.Now.IconColumn + Metrics.Now.IconGap, 2, 0, 0), Children = { bar, usageText } } } };
             }
         }
         var row = new Border

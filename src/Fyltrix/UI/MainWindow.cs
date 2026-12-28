@@ -20,6 +20,7 @@ public sealed partial class MainWindow : Window, IFolderHost
         public required Border Header { get; init; }
         public required TextBlock Title { get; init; }
         public required TextBlock Icon { get; init; }
+        public required Button Close { get; init; }
     }
 
     public AppSettings Settings { get; }
@@ -383,7 +384,7 @@ public sealed partial class MainWindow : Window, IFolderHost
 
     private Tab AddTab(string path, bool activate, string? select = null)
     {
-        var title = new TextBlock { VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis, Margin = new Thickness(6, 0, 10, 0) };
+        var title = new TextBlock { VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis, Margin = new Thickness(6, 0, 4, 0) };
         var close = new Button { Content = Theme.Icon("\uE711", 9, "Fg2"), Padding = new Thickness(5), ToolTip = "Close tab (Ctrl+W)", VerticalAlignment = VerticalAlignment.Center, Focusable = false };
         var icon = Theme.Icon(LocationIcons.Folder, 13, LocationIcons.Brush); // set per location in UpdateTabHeader
         var sp = new Grid();
@@ -398,13 +399,13 @@ public sealed partial class MainWindow : Window, IFolderHost
         sp.Children.Add(close);
         var header = new Border
         {
-            Child = sp, Padding = new Thickness(12, 0, 6, 0), Margin = new Thickness(0, 0, 3, 0), CornerRadius = Metrics.Now.RadiusField, Height = Metrics.Now.TabHeight,
-            Background = Brushes.Transparent, Width = Metrics.Now.TabWidth, MinWidth = 120, MaxWidth = 260,
+            Child = sp, Padding = new Thickness(10, 0, 6, 0), Margin = new Thickness(0, 0, Metrics.Now.TabGap, 0), CornerRadius = Metrics.Now.RadiusField, Height = Metrics.Now.TabHeight,
+            Background = Brushes.Transparent, Width = Metrics.Now.TabWidth,
         };
 
         Tab? tab = null;
         var view = new FolderView(this, path, select);
-        tab = new Tab { View = view, Header = header, Title = title, Icon = icon };
+        tab = new Tab { View = view, Header = header, Title = title, Icon = icon, Close = close };
         view.Visibility = Visibility.Collapsed;
         view.TitleChanged += (_, _) => UpdateTabHeader(tab);
         view.ItemsLoaded += (_, _) => { MarkCut(view); if (view.IsThisPC) SetSidebarDrives(view.Items); if (View == view) CheckDestination(); };
@@ -413,13 +414,14 @@ public sealed partial class MainWindow : Window, IFolderHost
         _tabs.Add(tab);
         _tabStrip.Children.Add(header);
         _content.Children.Add(view);
+        FitTabs();
         UpdateTabHeader(tab);
 
         close.Click += (_, _) => CloseTab(tab);
         header.MouseLeftButtonDown += (_, e) => { if (e.OriginalSource is not DependencyObject d || VisualTree.FindAncestor<Button>(d) == null) ActivateTab(tab); };
         header.MouseUp += (_, e) => { if (e.ChangedButton == MouseButton.Middle) CloseTab(tab); };
-        header.MouseEnter += (_, _) => { if (tab != _active) header.Background = Theme.Brush("Hover"); };
-        header.MouseLeave += (_, _) => { if (tab != _active) header.Background = Brushes.Transparent; };
+        header.MouseEnter += (_, _) => { if (tab != _active) header.Background = Theme.Brush("Hover"); ShowTabClose(tab); };
+        header.MouseLeave += (_, _) => { if (tab != _active) header.Background = Brushes.Transparent; ShowTabClose(tab); };
         header.MouseRightButtonUp += (_, e) =>
         {
             var m = new ContextMenu();
@@ -460,6 +462,7 @@ public sealed partial class MainWindow : Window, IFolderHost
             t.View.Visibility = on ? Visibility.Visible : Visibility.Collapsed;
             t.Header.Background = on ? Theme.Brush("Bg1") : t.Header.IsMouseOver ? Theme.Brush("Hover") : Brushes.Transparent;
             t.Title.Foreground = on ? Theme.Brush("Fg1") : Theme.Brush("Fg2");
+            ShowTabClose(t);
         }
         Title = tab.View.Title + $" – {ProductBranding.Name}";
         _suppressSearchEvents = true;
@@ -522,6 +525,7 @@ public sealed partial class MainWindow : Window, IFolderHost
         _tabs.Remove(tab);
         _tabStrip.Children.Remove(tab.Header);
         _content.Children.Remove(tab.View);
+        FitTabs();
         if (_active == tab)
         {
             _active = null;

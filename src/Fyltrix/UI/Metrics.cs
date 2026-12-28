@@ -27,6 +27,9 @@ internal sealed record Metrics
     public double TitleBarHeight { get; init; } = 44;
     public double TabHeight { get; init; } = 32;
     public double TabWidth { get; init; } = 200;
+    /// <summary>Tabs shrink to this before they scroll: the icon, a readable part of the name, and the close button.</summary>
+    public double TabMinWidth { get; init; } = 96;
+    public double TabGap { get; init; } = 3;
     /// <summary>The address and the search box.</summary>
     public double FieldHeight { get; init; } = 34;
     public double StatusBarHeight { get; init; } = 30;
@@ -42,10 +45,10 @@ internal sealed record Metrics
     public double FileRowHeight { get; init; } = 34;
     public double FileListMinWidth { get; init; } = 260;
     public double SidebarMinWidth { get; init; } = 120;
-    public Thickness SidebarPadding { get; init; } = new(5, 4, 5, 12);
+    public Thickness SidebarPadding { get; init; } = new(5, 0, 5, 6);
 
     // ---- sidebar rows ----
-    public Thickness RowPadding { get; init; } = new(8, 5, 8, 5);
+    public Thickness RowPadding { get; init; } = new(8, 3.5, 8, 3.5);
     public double IconSize { get; init; } = 14;
     /// <summary>The width reserved for a row's icon, so labels line up whatever the glyph.</summary>
     public double IconColumn { get; init; } = 20;
@@ -55,7 +58,7 @@ internal sealed record Metrics
     // ---- collapsed sidebar ----
     public double RailWidth { get; init; } = 48;
     public double RailRowWidth { get; init; } = 36;
-    public double RailRowHeight { get; init; } = 30;
+    public double RailRowHeight { get; init; } = 28;
     public double RailIconSize { get; init; } = 16;
     public Duration SidebarMoveTime { get; init; } = new(TimeSpan.FromMilliseconds(180));
 }

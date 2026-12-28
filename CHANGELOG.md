@@ -13,6 +13,7 @@ The release workflow uses that exact section as the GitHub release notes.
 
 ### Changed
 
+- Tabs become narrower to fit before they scroll, so more of them stay visible.
 - New look for the main window: rounded tabs, address bar and panels, calmer colours in dark and light, and roomier file rows. The Name column uses the free width until you size it yourself.
 - Fyltrix now runs on .NET 10, the current long-term support release. .NET 8 no longer receives security updates.
 

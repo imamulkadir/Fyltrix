@@ -42,7 +42,6 @@ public sealed partial class MainWindow
         _tabScroll.VerticalScrollBarVisibility = ScrollBarVisibility.Disabled;
         _tabScroll.Focusable = false;
         _tabScroll.PreviewMouseWheel += (_, e) => { _tabScroll.ScrollToHorizontalOffset(_tabScroll.HorizontalOffset - e.Delta / 3.0); e.Handled = true; };
-        _tabScroll.ScrollChanged += (_, _) => UpdateTabOverflow();
         _tabStrip.VerticalAlignment = VerticalAlignment.Center;
 
         _newTabButton = Theme.SmallButton("", "", "New tab (Ctrl+T)");
@@ -63,6 +62,8 @@ public sealed partial class MainWindow
         tabs.Children.Add(_newTabButton);
         tabs.Children.Add(_overflowButton);
         foreach (UIElement e in tabs.Children) WindowChrome.SetIsHitTestVisibleInChrome(e, true);
+        tabs.SizeChanged += (_, e) => { if (e.WidthChanged) FitTabs(); };
+        _tabBar = tabs;
         bar.Children.Add(tabs);
 
         // caption buttons (Windows 11 sizes: 46 × the bar height; glyphs from Segoe Fluent Icons / MDL2)
@@ -255,12 +256,25 @@ public sealed partial class MainWindow
 
     // ------------------------------------------------------------------ tab overflow
 
-    private void UpdateTabOverflow()
+    private TabBarPanel? _tabBar;
+
+    /// <summary>Tabs share the width: full size while there is room, then narrower together. Only when they would get too
+    /// narrow to read do they scroll, and the list of all tabs appears.</summary>
+    private void FitTabs()
     {
-        bool overflow = _tabScroll.ExtentWidth > _tabScroll.ViewportWidth + 0.5;
-        var v = overflow ? Visibility.Visible : Visibility.Collapsed;
-        if (_overflowButton.Visibility != v) _overflowButton.Visibility = v;
+        if (_tabBar is not { ActualWidth: > 0 } bar || _tabs.Count == 0) return;
+        double plus = _newTabButton.ActualWidth + _newTabButton.Margin.Left + _newTabButton.Margin.Right;
+        double each = Math.Floor((bar.ActualWidth - bar.ReservedDragWidth - plus) / _tabs.Count) - Metrics.Now.TabGap;
+        double width = Math.Clamp(each, Metrics.Now.TabMinWidth, Metrics.Now.TabWidth);
+        foreach (var t in _tabs) { t.Header.Width = width; ShowTabClose(t); }
+        // decided here, not from the scroll extent: the button itself takes room, so it would keep itself visible
+        _overflowButton.Visibility = each < Metrics.Now.TabMinWidth ? Visibility.Visible : Visibility.Collapsed;
     }
+
+    /// <summary>Below this width the name needs the room: only the active tab and the one under the pointer show their close button.</summary>
+    private const double TabCloseAlways = 130;
+    private void ShowTabClose(Tab tab) =>
+        tab.Close.Visibility = tab.Header.Width >= TabCloseAlways || tab == _active || tab.Header.IsMouseOver ? Visibility.Visible : Visibility.Collapsed;
 
     private void ShowTabList()
     {

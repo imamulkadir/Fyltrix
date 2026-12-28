@@ -112,6 +112,44 @@ public class TitleBarUiTests
     }
 
     [Fact]
+    public void Tabs_shrink_to_fit_before_they_scroll_and_grow_back()
+    {
+        using var t = new TempDir();
+        t.File("a.txt");
+        Sta.Run(() =>
+        {
+            var w = MainWindowUiTests.OpenWindow(t, t.Path);
+            try
+            {
+                var root = (UIElement)w.Content;
+                List<Border> Tabs() { Sta.DoEvents(100); w.UpdateLayout(); return VisualTree.FindDescendants<Border>(w).Where(b => System.Windows.Automation.AutomationProperties.GetName(b).StartsWith("Tab: ")).ToList(); }
+                Assert.All(Tabs(), tab => Assert.Equal(200, tab.ActualWidth));
+                while (w.TabCountForTest < 10) w.AddTabForTest(t.Dir($"Folder number {w.TabCountForTest:00}"));
+                var ten = Tabs();
+                Assert.Equal(10, ten.Count);
+                Assert.Equal(Visibility.Collapsed, w.OverflowButton.Visibility); // all fit, no list needed
+                Assert.InRange(ten[0].ActualWidth, 96, 130);
+                Assert.All(ten, tab => Assert.Equal(ten[0].ActualWidth, tab.ActualWidth));
+                Assert.True(ten[0].TranslatePoint(new Point(), root).X >= 0, "the first tab is fully visible");
+                Assert.True(ten[^1].TranslatePoint(new Point(ten[^1].ActualWidth, 0), root).X <= w.NewTabButton.TranslatePoint(new Point(), root).X + 0.5);
+                bool Closable(Border tab) => VisualTree.FindDescendants<Button>(tab).Any(b => b.IsVisible);
+                Assert.Equal(ten[^1], Assert.Single(ten, Closable)); // the active tab; the others need the room for their names
+                Sta.Render(w, "titlebar-ten-tabs");
+
+                w.Width = 800; // too narrow for ten readable tabs
+                Assert.All(Tabs(), tab => Assert.Equal(96, tab.ActualWidth));
+                Assert.Equal(Visibility.Visible, w.OverflowButton.Visibility);
+                w.Width = 1300;
+                Assert.Equal(ten[0].ActualWidth, Tabs()[0].ActualWidth);
+                Assert.Equal(Visibility.Collapsed, w.OverflowButton.Visibility);
+                while (w.TabCountForTest > 3) w.CloseTabForTest(w.TabCountForTest - 1);
+                Assert.All(Tabs(), tab => { Assert.Equal(200, tab.ActualWidth); Assert.True(Closable(tab)); });
+            }
+            finally { w.Close(); }
+        });
+    }
+
+    [Fact]
     public void Many_tabs_scroll_and_keep_the_new_tab_button_and_a_drag_area()
     {
         using var t = new TempDir();

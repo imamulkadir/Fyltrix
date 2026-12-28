@@ -1,5 +1,13 @@
 # Installation and update infrastructure progress
 
+## Stage 1A follow-up — tab widths and sidebar spacing (2026-12-29)
+
+Status: **Complete locally; owner review pending.** Owner feedback after steps 1 to 4 (committed as `62a3ba4`).
+
+- **Tabs** share the width: 200 px while there is room, then narrower together, down to 96 px. Only then do they scroll and does the list of all tabs appear. Below 130 px, only the active tab and the one under the pointer show a close button.
+- **Sidebar:** less space around the toggle button, titles, rows, drive bars and icon-bar lines. Rows are 24 px high (were 27), icon-bar rows 28 px (were 30).
+- **Tests:** new `Tabs_shrink_to_fit_before_they_scroll_and_grow_back`.
+
 ## Stage 1A, steps 3 and 4 — the rest of the main window (2026-12-29)
 
 Status: **Complete locally; owner review and on-screen checks pending.** Done together with steps 1 and 2 after the owner noted that the window did not yet look like the approved design.
