@@ -268,9 +268,9 @@ public class ToolbarBehaviorTests
             var w = MainWindowUiTests.OpenWindow(t, t.Path, s => { s.HiddenToolbarButtons.Add("settings"); s.ToolbarExtras.Add("New tab"); s.ShowSecondaryToolbarLabels = true; s.ShowFileOperationLabels = true; });
             try
             {
-                var dlg = new SettingsWindow(w, w.Settings, templates: new List<Core.Templates.FileTemplate>(), host: w.SettingsHostFor());
+                var dlg = new SettingsPage(w, w.Settings, templates: new List<Core.Templates.FileTemplate>(), host: w.SettingsHostFor());
                 dlg.SelectTab("Toolbar");
-                var page = (StackPanel)((ScrollViewer)dlg.Tabs.SelectedContent).Content;
+                var page = (StackPanel)((Grid)((ScrollViewer)dlg.Tabs.SelectedContent).Content).Children[0];
                 var check = page.Children.OfType<CheckBox>().Single(c => (c.Content as TextBlock)?.Text == "Show labels for secondary toolbar buttons");
                 Assert.True(check.IsChecked); check.IsChecked = false;
                 Assert.True(dlg.TrySave()); dlg.Close(); w.ApplySettings(relist: false, refilter: false);
@@ -365,7 +365,7 @@ public class ToolbarBehaviorTests
     }
 
     [Fact]
-    public void Settings_button_uses_existing_dialog_and_preview_still_toggles()
+    public void Settings_button_opens_one_tab_and_preview_still_toggles()
     {
         using var t = new TempDir(); t.File("seed.txt");
         Sta.Run(() =>
@@ -373,17 +373,15 @@ public class ToolbarBehaviorTests
             var w = MainWindowUiTests.OpenWindow(t, t.Path);
             try
             {
-                int opened = 0;
-                w.SettingsDialogForTest = dialog =>
-                {
-                    opened++;
-                    Assert.Same(w, dialog.Owner);
-                    Assert.Equal("Settings", dialog.Title);
-                Assert.Equal(9, dialog.Tabs.Items.Count);
-                    dialog.Close();
-                    return false; // intercept the modal display so the real desktop is never touched
-                };
-                Click(Button(w, "settings")); Assert.Equal(1, opened);
+                int folders = w.TabCountForTest;
+                Click(Button(w, "settings"));
+                var page = w.SettingsTab!;
+                Assert.Equal((folders + 1, 9), (w.TabCountForTest, page.Tabs.Items.Count));
+                w.OpenSettings(null);
+                Assert.Same(page, w.SettingsTab); // one Settings tab
+                Assert.Equal(folders + 1, w.TabCountForTest);
+                Assert.True(page.Close());
+                Assert.Equal(folders, w.TabCountForTest);
                 Assert.False(w.Settings.PreviewVisible);
                 Click(Button(w, "preview")); Assert.True(w.Settings.PreviewVisible);
                 Click(Button(w, "preview")); Assert.False(w.Settings.PreviewVisible);

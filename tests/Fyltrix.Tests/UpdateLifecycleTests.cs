@@ -54,15 +54,16 @@ public sealed class UpdateLifecycleTests
     public void Cancelling_the_Settings_question_changes_nothing() => WithReady((t, owner, session) =>
     {
         var settings = OpenSettings(owner); var tool = OpenTool(owner, "Tool window");
+        settings.StartupFolderBox.Text = t.Dir("changed");
         var dialog = OpenUpdates(owner, session); string before = session.Message; int asked = 0;
         dialog.ConfirmInstallWithSettingsForTest = () => { asked++; return null; };
-        dialog.ConfirmInstallForTest = () => throw new InvalidOperationException("With Settings open, the Settings question is the confirmation.");
+        dialog.ConfirmInstallForTest = () => throw new InvalidOperationException("With unsaved settings, the Settings question is the confirmation.");
 
         Install(dialog);
 
         Assert.Equal(1, asked); Assert.True(settings.IsLoaded); Assert.True(tool.IsLoaded); Assert.True(dialog.IsLoaded);
         Assert.True(dialog.InstallButton.IsEnabled); Assert.Equal(before, session.Message);
-        settings.Close(); tool.Close(); dialog.Close();
+        settings.CloseWithoutAsking = true; settings.Close(); tool.Close(); dialog.Close();
     });
 
     [Fact]
@@ -108,7 +109,7 @@ public sealed class UpdateLifecycleTests
     [Fact]
     public void Active_work_is_explained_and_no_window_is_closed() => WithReady((t, owner, session) =>
     {
-        var settings = OpenSettings(owner); var tool = OpenTool(owner, "Tool window");
+        var settings = OpenSettings(owner); settings.StartupFolderBox.Text = t.Dir("changed"); var tool = OpenTool(owner, "Tool window");
         var dialog = OpenUpdates(owner, session); dialog.ConfirmInstallWithSettingsForTest = () => true;
         using var release = new ManualResetEventSlim(); bool cancelled = false;
         var job = JobWindow.RunAsync(owner, "Isolated short job", (_, ct) => { release.Wait(); cancelled = ct.IsCancellationRequested; });
@@ -126,7 +127,7 @@ public sealed class UpdateLifecycleTests
         Assert.Equal("Turn off automation before preparing an update.", session.Message);
         Assert.True(owner.Settings.AutomationEnabled); Assert.True(settings.IsLoaded); Assert.True(tool.IsLoaded);
         owner.Settings.AutomationEnabled = false;
-        settings.Close(); tool.Close(); dialog.Close();
+        settings.CloseWithoutAsking = true; settings.Close(); tool.Close(); dialog.Close();
     });
 
     [Fact]
@@ -169,16 +170,17 @@ public sealed class UpdateLifecycleTests
         Assert.False(owner.TryCloseForUpdate()); Assert.True(tool.IsLoaded); Assert.True(owner.IsLoaded); // unchanged contract
         var close = owner.CloseWindowsForUpdateAsync(null, null); Sta.WaitUntil(() => close.IsCompleted, "close windows");
         Assert.True(close.Result == null, close.Result); Assert.False(tool.IsLoaded);
-        var settings = OpenSettings(owner);
+        var settings = OpenSettings(owner); settings.StartupFolderBox.Text = t.Dir("changed");
         close = owner.CloseWindowsForUpdateAsync(null, null); Sta.WaitUntil(() => close.IsCompleted, "close windows");
-        Assert.Contains("Close Settings", close.Result); Assert.True(settings.IsLoaded); // no choice, no silent discard
-        settings.Close();
+        Assert.Contains("unsaved changes", close.Result); Assert.True(settings.IsOpen); // no choice, no silent discard
+        settings.StartupFolderBox.Text = "Desktop";
+        close = owner.CloseWindowsForUpdateAsync(null, null); Sta.WaitUntil(() => close.IsCompleted, "close windows");
+        Assert.True(close.Result == null, close.Result); Assert.False(settings.IsOpen); // nothing to lose: closed without a question
     });
 
-    private static SettingsWindow OpenSettings(MainWindow owner)
+    private static SettingsPage OpenSettings(MainWindow owner)
     {
-        var settings = new SettingsWindow(owner, owner.Settings, templates: [], host: owner.SettingsHostFor());
-        Sta.ShowOffscreen(settings); settings.SelectTab("Navigation"); Sta.DoEvents(50);
+        var settings = owner.OpenSettings("Navigation"); Sta.DoEvents(50);
         return settings;
     }
     private static Window OpenTool(MainWindow owner, string title)

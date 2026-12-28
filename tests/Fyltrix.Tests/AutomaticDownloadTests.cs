@@ -185,7 +185,7 @@ public sealed class AutomaticDownloadTests
             {
                 owner.Settings.UpdateMode = UpdateMode.DownloadAutomatically; owner.Settings.ShowHidden = true; owner.StartUpdateNotifications(model);
                 var check = session.CheckAsync(); Sta.WaitUntil(() => check.IsCompleted && session.Downloading, "automatic download starts");
-                var settings = new SettingsWindow(owner, owner.Settings, templates: [], host: owner.SettingsHostFor());
+                var settings = new SettingsPage(owner, owner.Settings, templates: [], host: owner.SettingsHostFor());
                 Sta.ShowOffscreen(settings); settings.SelectTab("Updates"); Sta.DoEvents(100);
                 Assert.Equal(Visibility.Visible, settings.CancelUpdateDownloadButton.Visibility); Assert.Contains("Downloading", settings.UpdatesStatus.Text);
                 Assert.True(settings.TrySave()); owner.ApplyUpdatePreferences(); Assert.True(session.Downloading); Assert.True(owner.Settings.ShowHidden);

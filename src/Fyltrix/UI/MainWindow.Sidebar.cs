@@ -318,7 +318,7 @@ public sealed partial class MainWindow
     /// <summary>What a folder or drive in the sidebar does: open, open in a new tab, context menu, and accept dropped files.</summary>
     private void AttachPlace(Border row, SidebarPlace place, string path)
     {
-        row.MouseLeftButtonUp += (_, _) => { if (View != null) { View.Navigate(path); View.FocusList(); } };
+        row.MouseLeftButtonUp += (_, _) => { if (FolderTab() is { } view) { view.Navigate(path); view.FocusList(); } }; // from Settings: back to the folder tab
         row.MouseUp += (_, e) => { if (e.ChangedButton == MouseButton.Middle) AddTab(path, activate: true); };
         row.MouseRightButtonUp += (_, e) =>
         {
@@ -340,8 +340,8 @@ public sealed partial class MainWindow
         {
             e.Handled = true;
             PaintSidebarRow(row);
-            if (e.Data.GetData(DataFormats.FileDrop) is string[] files && files.Length > 0 && View != null)
-                DropFiles(View, files, path, FolderView.ChooseEffect(e, files, path));
+            if (e.Data.GetData(DataFormats.FileDrop) is string[] files && files.Length > 0 && RecentFolder is { } view)
+                DropFiles(view, files, path, FolderView.ChooseEffect(e, files, path));
         };
     }
 

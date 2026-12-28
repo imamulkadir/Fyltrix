@@ -20,9 +20,6 @@ public sealed partial class MainWindow
         : InBackground || ShareHost.Current.ActiveSessions.Count > 0 ? "Stop active shares before preparing an update."
         : null;
 
-    /// <summary>Settings, when it is open (it is a modal dialog, so the update window is the only other window that can be used).</summary>
-    internal SettingsWindow? OpenSettingsWindow => OwnedWindows.OfType<SettingsWindow>().FirstOrDefault(w => w.IsLoaded);
-
     /// <summary>After Install and restart was confirmed: closes Fyltrix's other windows (Settings, Compare, Quick View, tools) so the
     /// normal update close can go ahead. Nothing is closed when work must finish first or an image editor has unsaved changes.
     /// Settings is saved (<paramref name="saveSettings"/> true, through its own validation) or closed without saving (false) as
@@ -34,26 +31,23 @@ public sealed partial class MainWindow
         var windows = OwnedWindows.OfType<Window>().Where(w => !ReferenceEquals(w, keep) && w.IsLoaded).ToList();
         if (windows.OfType<ImageToolsWindow>().Any(w => w.HasUnsavedEdits))
             return "The image editor has unsaved changes. Save or close it, then choose Install and restart again. Nothing was installed.";
-        if (windows.OfType<SettingsWindow>().FirstOrDefault() is { } settings)
+        if (SettingsTab is { } settings)
         {
-            if (saveSettings == null) return "Close Settings, then choose Install and restart again. Nothing was installed.";
-            if (saveSettings == true && !settings.TrySave())
-                return "Settings could not be saved. Correct the problem shown in Settings, then try again. Nothing was installed.";
+            if (settings.UnsavedChanges.Count > 0)
+            {
+                if (saveSettings == null) return "Settings has unsaved changes. Save or discard them, then choose Install and restart again. Nothing was installed.";
+                if (saveSettings == true && !settings.TrySave())
+                    return "Settings could not be saved. Correct the problem shown in Settings, then try again. Nothing was installed.";
+            }
             settings.CloseWithoutAsking = true; // the user has just been asked
-            CloseDialog(settings, saveSettings == true);
+            settings.Close();
         }
-        foreach (var w in windows) if (w.IsLoaded && w is not SettingsWindow) w.Close();
-        // A closed modal dialog's message loop unwinds first (OpenSettings then applies a save, as after its own Save button).
+        foreach (var w in windows) if (w.IsLoaded) w.Close();
+        // A closed modal dialog's message loop unwinds first.
         await Dispatcher.Yield(DispatcherPriority.Background);
         if (OwnedWindows.OfType<Window>().FirstOrDefault(w => !ReferenceEquals(w, keep) && w.IsLoaded) is { } open)
             return $"'{open.Title}' is still open. Close it, then choose Install and restart again. Nothing was installed.";
         return UpdateWorkProblem();
-    }
-
-    private static void CloseDialog(Window dialog, bool result)
-    {
-        try { dialog.DialogResult = result; } // ends ShowDialog with the same result as its Save/Cancel buttons
-        catch (InvalidOperationException) { dialog.Close(); } // shown without ShowDialog (tests)
     }
 
     /// <summary>Only for an explicitly requested update. Existing tab confirmations and close cancellation remain authoritative.</summary>

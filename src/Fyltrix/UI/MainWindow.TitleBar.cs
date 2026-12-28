@@ -333,7 +333,7 @@ public sealed partial class MainWindow
         foreach (var t in _tabs)
         {
             var tab = t;
-            var mi = Theme.MenuItem(tab.View.Title, tab == _active ? "" : null, () => ActivateTab(tab));
+            var mi = Theme.MenuItem(tab.Content.TabTitle, tab == _active ? "" : null, () => ActivateTab(tab));
             mi.ToolTip = tab.Header.ToolTip;
             menu.Items.Add(mi);
         }

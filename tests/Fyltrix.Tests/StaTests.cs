@@ -96,6 +96,14 @@ public static class Sta
     }
 
     /// <summary>Positions a window far off-screen without activating it.</summary>
+    /// <summary>A Settings page on its own, in a window that closes with it.</summary>
+    internal static void ShowOffscreen(SettingsPage page)
+    {
+        var w = new Window { Content = page, Width = 780, Height = 720 };
+        page.Closed += w.Close;
+        ShowOffscreen(w);
+    }
+
     public static void ShowOffscreen(Window w)
     {
         w.ShowActivated = false;

@@ -4,7 +4,7 @@ using Fyltrix.Core;
 
 namespace Fyltrix.UI;
 
-public sealed partial class SettingsWindow
+public sealed partial class SettingsPage
 {
     internal ComboBox UpdateModeChoice { get; private set; } = null!;
     internal Button CheckUpdatesButton { get; private set; } = null!;
@@ -13,20 +13,6 @@ public sealed partial class SettingsWindow
 
     private void BuildUpdatesPage(AppSettings settings, SettingsHost? host, List<Func<AppSettings, bool, string?>> saves)
     {
-        // The shared tool template has a single-line strip; wrap Settings' nine tabs locally.
-        var dock = new FrameworkElementFactory(typeof(DockPanel));
-        var border = new FrameworkElementFactory(typeof(Border));
-        border.SetValue(DockPanel.DockProperty, Dock.Top);
-        border.SetResourceReference(Border.BorderBrushProperty, "LineBrush");
-        border.SetValue(Border.BorderThicknessProperty, new Thickness(0, 0, 0, 1));
-        var headers = new FrameworkElementFactory(typeof(WrapPanel));
-        headers.SetValue(Panel.IsItemsHostProperty, true);
-        border.AppendChild(headers); dock.AppendChild(border);
-        var content = new FrameworkElementFactory(typeof(ContentPresenter));
-        content.SetValue(ContentPresenter.ContentSourceProperty, "SelectedContent");
-        content.SetValue(FrameworkElement.MarginProperty, new Thickness(0, 6, 0, 0));
-        dock.AppendChild(content);
-        Tabs.Template = new ControlTemplate(typeof(TabControl)) { VisualTree = dock };
         var page = Page("Updates");
         page.Children.Add(Dialogs.Heading("Application updates"));
         page.Children.Add(Dialogs.Note($"Current version: {Diagnostics.Version}"));
@@ -67,12 +53,12 @@ public sealed partial class SettingsWindow
             details.HorizontalAlignment = HorizontalAlignment.Left;
             details.Click += (_, _) => host.ShowUpdateDetails();
             page.Children.Add(details);
-            page.Children.Add(Dialogs.Note("Install and restart asks whether to save your Settings changes, then closes Settings and Fyltrix's other windows for you."));
+            page.Children.Add(Dialogs.Note("Install and restart asks about unsaved Settings changes, then closes Settings and Fyltrix's other windows for you."));
         }
         host?.SubscribeUpdateStatus?.Invoke(Refresh);
-        Closed += (_, _) => host?.UnsubscribeUpdateStatus?.Invoke(Refresh);
+        Closed += () => host?.UnsubscribeUpdateStatus?.Invoke(Refresh);
         Refresh();
-        Track("Update mode", UpdateModeChoice);
+        Track("Update mode", UpdateModeChoice, s => Enum.IsDefined(s.UpdateMode) ? s.UpdateMode : ApplicationDefaults.Updates);
         saves.Add((s, _) => { s.UpdateMode = (UpdateMode)((ComboBoxItem)UpdateModeChoice.SelectedItem).Tag; return null; });
     }
 }

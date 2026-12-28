@@ -10,7 +10,7 @@ Tracks the stages in the [roadmap](FYLTRIX_AGENT_IMPLEMENTATION_ROADMAP.md). The
 | 0.5 | .NET 10 upgrade | Complete; CI passed, owner acceptance pending | 2026-12-28 | `9193a18` |
 | 0.6 | Reliability fixes (R1, R2, R3, test dialogs) | Complete; owner committed it as `6cee63d` | 2026-12-29 | `6cee63d` |
 | 1A | Design system and main window | In progress (direction A approved); steps 1–4 done | 2026-12-29 | based on `6cee63d` |
-| 1B | Settings as a tab | Not authorized | – | – |
+| 1B | Settings as a tab | Complete locally, owner review pending | 2026-12-29 | [Comparison](SETTINGS_PARITY.md) |
 | 1C | Logo | Not authorized | – | – |
 | 2A | Dual panes | Not authorized | – | – |
 | 2B | Advanced tabs | Not authorized | – | – |

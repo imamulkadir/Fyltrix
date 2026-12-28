@@ -260,7 +260,7 @@ public class SettingsCustomizationTests
                 var bg = w.BuildContextMenu(view, new List<FileItem>());
                 Assert.DoesNotContain("Paste", bg.Items.OfType<MenuItem>().Select(m => m.Header as string));
                 Assert.Empty(ContextActionBar.Buttons(bg)); // a hidden action is left out of the icon row too
-                var dlg = new SettingsWindow(w, w.Settings, templates: new List<Core.Templates.FileTemplate>(), host: w.SettingsHostFor());
+                var dlg = new SettingsPage(w, w.Settings, templates: new List<Core.Templates.FileTemplate>(), host: w.SettingsHostFor());
                 Assert.False(dlg.MenuActionChecks["properties"].IsChecked);
                 dlg.RestoreDefaultMenu();
                 Assert.True(dlg.TrySave());
@@ -298,7 +298,7 @@ public class SettingsCustomizationTests
                 Sta.WaitUntil(() => w.TabCountForTest == tabs + 1, "the added button opened a tab");
 
                 // Settings lists every button and the commands that can be added; defaults are tested separately.
-                var dlg = new SettingsWindow(w, w.Settings, templates: new List<Core.Templates.FileTemplate>(), host: w.SettingsHostFor());
+                var dlg = new SettingsPage(w, w.Settings, templates: new List<Core.Templates.FileTemplate>(), host: w.SettingsHostFor());
                 Assert.Equal(18, dlg.ToolbarChecks.Count);
                 Assert.False(dlg.ToolbarChecks["cut"].IsChecked);
                 Assert.Contains("New tab", dlg.ToolbarCommandChoice!.Items.OfType<string>());
@@ -352,7 +352,7 @@ public class SettingsCustomizationTests
             var w = Open(t, t.Path, _ => { });
             try
             {
-                var dlg = new SettingsWindow(w, w.Settings, templates: new List<Core.Templates.FileTemplate>(), host: w.SettingsHostFor());
+                var dlg = new SettingsPage(w, w.Settings, templates: new List<Core.Templates.FileTemplate>(), host: w.SettingsHostFor());
                 Assert.Equal(new[] { "Appearance", "Navigation", "Sidebar", "Views", "Context menu", "Toolbar", "Search", "Advanced", "Updates" },
                     dlg.Tabs.Items.OfType<TabItem>().Select(i => (string)i.Header));
                 Sta.ShowOffscreen(dlg);

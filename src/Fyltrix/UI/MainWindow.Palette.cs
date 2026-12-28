@@ -1,3 +1,4 @@
+using System.Windows;
 using Fyltrix.Core;
 using Fyltrix.Core.Archives;
 using Fyltrix.Core.Tools;
@@ -20,17 +21,37 @@ public sealed partial class MainWindow
     }
 
     private void OpenSettings() => OpenSettings(null);
-    private void OpenSettings(string? tab)
+
+    /// <summary>Settings has one tab: it is opened, or shown again as it was left.</summary>
+    internal SettingsPage OpenSettings(string? category)
     {
-        var dlg = new SettingsWindow(this, Settings, _templates, WindowsNewTypes(), SettingsHostFor());
-        if (tab != null) dlg.SelectTab(tab);
-        bool saved = (SettingsDialogForTest != null ? SettingsDialogForTest(dlg) : dlg.ShowDialog()) == true;
-        foreach (var t in _tabs) ApplyView(t.View); // "Reset all folder views" applies even without Apply
-        if (dlg.AppliedChanges.Count > 0) SetStatus("Settings applied: " + string.Join("; ", dlg.AppliedChanges));
-        else if (saved) SetStatus("Settings saved.");
+        var page = SettingsTab;
+        if (page == null)
+        {
+            page = new SettingsPage(this, Settings, _templates, WindowsNewTypes(), SettingsHostFor());
+            var tab = NewTab(page);
+            page.Closed += () => RemoveTab(tab);
+            page.SearchField.MaxWidth = 480;
+            page.SearchField.Margin = new Thickness(Metrics.Now.BarInset, 6, Metrics.Now.BarInset, 6);
+            page.SearchField.HorizontalAlignment = HorizontalAlignment.Stretch;
+        }
+        ActivateTab(_tabs.First(t => t.Content == page));
+        if (category != null) page.SelectTab(category);
+        return page;
     }
 
-    internal Func<SettingsWindow, bool?>? SettingsDialogForTest { get; set; }
+    /// <summary>The open Settings page, in whichever tab is shown.</summary>
+    internal SettingsPage? SettingsTab => _tabs.Select(t => t.Content).OfType<SettingsPage>().FirstOrDefault();
+
+    /// <summary>Address, toolbar and preview belong to a folder. The sidebar stays with Settings: it shows changes at once, and leads back.</summary>
+    private void ShowTabChrome()
+    {
+        bool folder = _active is not { IsFolder: false };
+        foreach (var e in _folderChrome) e.Visibility = folder ? Visibility.Visible : Visibility.Collapsed;
+        _settingsBar.Child = folder ? null : SettingsTab?.SearchField;
+        _settingsBar.Visibility = folder ? Visibility.Collapsed : Visibility.Visible;
+        FitPreview();
+    }
 
     /// <summary>What Settings needs from this window: toolbar and command catalogues, and actions that act at once.</summary>
     internal SettingsHost SettingsHostFor()
@@ -39,8 +60,8 @@ public sealed partial class MainWindow
         return new(
         ToolbarButtons,
         ToolbarCommandChoices(),
-        View is { IsThisPC: false, IsSearchResults: false } v ? v.Title : null,
-        () => View != null && Settings.HasOwnView(ViewKey(View)),
+        () => RecentFolder is { IsThisPC: false, IsSearchResults: false } v ? v.Title : null,
+        () => RecentFolder is { } v && Settings.HasOwnView(ViewKey(v)),
         ResetFolderView,
         () => ClearRecent(),
         () => ClearFavourites())
@@ -52,7 +73,8 @@ public sealed partial class MainWindow
             CancelUpdateDownload = () => { if (UpdatesSession.Downloading) UpdatesSession.Cancel(); },
             SubscribeUpdateStatus = handler => updateStatusChanged += handler,
             UnsubscribeUpdateStatus = handler => updateStatusChanged -= handler,
-            Show = ShowSettings
+            Show = ShowSettings,
+            Status = text => SetStatus(text)
         };
     }
 
@@ -68,7 +90,7 @@ public sealed partial class MainWindow
         _shown = now;
         if (before.Look != now.Look) Theme.Change(System.Windows.Application.Current, Settings.Theme, Settings.Colour, Settings.Density);
         ApplySettings(before.Hidden != now.Hidden || before.Extensions != now.Extensions, before.Finds != now.Finds, applied);
-        foreach (var t in _tabs) ApplyView(t.View);
+        foreach (var t in FolderTabs) ApplyView(t.View);
     }
 
     /// <summary>Puts settings into effect without a restart. A preview (not <paramref name="applied"/>) only changes what is seen.</summary>
@@ -76,8 +98,8 @@ public sealed partial class MainWindow
     {
         if (applied) ReloadTemplates(); // New-menu visibility applies to the next menu
         FileItem.HideExtensions = !Settings.ShowExtensions;
-        if (relist) foreach (var t in _tabs) _ = t.View.Refresh(); // names with/without extensions, hidden files
-        if (refilter && View != null && !View.IsSearchResults) View.SetFilter(View.Filter);
+        if (relist) foreach (var t in FolderTabs) _ = t.View.Refresh(); // names with/without extensions, hidden files
+        if (refilter) foreach (var t in FolderTabs) if (!t.View.IsSearchResults) t.View.SetFilter(t.View.Filter);
         foreach (var t in _tabs) UpdateTabHeader(t);
         ApplyToolbar();
         RebuildSidebar();
@@ -106,8 +128,8 @@ public sealed partial class MainWindow
         if (typed.Length > 2 && (typed.Contains('\\') || typed.Contains(':') || typed.StartsWith('%')))
         {
             var path = FolderView.NormalizePath(typed);
-            if (FolderView.Exists(path)) Cmd($"Go to {path}", "Go to", () => { view?.Navigate(path); view?.FocusList(); });
-            else if (File.Exists(path)) Cmd($"Show {Path.GetFileName(path)}", "Go to", () => view?.Navigate(Path.GetDirectoryName(path)!, select: path));
+            if (FolderView.Exists(path)) Cmd($"Go to {path}", "Go to", () => { var v = FolderTab(); v?.Navigate(path); v?.FocusList(); });
+            else if (File.Exists(path)) Cmd($"Show {Path.GetFileName(path)}", "Go to", () => FolderTab()?.Navigate(Path.GetDirectoryName(path)!, select: path));
         }
 
         // navigation and view
@@ -206,7 +228,7 @@ public sealed partial class MainWindow
         void Place(string path, string category, string? title = null)
         {
             var name = title ?? (Path.GetFileName(path.TrimEnd('\\')) is { Length: > 0 } n ? n : path);
-            list.Add(new PaletteEntry(name, category, () => { view?.Navigate(path); view?.FocusList(); }, null, path));
+            list.Add(new PaletteEntry(name, category, () => { var v = FolderTab(); v?.Navigate(path); v?.FocusList(); }, null, path));
         }
     }
 }

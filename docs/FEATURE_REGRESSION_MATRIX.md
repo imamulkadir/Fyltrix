@@ -26,6 +26,7 @@ Build (Release): 0 errors, 4 known warnings (three `CS8602`, one `WFAC010`).
 | `CustomActionTests.Runs_without_a_shell…` | Test read a file while `cmd` was still writing it. Fixed in 1A step 5: it waits | 3 of 3 passed |
 | `MonitorPlacementTests.Closing_the_palette_keeps_the_app_active(True)` | Another program took the focus after the palette had closed. Fixed in 1A step 5: that attempt is repeated | 3 of 3 passed |
 | `PdfCommentSyncTests.Native_pdfs_synchronize_both_directions…` *(found in Stage 0.5)* | PDF scroll position not reached in time | .NET 8: 2 of 8 failed; .NET 10: 0 of 8, plus 1 of 3 earlier |
+| `PdfCommentsUiTests.Preview_shows_a_Comments_button…` *(found in Stage 1B)* | Showing the place of a comment did not finish within 30 s, once | 11 of 11 passed on `bff0753`, 11 of 11 with Stage 1B |
 
 Commands (repository root):
 
@@ -122,8 +123,8 @@ Not run in Stage 0: `tests/installer/verify_*.py`, building or running Setup, an
 
 | Feature | Code | Tests | Gaps and manual checks |
 |---|---|---|---|
-| Every setting survives save and load | `AppSettings.cs`, `SettingsWindow.cs` | Auto: `SettingsCustomizationTests`, `ApplicationDefaultsTests` | R3 fixed in 0.6 (`ReliabilityTests`). **R4.** Add before 1B: a fixture `settings.json` from 0.1.14, and a check that no property disappears |
-| Save, Cancel, immediate buttons | `SettingsWindow.cs` | Auto: partly | Add before 1B: page-by-page parity list |
+| Every setting survives save and load | `AppSettings.cs`, `SettingsPage.cs` | Auto: `SettingsTabTests` (all settings of 0.1.14), `SettingsCustomizationTests`, `ApplicationDefaultsTests` | R3 fixed in 0.6 (`ReliabilityTests`). **R4.** Add before 1B: a fixture `settings.json` from 0.1.14, and a check that no property disappears |
+| Save, Apply, Close, immediate buttons | `SettingsPage.cs`, `SettingsPage.Changes.cs` | Auto: `SettingsApplyTests`, `SettingsTabTests` | [Parity list](SETTINGS_PARITY.md) done. Manual: on screen |
 | Themes | `Theme.cs` | Auto: `ThemeTests` | Manual: light theme, high contrast |
 | Profile migration | `DataFolders.cs` | Auto: `DataFolderMigrationTests` | – |
 | Check, download, verify | `Fyltrix.Updates` | Auto: `Fyltrix.Updates.Tests`, `ManualUpdateTests`, `AutomaticDownloadTests` | – |
@@ -162,3 +163,4 @@ Not run in Stage 0: `tests/installer/verify_*.py`, building or running Setup, an
 | 0.6 | 2026-12-29 | Selection, delete, undo, settings, message boxes | Changed and tested (`ReliabilityTests`); manual checks pending |
 | 1A, steps 1–4 | 2026-12-29 | Sidebar, context menus, toolbar, palette, title bar, address bar, Details view, themes | Changed and tested (`SidebarTests`, `CommandIdTests`); manual checks pending |
 | 1A, step 5 | 2026-12-29 | Themes, Settings, preview colours, row and bar sizes, tab close button | Changed and tested (`LookTests`); manual checks pending |
+| 1B | 2026-12-29 | Tabs, Settings, sidebar, update installation, closing | Changed and tested (`SettingsTabTests`); manual checks pending |

@@ -393,7 +393,7 @@ public class SidebarTests
                 Assert.InRange(Colours().Distinct().Count(), 1, 2); // the accent, and Home
 
                 // chosen in Settings, applied on Save
-                var dialog = new SettingsWindow(w, w.Settings, templates: new List<Core.Templates.FileTemplate>(), host: w.SettingsHostFor());
+                var dialog = new SettingsPage(w, w.Settings, templates: new List<Core.Templates.FileTemplate>(), host: w.SettingsHostFor());
                 dialog.SidebarIconChoice.SelectedIndex = 1;
                 Assert.True(dialog.TrySave()); dialog.Close();
                 w.ApplySettings(relist: false, refilter: false);

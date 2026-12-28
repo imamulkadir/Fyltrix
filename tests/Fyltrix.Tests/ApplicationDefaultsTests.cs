@@ -11,10 +11,10 @@ namespace Fyltrix.Tests;
 [Collection("UI")]
 public class ApplicationDefaultsTests
 {
-    private static CheckBox Labels(SettingsWindow window, string text)
+    private static CheckBox Labels(SettingsPage window, string text)
     {
         window.SelectTab("Toolbar");
-        return ((StackPanel)((ScrollViewer)window.Tabs.SelectedContent).Content).Children.OfType<CheckBox>()
+        return ((StackPanel)((Grid)((ScrollViewer)window.Tabs.SelectedContent).Content).Children[0]).Children.OfType<CheckBox>()
             .Single(c => (c.Content as TextBlock)?.Text == text);
     }
     private static Button Button(MainWindow w, string id) => (Button)w.ToolbarForTest.Single(b => b.Id == id).Element;
@@ -98,7 +98,7 @@ public class ApplicationDefaultsTests
             var w = MainWindowUiTests.OpenWindow(t, t.Path, s => { s.Theme = ThemeMode.Light; s.HiddenToolbarButtons.Clear(); s.ToolbarExtras = new() { "New tab" }; });
             try
             {
-                var dialog = new SettingsWindow(w, w.Settings, templates: new List<Core.Templates.FileTemplate>(), host: w.SettingsHostFor());
+                var dialog = new SettingsPage(w, w.Settings, templates: new List<Core.Templates.FileTemplate>(), host: w.SettingsHostFor());
                 try
                 {
                     var operations = Labels(dialog, "Show labels for Cut, Copy, Paste, Rename and Delete");

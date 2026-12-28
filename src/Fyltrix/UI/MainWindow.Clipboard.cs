@@ -51,7 +51,7 @@ public sealed partial class MainWindow
         finally
         {
             _cutPaths.RemoveWhere(p => !FileOps.Exists(p));
-            foreach (var tab in _tabs) MarkCut(tab.View);
+            foreach (var tab in FolderTabs) MarkCut(tab.View);
             RefreshClipboardState();
         }
     }
@@ -76,7 +76,7 @@ public sealed partial class MainWindow
         try { _clipboard.Write(data); RefreshClipboardState(); }
         catch (System.Runtime.InteropServices.ExternalException ex) { SetStatus("Clipboard is busy: " + ex.Message); return; }
         _cutPaths.Clear();
-        foreach (var t in _tabs) MarkCut(t.View);
+        foreach (var t in FolderTabs) MarkCut(t.View);
         SetStatus($"On the clipboard again: {e.Title}. Paste with Ctrl+V.");
     }
 

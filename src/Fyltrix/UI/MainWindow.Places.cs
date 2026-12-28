@@ -83,6 +83,7 @@ public sealed partial class MainWindow
     // ---------- benchmark / test hooks ----------
     internal Preview.PreviewPane PreviewForTest => _preview;
     internal int TabCountForTest => _tabs.Count;
+    internal void SaveSettingsForTest() => SaveSettings();
     internal void CloseTabForTest(int index) => CloseTab(_tabs[index]);
     internal void SetPreviewVisibleForTest(bool visible) => SetPreviewVisible(visible);
 

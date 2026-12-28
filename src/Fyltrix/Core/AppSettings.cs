@@ -352,6 +352,15 @@ public sealed class AppSettings
     /// <summary>While Settings shows changes that haven't been applied: the applied values, by property name. They are what is saved.</summary>
     internal IReadOnlyDictionary<string, object?>? AppliedValues { get; set; }
 
+    /// <summary>A copy with the applied values instead of previewed ones, to read from only: it shares its lists with this one.</summary>
+    internal AppSettings WithAppliedValues()
+    {
+        var copy = (AppSettings)MemberwiseClone();
+        if (AppliedValues is { } applied) foreach (var (name, value) in applied) typeof(AppSettings).GetProperty(name)!.SetValue(copy, value);
+        copy.AppliedValues = null;
+        return copy;
+    }
+
     private string Serialize()
     {
         if (AppliedValues is not { } applied) return JsonSerializer.Serialize(this, Options);

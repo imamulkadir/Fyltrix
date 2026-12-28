@@ -287,7 +287,7 @@ public class ReliabilityTests
                 var file = Path.Combine(AppSettings.Folder, "settings.json");
                 if (File.Exists(file)) File.Delete(file);
                 Directory.CreateDirectory(file);
-                var dialog = new SettingsWindow(w, w.Settings, templates: new List<Core.Templates.FileTemplate>(), host: w.SettingsHostFor());
+                var dialog = new SettingsPage(w, w.Settings, templates: new List<Core.Templates.FileTemplate>(), host: w.SettingsHostFor());
                 Assert.False(dialog.TrySave());
                 Assert.Contains(VisualTree_Texts(dialog), text => text.Contains("could not be saved"));
                 Sta.WaitUntil(() => w.OperationStatusForTest.Contains("could not be saved"), "status message");
@@ -299,5 +299,5 @@ public class ReliabilityTests
         });
     }
 
-    private static IEnumerable<string> VisualTree_Texts(DialogWindow d) => d.Body.Children.OfType<TextBlock>().Select(b => b.Text);
+    private static IEnumerable<string> VisualTree_Texts(SettingsPage page) => page.Texts;
 }

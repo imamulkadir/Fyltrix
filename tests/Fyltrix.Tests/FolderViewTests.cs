@@ -220,7 +220,7 @@ public class FolderViewUiTests
                 Go(w, none);
 
                 // Settings: a new default changes folders without a view of their own only
-                var dlg = new SettingsWindow(w, w.Settings, templates: new List<Core.Templates.FileTemplate>());
+                var dlg = new SettingsPage(w, w.Settings, templates: new List<Core.Templates.FileTemplate>());
                 dlg.DefaultView.SelectedItem = dlg.DefaultView.Items.OfType<ComboBoxItem>().Single(i => (int)i.Tag == 256);
                 Assert.True(dlg.TrySave());
                 w.ReapplyViewsForTest(); // what closing Settings does
@@ -243,7 +243,7 @@ public class FolderViewUiTests
                 Assert.Equal(256, Shown(w2));
 
                 // Settings → Reset all folder views: asks first; No changes nothing
-                var dlg = new SettingsWindow(w2, w2.Settings, templates: new List<Core.Templates.FileTemplate>());
+                var dlg = new SettingsPage(w2, w2.Settings, templates: new List<Core.Templates.FileTemplate>());
                 int asked = -1;
                 dlg.ConfirmResetViews = n => { asked = n; return false; };
                 Assert.Contains("saved", (string)dlg.ResetViewsButton.Content);

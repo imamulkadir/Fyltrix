@@ -58,7 +58,7 @@ internal sealed class UpdateWindow : DialogWindow
     {
         if (!session.CanInstall || installing || main.UpdateWorkerRunning) return;
         bool? saveSettings = null;
-        if (main.OpenSettingsWindow != null)
+        if (main.SettingsTab is { UnsavedChanges.Count: > 0 })
         {
             saveSettings = ConfirmInstallWithSettingsForTest != null ? ConfirmInstallWithSettingsForTest() : AskAboutSettings();
             if (saveSettings == null) return;
@@ -83,12 +83,12 @@ internal sealed class UpdateWindow : DialogWindow
         if (!closed && main.IsLoaded) main.OpenUpdates(session);
     }
 
-    /// <summary>Install and restart while Settings is open: save its changes, close it without saving, or cancel.</summary>
+    /// <summary>Install and restart while Settings has unsaved changes: save them, drop them, or cancel.</summary>
     private bool? AskAboutSettings()
     {
         bool? choice = null;
         var d = new DialogWindow(this, "Install update", 500);
-        d.AddContent(Dialogs.Heading("Settings is open."));
+        d.AddContent(Dialogs.Heading("Settings has unsaved changes."));
         d.AddContent(Dialogs.Note("Fyltrix will close Settings and its other windows normally, validate the new version using copied settings, and restart after a successful update.\n\n" +
                                   "Save your Settings changes first, or close Settings without saving them?"));
         d.AddButton("Save settings and install", () => { choice = true; d.DialogResult = true; }, primary: true);

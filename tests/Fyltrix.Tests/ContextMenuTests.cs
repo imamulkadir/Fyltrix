@@ -323,12 +323,12 @@ public class ContextMenuUiTests
                 Assert.False(File.Exists(FileTemplates.FilePath)); // defaults untouched until the user changes something
 
                 var windowsTypes = new List<ShellNewEntry> { new(".zzfl", "Test type from Windows", null, null, true) };
-                var s = new SettingsWindow(w, w.Settings, FileTemplates.Load(), windowsTypes);
+                var s = new SettingsPage(w, w.Settings, FileTemplates.Load(), windowsTypes);
                 Assert.True(s.NewTypeChecks.Values.All(c => c.IsChecked == true)); // default: everything visible
                 Assert.True(s.TrySave());
                 Assert.False(File.Exists(FileTemplates.FilePath));                  // saving without changes doesn't write templates.json
 
-                s = new SettingsWindow(w, w.Settings, FileTemplates.Load(), windowsTypes);
+                s = new SettingsPage(w, w.Settings, FileTemplates.Load(), windowsTypes);
                 s.SelectTab("Context menu");
                 Sta.ShowOffscreen(s);
                 Sta.DoEvents(200);
@@ -358,7 +358,7 @@ public class ContextMenuUiTests
                 Assert.True(File.Exists(md));
 
                 // ticking again brings it back
-                s = new SettingsWindow(w, w.Settings, FileTemplates.Load(), windowsTypes);
+                s = new SettingsPage(w, w.Settings, FileTemplates.Load(), windowsTypes);
                 Assert.False(s.NewTypeChecks["md"].IsChecked);
                 Assert.False(s.NewTypeChecks["win:.zzfl"].IsChecked);
                 s.NewTypeChecks["md"].IsChecked = true;
@@ -386,7 +386,7 @@ public class ContextMenuUiTests
             var w = MainWindowUiTests.OpenWindow(t, t.Path);
             try
             {
-                var s = new SettingsWindow(w, w.Settings, FileTemplates.Load(), Array.Empty<ShellNewEntry>());
+                var s = new SettingsPage(w, w.Settings, FileTemplates.Load(), Array.Empty<ShellNewEntry>());
                 Assert.Equal(new[] { "Visual Studio Code", "IntelliJ IDEA" }, s.IdeItems.Select(i => i.Name));
                 s.IdeItems[0].Enabled = false;
 

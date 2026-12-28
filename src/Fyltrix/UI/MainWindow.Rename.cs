@@ -33,7 +33,7 @@ public sealed partial class MainWindow
             if (_commandsClosed) return;
             // The prompt pumps messages: never redirect the captured selection to a
             // different folder, or proceed if navigation/closure made it invalid.
-            if (view.CurrentPath != folder || !_tabs.Any(t => t.View == view) ||
+            if (view.CurrentPath != folder || !FolderTabs.Any(t => t.View == view) ||
                 !Availability(view, ordered, executing: true).Rename)
             { RenameSelectionError("The original selection is no longer available for renaming."); return; }
 

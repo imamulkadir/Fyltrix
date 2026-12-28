@@ -95,7 +95,7 @@ public class LookTests
             var w = MainWindowUiTests.OpenWindow(t, t.Path);
             try
             {
-                var dialog = new SettingsWindow(w, w.Settings, templates: new List<Core.Templates.FileTemplate>(), host: w.SettingsHostFor());
+                var dialog = new SettingsPage(w, w.Settings, templates: new List<Core.Templates.FileTemplate>(), host: w.SettingsHostFor());
                 Assert.Equal(0, dialog.ColourChoice.SelectedIndex);
                 Assert.Equal(1, dialog.DensityChoice.SelectedIndex);
                 dialog.ColourChoice.SelectedIndex = 2;

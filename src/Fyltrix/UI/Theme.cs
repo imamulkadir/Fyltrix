@@ -791,6 +791,43 @@ public static class Theme
   </Setter>
 </Style>";
 
+        // Settings: categories in a list on the left, or in one row on top when there is little room
+        yield return $@"
+<Style x:Key=""FlSettingsTab"" TargetType=""TabItem"">
+  <Setter Property=""Foreground"" Value=""{C("Fg1")}""/>
+  <Setter Property=""FocusVisualStyle"" Value=""{{x:Null}}""/>
+  <Setter Property=""Template"">
+    <Setter.Value>
+      <ControlTemplate TargetType=""TabItem"">
+        <Border x:Name=""Bd"" Padding=""12,7"" Margin=""0,1"" CornerRadius=""{Metrics.Now.ControlRadius}"" BorderThickness=""1"" BorderBrush=""Transparent"" Background=""Transparent"" Cursor=""Hand"">
+          <ContentPresenter ContentSource=""Header"" HorizontalAlignment=""Left""/>
+        </Border>
+        <ControlTemplate.Triggers>
+          <Trigger Property=""IsMouseOver"" Value=""True""><Setter TargetName=""Bd"" Property=""Background"" Value=""{C("Hover")}""/></Trigger>
+          <Trigger Property=""IsSelected"" Value=""True""><Setter TargetName=""Bd"" Property=""Background"" Value=""{C("Sel")}""/></Trigger>
+          <Trigger Property=""IsKeyboardFocused"" Value=""True""><Setter TargetName=""Bd"" Property=""BorderBrush"" Value=""{C("Fg3")}""/></Trigger>
+        </ControlTemplate.Triggers>
+      </ControlTemplate>
+    </Setter.Value>
+  </Setter>
+</Style>
+<ControlTemplate x:Key=""FlSettingsWide"" TargetType=""TabControl"">
+  <DockPanel>
+    <Border DockPanel.Dock=""Left"" Width=""190"" BorderBrush=""{C("Line")}"" BorderThickness=""0,0,1,0"" Padding=""8,8"">
+      <ScrollViewer VerticalScrollBarVisibility=""Auto"" Focusable=""False""><StackPanel IsItemsHost=""True"" KeyboardNavigation.DirectionalNavigation=""Contained"" KeyboardNavigation.TabNavigation=""Once""/></ScrollViewer>
+    </Border>
+    <ContentPresenter ContentSource=""SelectedContent""/>
+  </DockPanel>
+</ControlTemplate>
+<ControlTemplate x:Key=""FlSettingsNarrow"" TargetType=""TabControl"">
+  <DockPanel>
+    <Border DockPanel.Dock=""Top"" BorderBrush=""{C("Line")}"" BorderThickness=""0,0,0,1"" Padding=""8,4"">
+      <ScrollViewer HorizontalScrollBarVisibility=""Auto"" VerticalScrollBarVisibility=""Disabled"" Focusable=""False""><StackPanel Orientation=""Horizontal"" IsItemsHost=""True"" KeyboardNavigation.DirectionalNavigation=""Contained"" KeyboardNavigation.TabNavigation=""Once""/></ScrollViewer>
+    </Border>
+    <ContentPresenter ContentSource=""SelectedContent""/>
+  </DockPanel>
+</ControlTemplate>";
+
         // List boxes (used by tool windows)
         yield return $@"
 <Style TargetType=""ListBox"">

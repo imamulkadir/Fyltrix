@@ -156,7 +156,7 @@ public class RebrandingTests
                     Assert.Equal(96, w.View!.TileSize); Assert.Equal(160, w.Settings.ViewFor(legacy.First));
                     Assert.True(w.Settings.ShowFileOperationLabels); Assert.Single(w.Settings.Ides);
                     Sta.Render(w, "fyltrix-restored-tabs");
-                    var dialog = new SettingsWindow(w, w.Settings, templates: new List<Core.Templates.FileTemplate>(), host: w.SettingsHostFor());
+                    var dialog = new SettingsPage(w, w.Settings, templates: new List<Core.Templates.FileTemplate>(), host: w.SettingsHostFor());
                     Sta.ShowOffscreen(dialog);
                     try
                     {

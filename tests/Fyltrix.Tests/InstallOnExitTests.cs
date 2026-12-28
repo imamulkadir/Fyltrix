@@ -119,7 +119,7 @@ public sealed class InstallOnExitTests
             try
             {
                 owner.Settings.ShowHidden = true;
-                var window = new SettingsWindow(owner, owner.Settings, templates: [], host: owner.SettingsHostFor());
+                var window = new SettingsPage(owner, owner.Settings, templates: [], host: owner.SettingsHostFor());
                 Sta.ShowOffscreen(window); window.SelectTab("Updates");
                 window.UpdateModeChoice.SelectedItem = window.UpdateModeChoice.Items.OfType<ComboBoxItem>().Single(x => (UpdateMode)x.Tag == UpdateMode.InstallOnExit);
                 Assert.Equal(UpdateMode.NotifyOnly, owner.Settings.UpdateMode); Assert.True(window.TrySave());

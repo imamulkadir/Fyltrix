@@ -168,7 +168,7 @@ public sealed class UpdateNotificationTests
             try
             {
                 owner.StartUpdateNotifications(model);
-                var settings = new SettingsWindow(owner, owner.Settings, templates: [], host: owner.SettingsHostFor());
+                var settings = new SettingsPage(owner, owner.Settings, templates: [], host: owner.SettingsHostFor());
                 Sta.ShowOffscreen(settings); settings.SelectTab("Updates");
                 settings.UpdateModeChoice.SelectedItem = settings.UpdateModeChoice.Items.OfType<ComboBoxItem>().Single(item => (UpdateMode)item.Tag == UpdateMode.ManualOnly);
                 Assert.Equal(UpdateMode.NotifyOnly, owner.Settings.UpdateMode); // Editing is not applying.
@@ -196,10 +196,10 @@ public sealed class UpdateNotificationTests
                 Assert.Equal(Visibility.Visible, owner.UpdateBannerVisibility); Assert.Contains("0.2.0", owner.UpdateBannerText);
                 Assert.Empty(owner.OwnedWindows.Cast<Window>());
                 Sta.Render(owner, "update-notification-banner");
-                var settings = new SettingsWindow(owner, owner.Settings, templates: [], host: owner.SettingsHostFor());
+                var settings = new SettingsPage(owner, owner.Settings, templates: [], host: owner.SettingsHostFor());
                 Sta.ShowOffscreen(settings); settings.SelectTab("Updates"); Sta.DoEvents(100);
                 Assert.Contains("0.2.0", settings.UpdatesStatus.Text);
-                var settingsContent = (FrameworkElement)settings.Content;
+                var settingsContent = (FrameworkElement)settings;
                 foreach (TabItem tab in settings.Tabs.Items)
                 {
                     var bounds = tab.TransformToAncestor(settingsContent).TransformBounds(new Rect(tab.RenderSize));

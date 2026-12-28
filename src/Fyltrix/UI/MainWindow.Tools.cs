@@ -100,7 +100,7 @@ public sealed partial class MainWindow
     /// <summary>Re-reads labels and tags for everything on screen (after any change to the tag store).</summary>
     private void RefreshTags()
     {
-        foreach (var t in _tabs)
+        foreach (var t in FolderTabs)
             foreach (var i in t.View.Items) i.ApplyTags(TagStore.Shared.Get(i.FullPath));
         RebuildSidebar();
     }
@@ -143,9 +143,9 @@ public sealed partial class MainWindow
         var w = new FolderSizeWindow(this, folder);
         w.OpenRequested += (_, path) =>
         {
-            if (View == null) return;
-            if (Directory.Exists(path)) View.Navigate(path);
-            else View.Navigate(Path.GetDirectoryName(path)!, select: path);
+            if (FolderTab() is not { } view) return;
+            if (Directory.Exists(path)) view.Navigate(path);
+            else view.Navigate(Path.GetDirectoryName(path)!, select: path);
             Activate();
         };
         w.Show();
@@ -248,8 +248,7 @@ public sealed partial class MainWindow
 
     private void ShowTagged(string title, IEnumerable<string> paths)
     {
-        if (View == null) return;
-        View.ShowResults(title, paths.ToList());
+        FolderTab()?.ShowResults(title, paths.ToList());
     }
 
 }

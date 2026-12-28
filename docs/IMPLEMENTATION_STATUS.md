@@ -4,6 +4,20 @@ Keep this file current. An agent resuming after context compaction should read i
 
 ## Current state (read first)
 
+### Stage 1B — Settings as a tab (2026-12-29)
+
+Status: **Complete locally; owner review and a check on a real screen are pending.** Based on `bff0753`. The scaling and second-screen checks of Stage 1A stay open.
+
+**Owner decision:** the sidebar stays while Settings is shown; address bar, toolbar and preview are hidden.
+
+- **Tabs hold content, not folders** (decision D1): `ITabContent`, implemented by `FolderView` and `SettingsPage`. `MainWindow.View` is null while Settings is shown, so no command can act on a folder that isn't visible.
+- **`SettingsWindow` became `SettingsPage`** with the same controls, checks and saving code. Categories are a list on the left, or one row on top when there is little room. The search box is in the row of the address bar. [Comparison with the window](SETTINGS_PARITY.md).
+- **Settings no longer blocks Fyltrix**, so it can change while the page is open. `Sync` takes over such changes before every preview and save; the user's own unsaved changes stay.
+- **Closing** the tab or Fyltrix asks about unsaved changes. Installing an update asks only when there are any, then closes the tab.
+- **A sidebar place** opens in the folder tab used last. Closing Settings returns there.
+- **Tests:** new `SettingsTabTests`, with all 53 settings of 0.1.14. All 752 `Fyltrix.Tests` passed, in four parallel parts; in the last run one PDF comment test timed out once (see the regression matrix) and then passed 11 of 11 repeats.
+- **Speed**, against `bff0753`, median of 3 runs: startup to listed 1717 / 1764 ms, opening a folder 123 / 128 ms, a folder of 20,000 files 252 / 290 ms. The single runs overlap (247 to 299 against 268 to 299 ms for the large folder).
+
 ### Stage 1A, step 6 — checked on a real screen (2026-12-29)
 
 Status: **Points 1 to 14 of the [checklist](STAGE_1A_ACCEPTANCE.md) pass; scaling, a second screen and the owner's own impression are open.** Run with real mouse and keyboard input on a separate copy with its own settings.

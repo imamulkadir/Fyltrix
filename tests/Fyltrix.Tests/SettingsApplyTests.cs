@@ -15,8 +15,8 @@ namespace Fyltrix.Tests;
 [Collection("UI")]
 public class SettingsApplyTests(ITestOutputHelper output)
 {
-    /// <summary>A main window with Settings open on it, both off-screen, in a known look that is restored afterwards.</summary>
-    private static void WithSettings(Action<MainWindow, SettingsWindow> check)
+    /// <summary>A main window with its Settings tab open, off-screen, in a known look that is restored afterwards.</summary>
+    private static void WithSettings(Action<MainWindow, SettingsPage> check)
     {
         using var t = new TempDir();
         t.File("report.txt"); t.Dir("Folder");
@@ -26,8 +26,7 @@ public class SettingsApplyTests(ITestOutputHelper output)
             try
             {
                 Assert.True(w.Settings.Save());
-                var dialog = new SettingsWindow(w, w.Settings, templates: new List<Core.Templates.FileTemplate>(), host: w.SettingsHostFor());
-                Sta.ShowOffscreen(dialog);
+                var dialog = w.OpenSettings(null);
                 Sta.DoEvents(100);
                 try { check(w, dialog); }
                 finally { dialog.CloseWithoutAsking = true; dialog.Close(); }
@@ -38,7 +37,7 @@ public class SettingsApplyTests(ITestOutputHelper output)
 
     private static void ResetLook() => Theme.Change(Application.Current, ThemeMode.Dark, ThemeColour.Blue, Density.Default);
 
-    private static CheckBox Box(SettingsWindow d, string text) =>
+    private static CheckBox Box(SettingsPage d, string text) =>
         VisualTree.FindDescendants<CheckBox>(d).First(c => c.Content is TextBlock t && t.Text.StartsWith(text));
 
     [Fact]
@@ -49,6 +48,7 @@ public class SettingsApplyTests(ITestOutputHelper output)
             Assert.Empty(d.UnsavedChanges);
             Assert.False(d.ApplyButton.IsEnabled);
             var bar = w.MaxButton.ActualHeight;
+            Assert.Equal("Settings \u2013 Fyltrix", w.Title);
 
             d.ColourChoice.SelectedIndex = 2;   // Amber
             d.DensityChoice.SelectedIndex = 0;  // Compact
