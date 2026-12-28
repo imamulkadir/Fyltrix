@@ -114,6 +114,7 @@ Move through your files faster with a familiar, flexible interface.
 - Support for multiple monitors and per-monitor display scaling.
 - Remember window geometry and sidebar/preview pane sizes; resize panes to fit your workspace.
 - Open native Properties, Open with, a terminal, or the current location in Windows File Explorer.
+- Collapse the sidebar to a bar of icons to give files more room; the open folder stays marked.
 - Reorder Favourites, manage Recent entries, and show or hide sidebar sections and Quick Access places.
 - Group Details and thumbnail views by modification date; Downloads uses date groups by default.
 - Choose 48, 96, 160, or 256-pixel thumbnails, with per-folder sorting and view memory.

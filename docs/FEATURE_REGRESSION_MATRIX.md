@@ -52,7 +52,7 @@ Not run in Stage 0: `tests/installer/verify_*.py`, building or running Setup, an
 | Title bar, Snap Layouts, maximized edges | `.TitleBar.cs` | Auto: `TitleBarUiTests` | Manual: Snap flyout, second monitor |
 | Back, Forward, Up | `FolderView.cs` | Auto: `BreadcrumbTests` | Add: history limits before 2A |
 | Breadcrumbs, path typing, ▸ menus | `BreadcrumbBar.cs`, `.Address.cs` | Auto: `BreadcrumbTests` | Manual: menus on screen, DPI |
-| Sidebar: Quick Access, Favourites, Recent, tags, drives | `MainWindow.cs`, `.Places.cs`, `.DriveUsage.cs` | Auto: `PlacesTests`, `DriveUsageRefreshTests` | Not reachable by keyboard; Manual: USB and network drives |
+| Sidebar: Quick Access, Favourites, Recent, tags, drives | `.Sidebar.cs`, `.Places.cs`, `.DriveUsage.cs` | Auto: `SidebarTests`, `PlacesTests`, `DriveUsageRefreshTests` | Not reachable by keyboard; Manual: USB and network drives |
 | Restore tabs, window position | `AppSettings.cs`, `MainWindow.cs` | Auto: `SettingsCustomizationTests` | Add: restore with missing folders |
 | Popups on the right monitor | `WindowPlacement.cs` | Auto: `MonitorPlacementTests`; most skip their checks with one monitor, as here | Manual: two monitors, mixed DPI |
 
@@ -84,7 +84,7 @@ Not run in Stage 0: `tests/installer/verify_*.py`, building or running Setup, an
 
 | Feature | Code | Tests | Gaps and manual checks |
 |---|---|---|---|
-| Context menu and icon row | `MainWindow.cs`, `ContextActionBar.cs` | Auto: `ContextMenuUiTests`, `ContextActionBarTests`, `BackgroundMenuUiTests` | **R8.** Add: every menu item maps to a stable ID |
+| Context menu and icon row | `MainWindow.cs`, `ContextActionBar.cs` | Auto: `ContextMenuUiTests`, `ContextActionBarTests`, `BackgroundMenuUiTests` | R8 fixed in 1A (`CommandIdTests`) |
 | Run as administrator | `Elevation.cs` | Auto: `RunAsAdministratorTests` (no prompt) | Manual: real UAC prompt |
 | Git Bash, terminal, IDEs | `GitBash.cs`, `IdeIntegration.cs` | Auto: `GitBashTests`, `IdeIntegrationTests` | Manual: launch |
 | Send to Desktop | `DesktopShortcuts.cs` | Auto: `SendToDesktopTests` | Manual: OneDrive Desktop |
@@ -160,3 +160,4 @@ Not run in Stage 0: `tests/installer/verify_*.py`, building or running Setup, an
 | 0 | 2026-12-28 | None (no production change) | Baseline recorded |
 | 0.5 | 2026-12-28 | All (runtime change) | All suites passed (700, 136, 39, 10, 14); CI built the launcher and Setup; manual checks pending |
 | 0.6 | 2026-12-29 | Selection, delete, undo, settings, message boxes | Changed and tested (`ReliabilityTests`); manual checks pending |
+| 1A, steps 1–4 | 2026-12-29 | Sidebar, context menus, toolbar, palette, title bar, address bar, Details view, themes | Changed and tested (`SidebarTests`, `CommandIdTests`); manual checks pending |

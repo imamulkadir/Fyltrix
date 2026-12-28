@@ -15,6 +15,7 @@ public sealed partial class MainWindow
         if (on == (_fullScreen != null)) return;
         if (on)
         {
+            SettleSidebar();
             _fullScreen = (WindowState, WindowStyle, ResizeMode, _sidebarCol.Width, _listCol.Width, _listCol.MinWidth, _previewCol.Width, Settings.PreviewVisible);
             foreach (var e in _chrome) e.Visibility = Visibility.Collapsed;
             _sidebarCol.Width = new GridLength(0);
@@ -24,6 +25,7 @@ public sealed partial class MainWindow
             _listCol.Width = new GridLength(0);
             _previewSplitCol.Width = new GridLength(0);
             _previewCol.Width = new GridLength(1, GridUnitType.Star);
+            FramePanels(false);
             WindowState = WindowState.Normal;
             RemoveWindowChrome(); // full screen covers the whole monitor (taskbar included), which the custom frame would prevent
             WindowStyle = WindowStyle.None;
@@ -35,13 +37,14 @@ public sealed partial class MainWindow
             var s = _fullScreen!.Value;
             _fullScreen = null;
             foreach (var e in _chrome) e.Visibility = Visibility.Visible;
-            _sidebarCol.MinWidth = 120;
+            _sidebarCol.MinWidth = SidebarMinWidth;
             _sidebarCol.Width = s.sidebar;
-            _sidebarSplitCol.Width = new GridLength(4);
+            _sidebarSplitCol.Width = new GridLength(Metrics.Now.SplitterWidth);
             _listCol.Width = s.list;
             _listCol.MinWidth = s.listMin;
-            _previewSplitCol.Width = new GridLength(s.previewVisible ? 4 : 0);
+            _previewSplitCol.Width = new GridLength(s.previewVisible ? Metrics.Now.SplitterWidth : 0);
             _previewCol.Width = s.preview;
+            FramePanels(true);
             WindowState = WindowState.Normal;
             WindowStyle = s.style;
             ResizeMode = s.resize;

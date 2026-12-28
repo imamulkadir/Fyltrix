@@ -30,10 +30,11 @@ public sealed partial class MainWindow : Window, IFolderHost
     // layout
     private readonly StackPanel _tabStrip = new() { Orientation = Orientation.Horizontal };
     private readonly Grid _content = new();
+    private readonly Grid _body = new();
+    private readonly Border _filePanel = new(), _previewFrame = new();
     private readonly TextBox _address = new();
     private readonly TextBox _search = new();
     private readonly TextBlock _searchHint = new();
-    private readonly StackPanel _sidebar = new();
     private readonly PreviewPane _preview = new();
     private readonly PdfCommentsFlyout _previewComments;
     internal PdfCommentsFlyout PreviewCommentsForTest => _previewComments;
@@ -62,7 +63,7 @@ public sealed partial class MainWindow : Window, IFolderHost
         Background = Theme.Brush("Bg0");
         Foreground = Theme.Brush("Fg1");
         FontFamily = new FontFamily("Segoe UI");
-        FontSize = 13;
+        FontSize = Metrics.Now.TextBody;
         UseLayoutRounding = true;
         TextOptions.SetTextFormattingMode(this, TextFormattingMode.Display);
 
@@ -209,8 +210,8 @@ public sealed partial class MainWindow : Window, IFolderHost
         _chrome.Add(titleBar);
 
         // ----- navigation bar -----
-        var nav = new DockPanel { Background = Theme.Brush("Bg1"), LastChildFill = true };
-        var navButtons = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(6, 6, 4, 6) };
+        var nav = new DockPanel { Background = Theme.Brush("Bg0"), LastChildFill = true, Height = Metrics.Now.FieldHeight + 12 };
+        var navButtons = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(Metrics.Now.BarInset, 0, 4, 0), VerticalAlignment = VerticalAlignment.Center };
         _btnBack = Theme.SmallButton("\uE72B", "", "Back (Alt+Left)");
         _btnForward = Theme.SmallButton("\uE72A", "", "Forward (Alt+Right)");
         _btnUp = Theme.SmallButton("\uE74A", "", "Up (Alt+Up)");
@@ -233,7 +234,7 @@ public sealed partial class MainWindow : Window, IFolderHost
         _chrome.Add(nav);
 
         // ----- command bar -----
-        var commandBar = new DockPanel { Background = Theme.Brush("Bg1"), Margin = new Thickness(6, 0, 6, 6) };
+        var commandBar = new DockPanel { Margin = new Thickness(7) };
         var rightCommands = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(8, 0, 0, 0) };
         DockPanel.SetDock(rightCommands, Dock.Right);
         commandBar.Children.Add(rightCommands);
@@ -245,8 +246,8 @@ public sealed partial class MainWindow : Window, IFolderHost
         {
             if (label.Length == 0) label = name;
             var b = Theme.SmallButton(glyph, label, tip);
-            b.MinWidth = 34;
-            b.MinHeight = 30;
+            b.MinWidth = Metrics.Now.ToolbarButtonWidth;
+            b.MinHeight = Metrics.Now.ToolbarButtonHeight;
             b.HorizontalContentAlignment = HorizontalAlignment.Center;
             System.Windows.Automation.AutomationProperties.SetName(b, name);
             ToolTipService.SetShowOnDisabled(b, true);
@@ -294,20 +295,19 @@ public sealed partial class MainWindow : Window, IFolderHost
         cmd.Children.Add(_toolbarExtras); // commands added in Settings → Toolbar
         Cmd("settings", "Settings", "\uE713", "Settings", "Settings", OpenSettings);
         Cmd("preview", "Preview pane", "\uE8A1", "Preview", "Show/hide the preview pane (Ctrl+P)", () => SetPreviewVisible(!Settings.PreviewVisible), b => _btnPreview = b);
-        DockPanel.SetDock(commandBar, Dock.Top);
-        root.Children.Add(commandBar);
+        var toolbar = new Border { Child = commandBar, BorderBrush = Theme.Brush("Line"), BorderThickness = new Thickness(0, 0, 0, 1) }; // on top of the file panel
         var updateNotice = BuildUpdateBanner();
         DockPanel.SetDock(updateNotice, Dock.Top);
         root.Children.Add(updateNotice);
-        _chrome.Add(commandBar);
+        _chrome.Add(toolbar);
 
         // ----- status bar -----
-        var status = new DockPanel { Background = Theme.Brush("Bg0"), Height = 26 };
+        var status = new DockPanel { Background = Theme.Brush("Bg0"), Height = Metrics.Now.StatusBarHeight };
         _statusLeft.Foreground = Theme.Brush("Fg2");
-        _statusLeft.Margin = new Thickness(12, 0, 0, 0);
+        _statusLeft.Margin = new Thickness(Metrics.Now.StatusInset, 0, 0, 0);
         _statusLeft.VerticalAlignment = VerticalAlignment.Center;
         _statusRight.Foreground = Theme.Brush("Fg2");
-        _statusRight.Margin = new Thickness(0, 0, 12, 0);
+        _statusRight.Margin = new Thickness(0, 0, Metrics.Now.StatusInset, 0);
         _statusRight.VerticalAlignment = VerticalAlignment.Center;
         _statusRight.TextTrimming = TextTrimming.CharacterEllipsis;
         DockPanel.SetDock(_statusLeft, Dock.Left);
@@ -319,43 +319,62 @@ public sealed partial class MainWindow : Window, IFolderHost
         _chrome.Add(status);
 
         // ----- body: sidebar | list | preview -----
-        var body = new Grid();
-        _sidebarCol.Width = new GridLength(Math.Clamp(Settings.SidebarWidth, 140, 500));
-        _sidebarCol.MinWidth = 120;
+        var body = _body;
+        body.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        body.RowDefinitions.Add(new RowDefinition());
+        _sidebarCol.Width = new GridLength(SidebarTargetWidth);
+        _sidebarCol.MinWidth = SidebarMinWidth;
         body.ColumnDefinitions.Add(_sidebarCol);
-        _sidebarSplitCol.Width = new GridLength(4);
+        _sidebarSplitCol.Width = new GridLength(Metrics.Now.SplitterWidth);
         body.ColumnDefinitions.Add(_sidebarSplitCol);
         _listCol.Width = new GridLength(1, GridUnitType.Star);
-        _listCol.MinWidth = 260;
+        _listCol.MinWidth = Metrics.Now.FileListMinWidth;
         body.ColumnDefinitions.Add(_listCol);
-        _previewSplitCol.Width = new GridLength(4);
+        _previewSplitCol.Width = new GridLength(Metrics.Now.SplitterWidth);
         body.ColumnDefinitions.Add(_previewSplitCol);
         _previewCol.Width = new GridLength(Math.Clamp(Settings.PreviewWidth, 250, 2000));
         _previewCol.MinWidth = 0;
         body.ColumnDefinitions.Add(_previewCol);
 
-        var sideScroll = new ScrollViewer { Content = _sidebar, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Background = Theme.Brush("Bg0") };
-        _sidebar.Margin = new Thickness(6, 4, 6, 12);
-        body.Children.Add(sideScroll);
+        void Place(UIElement e, int column, int row, int columns = 1, int rows = 1)
+        {
+            Grid.SetColumn(e, column); Grid.SetColumnSpan(e, columns);
+            Grid.SetRow(e, row); Grid.SetRowSpan(e, rows);
+            body.Children.Add(e);
+        }
+        Place(BuildSidebar(), 0, 0, rows: 2); // MainWindow.Sidebar.cs
 
-        var split1 = new GridSplitter { HorizontalAlignment = HorizontalAlignment.Stretch, Background = Theme.Brush("Bg0") };
-        Grid.SetColumn(split1, 1);
-        body.Children.Add(split1);
+        _sidebarSplitter = new GridSplitter { HorizontalAlignment = HorizontalAlignment.Stretch, Background = Theme.Brush("Bg0"), IsEnabled = !Settings.SidebarCollapsed };
+        Place(_sidebarSplitter, 1, 0, rows: 2);
 
-        Grid.SetColumn(_content, 2);
-        body.Children.Add(new Border { Child = _content, BorderBrush = Theme.Brush("Line"), BorderThickness = new Thickness(1, 1, 1, 0) });
-        Grid.SetColumn(body.Children[^1], 2);
-
-        var split2 = new GridSplitter { HorizontalAlignment = HorizontalAlignment.Stretch, Background = Theme.Brush("Bg0") };
-        Grid.SetColumn(split2, 3);
-        body.Children.Add(split2);
-        Grid.SetColumn(_preview, 4);
-        body.Children.Add(new Border { Child = _preview, BorderBrush = Theme.Brush("Line"), BorderThickness = new Thickness(1, 1, 0, 0) });
-        Grid.SetColumn(body.Children[^1], 4);
+        // one rounded panel: the toolbar, and below it the files and the preview
+        _filePanel.Background = Theme.Brush("Bg1");
+        _filePanel.BorderBrush = Theme.Brush("Line");
+        _filePanel.CornerRadius = Metrics.Now.RadiusPanel;
+        Place(_filePanel, 2, 0, columns: 3, rows: 2);
+        Place(toolbar, 2, 0, columns: 3);
+        Place(_content, 2, 1);
+        Place(new GridSplitter { HorizontalAlignment = HorizontalAlignment.Stretch, Background = Theme.Brush("Bg1"), Margin = new Thickness(0, 0, 0, 9) }, 3, 1);
+        _previewFrame.Child = _preview;
+        _previewFrame.BorderBrush = Theme.Brush("Line");
+        Place(_previewFrame, 4, 1);
+        FramePanels(true);
 
         root.Children.Add(body);
         _frame.Child = root;
         return _frame;
+    }
+
+    /// <summary>The space around the panels and their borders; without it the preview fills the whole window (full screen).
+    /// Content stays clear of the rounded corners: the preview is a window of its own and would cover them.</summary>
+    private void FramePanels(bool on)
+    {
+        double inset = Metrics.Now.BarInset;
+        _body.Margin = on ? new Thickness(inset, 0, inset, 0) : new Thickness(0);
+        _filePanel.BorderThickness = new Thickness(on ? 1 : 0);
+        _content.Margin = on ? new Thickness(8, 2, 0, 9) : new Thickness(0);
+        _previewFrame.BorderThickness = new Thickness(on ? 1 : 0, 0, 0, 0);
+        _previewFrame.Margin = on ? new Thickness(0, 0, 1, 9) : new Thickness(0);
     }
 
     // =====================================================================================
@@ -379,8 +398,8 @@ public sealed partial class MainWindow : Window, IFolderHost
         sp.Children.Add(close);
         var header = new Border
         {
-            Child = sp, Padding = new Thickness(12, 6, 6, 6), Margin = new Thickness(0, 0, 2, 0), CornerRadius = new CornerRadius(8, 8, 0, 0),
-            Background = Brushes.Transparent, Width = 220, MinWidth = 120, MaxWidth = 260,
+            Child = sp, Padding = new Thickness(12, 0, 6, 0), Margin = new Thickness(0, 0, 3, 0), CornerRadius = Metrics.Now.RadiusField, Height = Metrics.Now.TabHeight,
+            Background = Brushes.Transparent, Width = Metrics.Now.TabWidth, MinWidth = 120, MaxWidth = 260,
         };
 
         Tab? tab = null;
@@ -404,9 +423,9 @@ public sealed partial class MainWindow : Window, IFolderHost
         header.MouseRightButtonUp += (_, e) =>
         {
             var m = new ContextMenu();
-            m.Items.Add(Theme.MenuItem("Duplicate tab", "\uE8C8", () => AddTab(tab.View.CurrentPath, true)));
-            m.Items.Add(Theme.MenuItem("Close tab", "\uE711", () => CloseTab(tab), "Ctrl+W"));
-            m.Items.Add(Theme.MenuItem("Close other tabs", null, () => CloseOtherTabs(tab), enabled: _tabs.Count > 1));
+            m.Items.Add(Theme.MenuItem("Duplicate tab", "\uE8C8", () => AddTab(tab.View.CurrentPath, true)).Id("tab-duplicate"));
+            m.Items.Add(Theme.MenuItem("Close tab", "\uE711", () => CloseTab(tab), "Ctrl+W").Id("tab-close"));
+            m.Items.Add(Theme.MenuItem("Close other tabs", null, () => CloseOtherTabs(tab), enabled: _tabs.Count > 1).Id("tab-close-others"));
             m.PlacementTarget = header;
             m.IsOpen = true;
             e.Handled = true;
@@ -518,140 +537,11 @@ public sealed partial class MainWindow : Window, IFolderHost
     }
 
     // =====================================================================================
-    // Sidebar
+    // Favourites
     // =====================================================================================
 
-    /// <summary>The drives under This PC in the sidebar, with their usage once known. Never read on the UI thread: drive
-    /// queries can take seconds (network, sleeping USB disks), so they run in the background with This PC's time limit.</summary>
-    private List<FileItem>? _driveCache;
-    private int _driveRefresh;
     private Button? _folderMenuButton;
     internal Button? FolderMenuButton => _folderMenuButton;
-
-    private void RebuildSidebar(bool refreshDrives = false)
-    {
-        if (_driveCache == null)
-        {
-            // names straight away (no disk access), sizes and labels when the background query answers
-            _driveCache = DriveInfo.GetDrives().Select(d => new FileItem(d.Name, true, -1, DateTime.MinValue, false, $"Drive ({d.Name.TrimEnd(Path.DirectorySeparatorChar)})") { IsDrive = true }).ToList();
-            refreshDrives = true;
-        }
-        if (refreshDrives) _ = RefreshSidebarDrives();
-
-        _sidebar.Children.Clear();
-        _sidebarDriveRows.Clear();
-        if (Settings.ShowQuickAccess && Section("Quick access"))
-            foreach (var place in LocationIcons.QuickAccess().Where(p => !Settings.HiddenQuickAccess.Contains(p.Name, StringComparer.OrdinalIgnoreCase)))
-                SidebarItem(place.Name, place.Path, place.Glyph, place.Brush);
-
-        if (Settings.ShowFavourites && Section("Favourites", "Clear all Favourites…", Settings.Favourites.Count > 0 ? () => ClearFavourites() : null))
-            AddFavouriteRows();
-
-        AddRecentAndTagSections();
-
-        if (Section("This PC"))
-        {
-            SidebarItem("This PC", FolderView.ThisPC, LocationIcons.ThisPC, "Fg2");
-            foreach (var d in _driveCache)
-                SidebarItem(d.Name, d.FullPath, LocationIcons.Drive, "Fg2", drive: d);
-        }
-    }
-
-    private void AddFavouriteRows()
-    {
-        if (Settings.Favourites.Count == 0)
-            _sidebar.Children.Add(new TextBlock { Text = "Right-click a folder \u2192 Add to Favourites", Foreground = Theme.Brush("Fg3"), FontSize = 12, Margin = new Thickness(10, 2, 4, 6), TextWrapping = TextWrapping.Wrap });
-        for (int i = 0; i < Settings.Favourites.Count; i++)
-        {
-            var fav = Settings.Favourites[i];
-            int index = i;
-            SidebarItem(Path.GetFileName(fav.TrimEnd('\\')) is { Length: > 0 } n ? n : fav, fav, LocationIcons.Favourite, LocationIcons.Brush, isFavourite: true, favIndex: index);
-        }
-    }
-
-    private async Task RefreshSidebarDrives()
-    {
-        int version = ++_driveRefresh;
-        DriveQueryCount++;
-        var drives = await Task.Run(QueryDrives);
-        if (version != _driveRefresh) return; // a newer refresh (or This PC's own list) came in meanwhile
-        // This PC passes the list it just loaded to SetSidebarDrives too, so opening it updates the sidebar without asking twice.
-        SetSidebarDrives(drives);
-    }
-
-    private void SidebarItem(string text, string path, string glyph, string glyphBrush, bool isFavourite = false, int favIndex = -1, bool isRecent = false, FileItem? drive = null)
-    {
-        var sp = new StackPanel { Orientation = Orientation.Horizontal };
-        var icon = Theme.Icon(glyph, 14, glyphBrush);
-        icon.Width = 20;
-        sp.Children.Add(icon);
-        sp.Children.Add(new TextBlock { Text = text, Margin = new Thickness(6, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis, Foreground = Theme.Brush("Fg1") });
-        UIElement content = sp;
-        if (drive is { HasUsage: true })
-        {
-            // a drive: its usage under the name, like This PC (exact figures in the tooltip)
-            var usage = new StackPanel { Margin = new Thickness(26, 4, 0, 1) };
-            usage.Children.Add(FolderView.NewUsageBar(drive, 4));
-            usage.Children.Add(new TextBlock { Text = drive.UsageText, Foreground = Theme.Brush("Fg3"), FontSize = 11, Margin = new Thickness(0, 3, 0, 0), TextTrimming = TextTrimming.CharacterEllipsis });
-            content = new StackPanel { Children = { sp, usage } };
-        }
-        var row = new Border { Child = content, Padding = new Thickness(8, 5, 8, 5), CornerRadius = new CornerRadius(4), Background = Brushes.Transparent, ToolTip = drive is { HasUsage: true } ? drive.Tip : path == FolderView.ThisPC ? "This PC" : path, Cursor = Cursors.Hand, AllowDrop = path != FolderView.ThisPC };
-        if (drive is { HasUsage: true } && content is StackPanel { Children: [_, StackPanel { Children: [ProgressBar bar, TextBlock usageText] }] })
-            _sidebarDriveRows[drive.FullPath] = (row, bar, usageText); // updated in place when only the figures change
-        row.MouseEnter += (_, _) => row.Background = Theme.Brush("Hover");
-        row.MouseLeave += (_, _) => row.Background = Brushes.Transparent;
-        row.MouseLeftButtonUp += (_, _) => { if (View != null) { View.Navigate(path); View.FocusList(); } };
-        row.MouseUp += (_, e) => { if (e.ChangedButton == MouseButton.Middle) AddTab(path, activate: true); };
-        row.MouseRightButtonUp += (_, e) =>
-        {
-            var m = new ContextMenu();
-            m.Items.Add(Theme.MenuItem("Open", "\uE8E5", () => View?.Navigate(path)));
-            m.Items.Add(Theme.MenuItem("Open in new tab", "\uE8A7", () => AddTab(path, activate: true)));
-            if (path != FolderView.ThisPC)
-            {
-                m.Items.Add(Theme.MenuItem("Open in File Explorer", "\uE838", () => Shell.ShowInExplorer(path)));
-                AddIdeMenuItem(m, path);
-            }
-            if (isFavourite)
-            {
-                m.Items.Add(new Separator());
-                m.Items.Add(Theme.MenuItem("Move up", "\uE70E", () => MoveFavourite(favIndex, -1), enabled: favIndex > 0));
-                m.Items.Add(Theme.MenuItem("Move down", "\uE70D", () => MoveFavourite(favIndex, +1), enabled: favIndex < Settings.Favourites.Count - 1));
-                m.Items.Add(Theme.MenuItem("Remove from Favourites", LocationIcons.FavouriteOutline, () => RemoveFavourite(path)));
-                m.Items.Add(Theme.MenuItem("Clear all Favourites…", LocationIcons.Clear, () => ClearFavourites()));
-            }
-            else if (path != FolderView.ThisPC)
-            {
-                m.Items.Add(new Separator());
-                m.Items.Add(IsFavourite(path)
-                    ? Theme.MenuItem("Remove from Favourites", LocationIcons.FavouriteOutline, () => RemoveFavourite(path))
-                    : Theme.MenuItem("Add to Favourites", LocationIcons.FavouriteOutline, () => AddFavourite(path)));
-            }
-            if (isRecent)
-            {
-                m.Items.Add(Theme.MenuItem("Remove from Recent", LocationIcons.Clear, () => RemoveRecent(path)));
-                m.Items.Add(Theme.MenuItem("Clear Recent…", LocationIcons.Clear, () => ClearRecent()));
-            }
-            FilterMenu(m); // actions hidden in Settings
-            m.PlacementTarget = row;
-            m.IsOpen = true;
-            e.Handled = true;
-        };
-        row.DragOver += (_, e) =>
-        {
-            e.Handled = true;
-            e.Effects = DragDropEffects.None;
-            if (e.Data.GetData(DataFormats.FileDrop) is string[] files && files.Length > 0)
-                e.Effects = FolderView.ChooseEffect(e, files, path);
-        };
-        row.Drop += (_, e) =>
-        {
-            e.Handled = true;
-            if (e.Data.GetData(DataFormats.FileDrop) is string[] files && files.Length > 0 && View != null)
-                DropFiles(View, files, path, FolderView.ChooseEffect(e, files, path));
-        };
-        _sidebar.Children.Add(row);
-    }
 
     private void AddFavourite(string path)
     {
@@ -797,12 +687,12 @@ public sealed partial class MainWindow : Window, IFolderHost
         {
             var archive = view.ArchiveFile!;
             var dir = Path.GetDirectoryName(archive)!;
-            m.Items.Add(Theme.MenuItem("Extract all here", "\uE8B7", () => _ = ExtractAsync(archive, dir, null, ConflictPolicy.Ask, null, null, true, false)));
-            m.Items.Add(Theme.MenuItem("Extract all to…", "\uE8B7", () => ExtractWithDialog(archive, null, null)));
+            m.Items.Add(Theme.MenuItem("Extract all here", "\uE8B7", () => _ = ExtractAsync(archive, dir, null, ConflictPolicy.Ask, null, null, true, false)).Id("extract-all-here"));
+            m.Items.Add(Theme.MenuItem("Extract all to…", "\uE8B7", () => ExtractWithDialog(archive, null, null)).Id("extract-all-to"));
             m.Items.Add(new Separator());
-            m.Items.Add(Theme.MenuItem("Refresh", "\uE72C", RefreshActive, "F5"));
-            m.Items.Add(Theme.MenuItem("Close archive", "\uE74A", () => { view.Navigate(dir, select: archive); view.FocusList(); }));
-            m.Items.Add(Theme.MenuItem("Copy archive path", "\uE8C8", () => SetClipboardText(archive)));
+            m.Items.Add(Theme.MenuItem("Refresh", "\uE72C", RefreshActive, "F5").Id("refresh"));
+            m.Items.Add(Theme.MenuItem("Close archive", "\uE74A", () => { view.Navigate(dir, select: archive); view.FocusList(); }).Id("archive-close"));
+            m.Items.Add(Theme.MenuItem("Copy archive path", "\uE8C8", () => SetClipboardText(archive)).Id("copy-archive-path"));
             return m;
         }
 
@@ -811,63 +701,63 @@ public sealed partial class MainWindow : Window, IFolderHost
             bool real = view.CanModify;
             // Windows 11 style: a row of icons on top; on the background only Paste (into the folder shown).
             AddActionBar(m, BackgroundActions(canPaste));
-            m.Items.Add(Theme.MenuItem("New folder", "\uE8F4", NewFolder, "Ctrl+Shift+N", real));
-            m.Items.Add(Theme.SubMenu("New", "\uE710", real ? NewMenuItems() : Array.Empty<object>(), real));
-            m.Items.Add(Theme.MenuItem(_undo.CanUndo ? "Undo: " + Shorten(_undo.NextDescription!) : "Undo", "\uE7A7", Undo, "Ctrl+Z", _undo.CanUndo));
+            m.Items.Add(Theme.MenuItem("New folder", "\uE8F4", NewFolder, "Ctrl+Shift+N", real).Id("new-folder"));
+            m.Items.Add(Theme.SubMenu("New", "\uE710", real ? NewMenuItems() : Array.Empty<object>(), real).Id("new"));
+            m.Items.Add(Theme.MenuItem(_undo.CanUndo ? "Undo: " + Shorten(_undo.NextDescription!) : "Undo", "\uE7A7", Undo, "Ctrl+Z", _undo.CanUndo).Id("undo"));
             m.Items.Add(new Separator());
-            m.Items.Add(Theme.MenuItem("Refresh", "\uE72C", RefreshActive, "F5"));
-            m.Items.Add(Theme.MenuItem(Settings.ShowHidden ? "Hide hidden files" : "Show hidden files", "\uE890", ToggleHidden, "Ctrl+H"));
+            m.Items.Add(Theme.MenuItem("Refresh", "\uE72C", RefreshActive, "F5").Id("refresh"));
+            m.Items.Add(Theme.MenuItem(Settings.ShowHidden ? "Hide hidden files" : "Show hidden files", "\uE890", ToggleHidden, "Ctrl+H").Id("show-hidden"));
             if (real)
             {
                 m.Items.Add(new Separator());
-                m.Items.Add(Theme.MenuItem("Copy folder path", "\uE8C8", () => SetClipboardText(view.CurrentPath)));
-                m.Items.Add(Theme.MenuItem("Add folder to Favourites", "\uE734", () => AddFavourite(view.CurrentPath)));
-                m.Items.Add(Theme.MenuItem("Advanced search here…", "\uE721", AdvancedSearch, "Ctrl+Shift+F"));
-                m.Items.Add(Theme.MenuItem("Find duplicates here…", "\uE8C8", () => FindDuplicates(new[] { view.CurrentPath })));
-                m.Items.Add(Theme.MenuItem("Folder sizes…", "\uEDA2", () => FolderSizes(view.CurrentPath)));
-                m.Items.Add(Theme.MenuItem("Open in File Explorer", "\uE838", () => Shell.ShowInExplorer(view.CurrentPath)));
-                m.Items.Add(Theme.MenuItem("Open terminal here", "\uE756", () => Shell.OpenTerminal(view.CurrentPath)));
+                m.Items.Add(Theme.MenuItem("Copy folder path", "\uE8C8", () => SetClipboardText(view.CurrentPath)).Id("copy-folder-path"));
+                m.Items.Add(Theme.MenuItem("Add folder to Favourites", "\uE734", () => AddFavourite(view.CurrentPath)).Id("favourite-add-folder"));
+                m.Items.Add(Theme.MenuItem("Advanced search here…", "\uE721", AdvancedSearch, "Ctrl+Shift+F").Id("search-here"));
+                m.Items.Add(Theme.MenuItem("Find duplicates here…", "\uE8C8", () => FindDuplicates(new[] { view.CurrentPath })).Id("duplicates-here"));
+                m.Items.Add(Theme.MenuItem("Folder sizes…", "\uEDA2", () => FolderSizes(view.CurrentPath)).Id("folder-sizes"));
+                m.Items.Add(Theme.MenuItem("Open in File Explorer", "\uE838", () => Shell.ShowInExplorer(view.CurrentPath)).Id("open-explorer"));
+                m.Items.Add(Theme.MenuItem("Open terminal here", "\uE756", () => Shell.OpenTerminal(view.CurrentPath)).Id("open-terminal"));
                 if (GitBash.CanOpenIn(view.CurrentPath))
-                    m.Items.Add(Theme.MenuItem("Open Git Bash here", "\uEC7A", () => OpenGitBash(view.CurrentPath)));
+                    m.Items.Add(Theme.MenuItem("Open Git Bash here", "\uEC7A", () => OpenGitBash(view.CurrentPath)).Id("open-git-bash"));
                 AddIdeMenuItem(m, view.CurrentPath);
-                m.Items.Add(Theme.MenuItem("Properties", "\uE946", () => Shell.Properties(view.CurrentPath, this)));
+                m.Items.Add(Theme.MenuItem("Properties", "\uE946", () => Shell.Properties(view.CurrentPath, this)).Id("properties"));
             }
             return m;
         }
 
         var first = sel[0];
         if (!view.IsArchive && !first.IsDrive) AddActionBar(m, ItemActions(view, sel));
-        var open = Theme.MenuItem("Open", "\uE8E5", () => OpenItem(view, first), "Enter");
+        var open = Theme.MenuItem("Open", "\uE8E5", () => OpenItem(view, first), "Enter").Id("open");
         open.FontWeight = FontWeights.SemiBold;
         m.Items.Add(open);
         if (sel.Count == 1 && first.IsDirectory)
         {
-            m.Items.Add(Theme.MenuItem("Open in new tab", "\uE8A7", () => AddTab(first.FullPath, activate: true)));
+            m.Items.Add(Theme.MenuItem("Open in new tab", "\uE8A7", () => AddTab(first.FullPath, activate: true)).Id("open-new-tab"));
             if (!first.IsVirtual && !view.IsArchive) AddIdeMenuItem(m, first.FullPath);
             if (!first.IsVirtual && !view.IsArchive && GitBash.CanOpenIn(first.FullPath))
-                m.Items.Add(Theme.MenuItem("Open Git Bash here", "\uEC7A", () => OpenGitBash(first.FullPath)));
+                m.Items.Add(Theme.MenuItem("Open Git Bash here", "\uEC7A", () => OpenGitBash(first.FullPath)).Id("open-git-bash"));
         }
         if (sel.Count == 1 && !first.IsDirectory && !first.IsVirtual)
-            m.Items.Add(Theme.MenuItem("Open with…", "\uE7AC", () => Shell.OpenWith(first.FullPath, this)));
+            m.Items.Add(Theme.MenuItem("Open with…", "\uE7AC", () => Shell.OpenWith(first.FullPath, this)).Id("open-with"));
         // As in File Explorer: only for one program/script/shortcut whose type registers Windows' "runas" verb.
         if (sel.Count == 1 && !first.IsDirectory && !first.IsVirtual && !first.IsDrive && !view.IsArchive && Elevation.CanRunAsAdministrator(first.FullPath))
-            m.Items.Add(Theme.MenuItem("Run as administrator", "\uEA18", () => _ = RunAsAdministratorAsync(first.FullPath)));
+            m.Items.Add(Theme.MenuItem("Run as administrator", "\uEA18", () => _ = RunAsAdministratorAsync(first.FullPath)).Id("run-as-administrator"));
         if (sel.Count == 1 && IsBrowsableArchive(first) && Settings.OpenArchivesAsFolders)
-            m.Items.Add(Theme.MenuItem("Open with default app", "\uE8A7", () => Shell.Open(first.FullPath)));
+            m.Items.Add(Theme.MenuItem("Open with default app", "\uE8A7", () => Shell.Open(first.FullPath)).Id("open-default-app"));
         if (view.IsSearchResults)
-            m.Items.Add(Theme.MenuItem("Open file location", "\uE838", () => { var p = first.FullPath; view.Navigate(first.Folder, select: p); }));
+            m.Items.Add(Theme.MenuItem("Open file location", "\uE838", () => { var p = first.FullPath; view.Navigate(first.Folder, select: p); }).Id("open-location"));
         if (files.Count >= 1)
-            m.Items.Add(Theme.MenuItem("Quick view", "\uE7B3", () => ToggleQuickView(files[0].FullPath), "Space"));
+            m.Items.Add(Theme.MenuItem("Quick view", "\uE7B3", () => ToggleQuickView(files[0].FullPath), "Space").Id("quick-view"));
         if (view.IsArchive)
         {
             m.Items.Add(new Separator());
-            m.Items.Add(Theme.MenuItem("Copy", "\uE8C8", () => CopyVirtual(view, sel), "Ctrl+C"));
-            m.Items.Add(Theme.MenuItem("Copy path", "\uE71B", () => SetClipboardText(string.Join(Environment.NewLine, sel.Select(s => s.FullPath))), "Ctrl+Shift+C"));
+            m.Items.Add(Theme.MenuItem("Copy", "\uE8C8", () => CopyVirtual(view, sel), "Ctrl+C").Id("copy"));
+            m.Items.Add(Theme.MenuItem("Copy path", "\uE71B", () => SetClipboardText(string.Join(Environment.NewLine, sel.Select(s => s.FullPath))), "Ctrl+Shift+C").Id("copy-path"));
             AddArchiveMenuItems(m, view, sel);
             return m;
         }
         if (files.Count == 2 && sel.Count == 2)
-            m.Items.Add(Theme.MenuItem("Compare these two", "\uE8AB", CompareSelection, "Ctrl+D"));
+            m.Items.Add(Theme.MenuItem("Compare these two", "\uE8AB", CompareSelection, "Ctrl+D").Id("compare"));
 
         m.Items.Add(new Separator());
         if (CanSendToDesktop(sel))
@@ -875,26 +765,26 @@ public sealed partial class MainWindow : Window, IFolderHost
             var targets = sel.Select(s => s.FullPath).ToList(); // in selection order
             m.Items.Add(Theme.SubMenu("Send to", "\uE724", new object[]
             {
-                Theme.MenuItem("Desktop (create shortcut)", "\uE7F4", () => _ = SendToDesktopAsync(targets)),
-            }));
+                Theme.MenuItem("Desktop (create shortcut)", "\uE7F4", () => _ = SendToDesktopAsync(targets)).Id("send-to-desktop"),
+            }).Id("send-to"));
         }
-        m.Items.Add(Theme.MenuItem("Copy path", "\uE71B", () => SetClipboardText(string.Join(Environment.NewLine, sel.Select(s => s.FullPath))), "Ctrl+Shift+C"));
+        m.Items.Add(Theme.MenuItem("Copy path", "\uE71B", () => SetClipboardText(string.Join(Environment.NewLine, sel.Select(s => s.FullPath))), "Ctrl+Shift+C").Id("copy-path"));
 
         if (!first.IsDrive)
         {
             m.Items.Add(new Separator());
-            m.Items.Add(Theme.MenuItem("Delete permanently", "\uE74D", () => DeleteSelection(true), "Shift+Del"));
+            m.Items.Add(Theme.MenuItem("Delete permanently", "\uE74D", () => DeleteSelection(true), "Shift+Del").Id("delete-permanently"));
         }
 
         m.Items.Add(new Separator());
         bool anyBlocked = files.Take(200).Any(f => { try { return Native.HasMarkOfTheWeb(f.FullPath); } catch { return false; } });
         if (anyBlocked)
-            m.Items.Add(Theme.MenuItem("Unblock (downloaded-file mark)", "\uEA18", () => UnblockSelection()));
+            m.Items.Add(Theme.MenuItem("Unblock (downloaded-file mark)", "\uEA18", () => UnblockSelection()).Id("unblock"));
         if (sel.All(s => s.IsDirectory))
-            m.Items.Add(Theme.MenuItem(sel.Count == 1 ? "Add to Favourites" : "Add all to Favourites", "\uE734", () => { foreach (var s in sel) AddFavourite(s.FullPath); }));
+            m.Items.Add(Theme.MenuItem(sel.Count == 1 ? "Add to Favourites" : "Add all to Favourites", "\uE734", () => { foreach (var s in sel) AddFavourite(s.FullPath); }).Id("favourite-add"));
         if (!first.IsDrive)
-            m.Items.Add(Theme.MenuItem("Show in File Explorer", "\uE838", () => Shell.ShowInExplorer(first.FullPath)));
-        m.Items.Add(Theme.MenuItem("Properties", "\uE946", () => Shell.Properties(first.FullPath, this), "Alt+Enter"));
+            m.Items.Add(Theme.MenuItem("Show in File Explorer", "\uE838", () => Shell.ShowInExplorer(first.FullPath)).Id("show-in-explorer"));
+        m.Items.Add(Theme.MenuItem("Properties", "\uE946", () => Shell.Properties(first.FullPath, this), "Alt+Enter").Id("properties"));
         AddArchiveMenuItems(m, view, sel);
         AddToolMenuItems(m, view, sel);
         return m;
@@ -957,6 +847,7 @@ public sealed partial class MainWindow : Window, IFolderHost
         if (View == null) return;
         // the active tab changed while a path was being typed: drop the edit (it belongs to the other tab)
         if (_addressEditing && !ReferenceEquals(_addressEditView, View)) { EndAddressEdit(); return; }
+        UpdateSidebarSelection();
         RefreshCrumbs();
         if (_addressEditing) return;
         _address.Text = AddressText(View);
@@ -1285,7 +1176,7 @@ public sealed partial class MainWindow : Window, IFolderHost
         Settings.PreviewVisible = visible;
         _previewCol.Width = visible ? new GridLength(Math.Clamp(Settings.PreviewWidth, 250, 2000)) : new GridLength(0);
         _previewCol.MinWidth = visible ? 200 : 0;
-        _previewSplitCol.Width = new GridLength(visible ? 4 : 0);
+        _previewSplitCol.Width = new GridLength(visible ? Metrics.Now.SplitterWidth : 0);
         _preview.Visibility = visible ? Visibility.Visible : Visibility.Collapsed;
         if (_btnPreview != null) _btnPreview.Background = visible ? Theme.Brush("Bg3") : Brushes.Transparent;
         if (visible && View != null) OnSelectionChanged(View);
@@ -1512,7 +1403,7 @@ public sealed partial class MainWindow : Window, IFolderHost
             Settings.WindowWidth = bounds.Width;
             Settings.WindowHeight = bounds.Height;
         }
-        Settings.SidebarWidth = _sidebarCol.ActualWidth;
+        RememberSidebarWidth();
         if (Settings.PreviewVisible && _previewCol.ActualWidth > 50) Settings.PreviewWidth = _previewCol.ActualWidth;
         Settings.OpenTabs = _tabs.Select(t => t.View.CurrentPath).ToList();
         Settings.ActiveTab = _active != null ? _tabs.IndexOf(_active) : 0;

@@ -51,11 +51,11 @@ public sealed class BreadcrumbBar : Border
 
     public BreadcrumbBar()
     {
-        Background = Theme.Brush("Bg3");
+        Background = Theme.Brush("Bg1");
         BorderBrush = Theme.Brush("Line");
         BorderThickness = new Thickness(1);
-        CornerRadius = new CornerRadius(4);
-        Padding = new Thickness(2, 1, 2, 1);
+        CornerRadius = Metrics.Now.RadiusField;
+        Padding = new Thickness(5, 1, 5, 1);
         Cursor = Cursors.IBeam;
         AutomationProperties.SetName(this, "Address");
         AutomationProperties.SetHelpText(this, "Each part of the path goes to that folder. Ctrl+L or Alt+D types a path.");
@@ -94,6 +94,7 @@ public sealed class BreadcrumbBar : Border
             group.Children.Add(chevron);
             var segment = MakeButton(crumb.Name, crumb.Path == FolderView.ThisPC ? "This PC" : crumb.Path);
             if (last) ((TextBlock)segment.Content).FontWeight = FontWeights.SemiBold;
+            else ((TextBlock)segment.Content).Foreground = Theme.Brush("Fg2");
             segment.Click += (_, _) => NavigateRequested?.Invoke(crumb.Path);
             group.Children.Add(segment);
             _panel.Children.Add(group);

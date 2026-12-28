@@ -161,12 +161,14 @@ internal static class Program
         Theme.Apply(app);
         AppSettings.Folder = Path.Combine(folder, "_settings");
         Fyltrix.Preview.PreviewPane.WebDataFolder = Path.Combine(folder, "_webview2");
-        var w = new MainWindow(new AppSettings { PreviewVisible = true, WindowWidth = 1300, WindowHeight = 760, Favourites = new() { folder } }, folder);
+        var w = new MainWindow(new AppSettings { SidebarCollapsed = Environment.GetEnvironmentVariable("RENDER_RAIL") == "1", PreviewVisible = Environment.GetEnvironmentVariable("RENDER_PREVIEW") != "0", PreviewWidth = 370, WindowWidth = 1440, WindowHeight = 900, Favourites = new() { folder } }, folder);
         w.ShowActivated = false;
         w.ShowInTaskbar = false;
         w.SourceInitialized += (_, _) => Cloak(new WindowInteropHelper(w).Handle);
         w.Show();
-        DoEvents(2500);
+        DoEvents(1500);
+        if (Environment.GetEnvironmentVariable("RENDER_SELECT") is { } file) w.View!.SelectPaths(new[] { Path.Combine(folder, file) });
+        DoEvents(1000);
         var dpi = System.Windows.Media.VisualTreeHelper.GetDpi(w);
         var rtb = new System.Windows.Media.Imaging.RenderTargetBitmap((int)(w.ActualWidth * dpi.DpiScaleX), (int)(w.ActualHeight * dpi.DpiScaleY), 96 * dpi.DpiScaleX, 96 * dpi.DpiScaleY, System.Windows.Media.PixelFormats.Pbgra32);
         rtb.Render(w);

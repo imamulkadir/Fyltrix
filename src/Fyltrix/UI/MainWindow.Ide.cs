@@ -13,8 +13,8 @@ public sealed partial class MainWindow
         if (ides.Count == 0) return null;
         MenuItem Item(IdeEntry e, string header) =>
             Theme.ImageMenuItem(header, ShellInfo.Icon(e.ResolvedProgram!, false), () => OpenInIde(e, folder));
-        if (ides.Count == 1) return Item(ides[0], "Open in " + ides[0].Name);
-        return Theme.SubMenu("Open in IDE", "", ides.Select(e => (object)Item(e, e.Name)));
+        if (ides.Count == 1) return Item(ides[0], "Open in " + ides[0].Name).Id("open-in-ide");
+        return Theme.SubMenu("Open in IDE", "", ides.Select(e => (object)Item(e, e.Name))).Id("open-in-ide");
     }
 
     private void AddIdeMenuItem(ItemsControl menu, string folder)

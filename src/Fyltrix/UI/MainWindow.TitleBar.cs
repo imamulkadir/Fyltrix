@@ -19,7 +19,7 @@ namespace Fyltrix.UI;
 /// </summary>
 public sealed partial class MainWindow
 {
-    internal const double TitleBarHeight = 40;
+    internal static double TitleBarHeight => Metrics.Now.TitleBarHeight;
 
     private readonly Border _frame = new();
     private readonly ScrollViewer _tabScroll = new();
@@ -43,22 +43,22 @@ public sealed partial class MainWindow
         _tabScroll.Focusable = false;
         _tabScroll.PreviewMouseWheel += (_, e) => { _tabScroll.ScrollToHorizontalOffset(_tabScroll.HorizontalOffset - e.Delta / 3.0); e.Handled = true; };
         _tabScroll.ScrollChanged += (_, _) => UpdateTabOverflow();
-        _tabStrip.VerticalAlignment = VerticalAlignment.Bottom;
+        _tabStrip.VerticalAlignment = VerticalAlignment.Center;
 
         _newTabButton = Theme.SmallButton("", "", "New tab (Ctrl+T)");
         _newTabButton.Click += (_, _) => OpenNewTab();
         _newTabButton.VerticalAlignment = VerticalAlignment.Center;
-        _newTabButton.Margin = new Thickness(4, 2, 0, 0);
+        _newTabButton.Margin = new Thickness(4, 0, 0, 0);
         AutomationProperties.SetName(_newTabButton, "New tab");
 
         _overflowButton = Theme.SmallButton("", "", "All tabs");
         _overflowButton.Click += (_, _) => ShowTabList();
         _overflowButton.VerticalAlignment = VerticalAlignment.Center;
-        _overflowButton.Margin = new Thickness(2, 2, 0, 0);
+        _overflowButton.Margin = new Thickness(2, 0, 0, 0);
         _overflowButton.Visibility = Visibility.Collapsed;
         AutomationProperties.SetName(_overflowButton, "All tabs");
 
-        var tabs = new TabBarPanel { Margin = new Thickness(8, 0, 0, 0), ReservedDragWidth = 48 };
+        var tabs = new TabBarPanel { Margin = new Thickness(Metrics.Now.BarInset, 0, 0, 0), ReservedDragWidth = 48 };
         tabs.Children.Add(_tabScroll);
         tabs.Children.Add(_newTabButton);
         tabs.Children.Add(_overflowButton);

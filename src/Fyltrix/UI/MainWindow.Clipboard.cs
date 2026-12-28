@@ -84,6 +84,6 @@ public sealed partial class MainWindow
     {
         var items = _clipHistory.Select(e => (object)Theme.MenuItem($"{e.Title}  ·  {e.When:t}{(e.Cut ? " (was cut)" : "")}", null, () => RestoreClipboard(e))).ToList();
         if (items.Count == 0) items.Add(Theme.MenuItem("Nothing copied yet in this session", null, () => { }, enabled: false));
-        return Theme.SubMenu("Clipboard history", "", items);
+        return Theme.SubMenu("Clipboard history", "", items).Id("clipboard-history");
     }
 }

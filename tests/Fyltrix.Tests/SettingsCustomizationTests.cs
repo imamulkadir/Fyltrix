@@ -164,7 +164,7 @@ public class SettingsCustomizationTests
                 Assert.Single(w.SidebarRows("Favourites"));
                 w.ToggleSection("Favourites");
                 Assert.Empty(w.SidebarRows("Favourites"));
-                Assert.Contains("FAVOURITES", w.SidebarSections);
+                Assert.Contains("Favourites", w.SidebarSections);
                 Assert.Contains("Favourites", AppSettings.Load().CollapsedSections);
                 w.ToggleSection("Favourites");
                 Assert.Single(w.SidebarRows("Favourites"));
@@ -172,9 +172,9 @@ public class SettingsCustomizationTests
                 w.Settings.ShowQuickAccess = false;
                 w.Settings.ShowFavourites = false;
                 w.ApplySettings(relist: false);
-                Assert.DoesNotContain("QUICK ACCESS", w.SidebarSections);
-                Assert.DoesNotContain("FAVOURITES", w.SidebarSections);
-                Assert.Contains("THIS PC", w.SidebarSections);
+                Assert.DoesNotContain("Quick access", w.SidebarSections);
+                Assert.DoesNotContain("Favourites", w.SidebarSections);
+                Assert.Contains("This PC", w.SidebarSections);
                 Assert.True(Directory.Exists(a)); // only hidden from view
 
                 // Recent tracking off: visiting folders adds nothing
@@ -386,7 +386,7 @@ public class SettingsCustomizationTests
             Theme.Use(ThemeMode.Dark);
             Assert.False(Theme.IsLight);
             Assert.True(light.SetEquals(Theme.Colors.Keys));
-            Assert.Equal("#FF1B1B1F", Theme.Brush("Bg1").Color.ToString());
+            Assert.Equal("#FF20232A", Theme.Brush("Bg1").Color.ToString());
             Theme.Use(ThemeMode.System);
             Assert.Equal(Theme.WindowsUsesLightTheme(), Theme.IsLight);
         }

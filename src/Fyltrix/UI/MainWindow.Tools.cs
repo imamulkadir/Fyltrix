@@ -19,24 +19,24 @@ public sealed partial class MainWindow
         var folder = CurrentFolder;
         return new List<object>
         {
-            Theme.MenuItem("Advanced search…", "", AdvancedSearch, "Ctrl+Shift+F", folder != null),
-            Theme.MenuItem("Batch rename…", "", () => BatchRenameSelection(), null, sel.Count > 0),
+            Theme.MenuItem("Advanced search…", "", AdvancedSearch, "Ctrl+Shift+F", folder != null).Id("search-advanced"),
+            Theme.MenuItem("Batch rename…", "", () => BatchRenameSelection(), null, sel.Count > 0).Id("batch-rename"),
             new Separator(),
-            Theme.MenuItem("Find duplicate files…", "", () => FindDuplicates(folder != null ? new[] { folder } : Array.Empty<string>())),
-            Theme.MenuItem("Folder sizes…", "", () => FolderSizes(folder ?? Environment.GetFolderPath(Environment.SpecialFolder.UserProfile))),
-            Theme.MenuItem("Compare folders…", "\uE8AB", () => CompareFolders(folder ?? "", "")),
-            Theme.MenuItem("Automation…", "\uE945", OpenAutomation),
-            Theme.MenuItem("Active shares…", "\uE72D", OpenShares),
-            Theme.MenuItem("Custom actions…", "\uE945", () => { if (new CustomActionsWindow(this, Settings).ShowDialog() == true) SetStatus("Custom actions saved."); }),
+            Theme.MenuItem("Find duplicate files…", "", () => FindDuplicates(folder != null ? new[] { folder } : Array.Empty<string>())).Id("duplicates"),
+            Theme.MenuItem("Folder sizes…", "", () => FolderSizes(folder ?? Environment.GetFolderPath(Environment.SpecialFolder.UserProfile))).Id("folder-sizes"),
+            Theme.MenuItem("Compare folders…", "\uE8AB", () => CompareFolders(folder ?? "", "")).Id("folder-compare"),
+            Theme.MenuItem("Automation…", "\uE945", OpenAutomation).Id("automation"),
+            Theme.MenuItem("Active shares…", "\uE72D", OpenShares).Id("shares"),
+            Theme.MenuItem("Custom actions…", "\uE945", () => { if (new CustomActionsWindow(this, Settings).ShowDialog() == true) SetStatus("Custom actions saved."); }).Id("custom-actions-manage"),
             ClipboardHistoryMenu(),
-            Theme.MenuItem("Checksums…", "", () => Checksums(sel.Where(s => !s.IsDirectory).Select(s => s.FullPath).ToList()), null, sel.Any(s => !s.IsDirectory)),
+            Theme.MenuItem("Checksums…", "", () => Checksums(sel.Where(s => !s.IsDirectory).Select(s => s.FullPath).ToList()), null, sel.Any(s => !s.IsDirectory)).Id("checksums"),
             new Separator(),
-            Theme.MenuItem("Clean up tags of missing files", "", () => SetStatus($"Removed tags of {TagStore.Shared.RemoveMissing()} missing item(s).")),
+            Theme.MenuItem("Clean up tags of missing files", "", () => SetStatus($"Removed tags of {TagStore.Shared.RemoveMissing()} missing item(s).")).Id("tags-clean-up"),
             new Separator(),
-            Theme.MenuItem("Command palette…", "\uE721", () => ShowPalette(), "Ctrl+Shift+P"),
-            Theme.MenuItem("Settings…", "\uE713", OpenSettings),
-            Theme.MenuItem("Check for updates…", "\uE895", () => OpenUpdates()),
-            Theme.MenuItem($"About {ProductBranding.Name}", "\uE946", () => AppIcon.ShowAbout(this)),
+            Theme.MenuItem("Command palette…", "\uE721", () => ShowPalette(), "Ctrl+Shift+P").Id("palette"),
+            Theme.MenuItem("Settings…", "\uE713", OpenSettings).Id("settings"),
+            Theme.MenuItem("Check for updates…", "\uE895", () => OpenUpdates()).Id("updates"),
+            Theme.MenuItem($"About {ProductBranding.Name}", "\uE946", () => AppIcon.ShowAbout(this)).Id("about"),
         };
     }
 
@@ -54,28 +54,28 @@ public sealed partial class MainWindow
         if (real.Count == 0) return;
         m.Items.Add(new Separator());
         var labels = Enum.GetValues<ColorLabel>().Select(l => (object)LabelItem(l, real)).ToList();
-        m.Items.Add(Theme.SubMenu("Label", "", labels));
+        m.Items.Add(Theme.SubMenu("Label", "", labels).Id("label"));
         var actionItems = real.Select(r => (r.FullPath, r.IsDirectory)).ToList();
         var actions = Settings.CustomActions.Where(a => a.AppliesTo(actionItems)).ToList();
         if (actions.Count > 0)
-            m.Items.Add(Theme.SubMenu("Actions", "\uE945", actions.Select(a => (object)Theme.MenuItem(a.Name, null, () => RunCustomAction(a, actionItems.Select(i => i.FullPath).ToList())))));
-        m.Items.Add(Theme.MenuItem("Tags…", "", () => EditTags(real.Select(r => r.FullPath).ToList())));
-        if (view.CanModify && real.Count > 1) m.Items.Add(Theme.MenuItem("Batch rename…", "", () => BatchRenameSelection()));
-        m.Items.Add(Theme.MenuItem("Share on this network…", "\uE72D", () => ShareWith(real.Select(r => r.FullPath))));
-        if (real.Any(r => !r.IsDirectory)) m.Items.Add(Theme.MenuItem("Checksums…", "", () => Checksums(real.Where(r => !r.IsDirectory).Select(r => r.FullPath).ToList())));
+            m.Items.Add(Theme.SubMenu("Actions", "\uE945", actions.Select(a => (object)Theme.MenuItem(a.Name, null, () => RunCustomAction(a, actionItems.Select(i => i.FullPath).ToList())))).Id("custom-actions"));
+        m.Items.Add(Theme.MenuItem("Tags…", "", () => EditTags(real.Select(r => r.FullPath).ToList())).Id("tags"));
+        if (view.CanModify && real.Count > 1) m.Items.Add(Theme.MenuItem("Batch rename…", "", () => BatchRenameSelection()).Id("batch-rename"));
+        m.Items.Add(Theme.MenuItem("Share on this network…", "\uE72D", () => ShareWith(real.Select(r => r.FullPath))).Id("share"));
+        if (real.Any(r => !r.IsDirectory)) m.Items.Add(Theme.MenuItem("Checksums…", "", () => Checksums(real.Where(r => !r.IsDirectory).Select(r => r.FullPath).ToList())).Id("checksums"));
         var pdfs = real.Where(r => !r.IsDirectory && r.Extension.Equals(".pdf", StringComparison.OrdinalIgnoreCase)).Select(r => r.FullPath).ToList();
-        if (pdfs.Count == 1 && real.Count == 1) m.Items.Add(Theme.MenuItem("PDF tools…", "", () => OpenPdfTools(pdfs[0])));
-        if (pdfs.Count >= 2) m.Items.Add(Theme.MenuItem($"Merge {pdfs.Count} PDFs…", "", () => MergePdfs(pdfs)));
+        if (pdfs.Count == 1 && real.Count == 1) m.Items.Add(Theme.MenuItem("PDF tools…", "", () => OpenPdfTools(pdfs[0])).Id("pdf-tools"));
+        if (pdfs.Count >= 2) m.Items.Add(Theme.MenuItem($"Merge {pdfs.Count} PDFs…", "", () => MergePdfs(pdfs)).Id("pdf-merge"));
         var convertible = real.Where(r => !r.IsDirectory && (Core.Imaging.ImageService.CanDecode(r.FullPath)
             || FileKinds.KindFor(r.FullPath, false) is PreviewKind.Media or PreviewKind.NativeMedia)).Select(r => r.FullPath).ToList();
-        if (convertible.Count > 0 && convertible.Count == real.Count) m.Items.Add(Theme.MenuItem("Convert…", "", () => Convert(convertible)));
+        if (convertible.Count > 0 && convertible.Count == real.Count) m.Items.Add(Theme.MenuItem("Convert…", "", () => Convert(convertible)).Id("convert"));
         var images = real.Where(r => !r.IsDirectory && Core.Imaging.ImageService.CanDecode(r.FullPath)).Select(r => r.FullPath).ToList();
-        if (images.Count > 0 && view.CanModify) m.Items.Add(Theme.MenuItem(images.Count == 1 ? "Convert to PDF" : $"Combine {images.Count} images into a PDF", "", () => ImagesToPdf(images)));
+        if (images.Count > 0 && view.CanModify) m.Items.Add(Theme.MenuItem(images.Count == 1 ? "Convert to PDF" : $"Combine {images.Count} images into a PDF", "", () => ImagesToPdf(images)).Id("images-to-pdf"));
         if (real.All(r => r.IsDirectory))
         {
-            m.Items.Add(Theme.MenuItem("Find duplicates in…", "", () => FindDuplicates(real.Select(r => r.FullPath).ToList())));
-            if (real.Count == 1) m.Items.Add(Theme.MenuItem("Folder sizes…", "", () => FolderSizes(real[0].FullPath)));
-            if (real.Count == 2) m.Items.Add(Theme.MenuItem("Compare these folders", "\uE8AB", () => CompareFolders(real[0].FullPath, real[1].FullPath)));
+            m.Items.Add(Theme.MenuItem("Find duplicates in…", "", () => FindDuplicates(real.Select(r => r.FullPath).ToList())).Id("duplicates-in"));
+            if (real.Count == 1) m.Items.Add(Theme.MenuItem("Folder sizes…", "", () => FolderSizes(real[0].FullPath)).Id("folder-sizes"));
+            if (real.Count == 2) m.Items.Add(Theme.MenuItem("Compare these folders", "\uE8AB", () => CompareFolders(real[0].FullPath, real[1].FullPath)).Id("compare-folders"));
         }
     }
 
@@ -252,45 +252,4 @@ public sealed partial class MainWindow
         View.ShowResults(title, paths.ToList());
     }
 
-    // ------------------------------------------------------------------ sidebar: recent places and tags
-
-    private void AddRecentAndTagSections()
-    {
-        var recents = Settings.ShowRecent ? Settings.RecentFolders.Where(Directory.Exists).Take(6).ToList() : new List<string>();
-        if (recents.Count > 0 && Section("Recent", "Clear Recent…", () => ClearRecent()))
-        {
-            foreach (var r in recents)
-                SidebarItem(Path.GetFileName(r.TrimEnd('\\')) is { Length: > 0 } n ? n : r, r, LocationIcons.Recent, "Fg2", isRecent: true);
-        }
-        var tags = TagStore.Shared.AllTags();
-        var labels = Enum.GetValues<ColorLabel>().Where(l => l != ColorLabel.None && TagStore.Shared.PathsWithLabel(l).Count > 0).ToList();
-        if (tags.Count == 0 && labels.Count == 0) return;
-        if (!Section("Tags")) return;
-        foreach (var l in labels)
-        {
-            var label = l;
-            TagRow(label.ToString(), TagStore.Color(label), () => ShowTagged($"Label: {label}", TagStore.Shared.PathsWithLabel(label)));
-        }
-        foreach (var t in tags)
-        {
-            var tag = t;
-            TagRow("#" + tag, null, () => ShowTagged($"Tag: {tag}", TagStore.Shared.PathsWithTag(tag)));
-        }
-    }
-
-    private void TagRow(string text, string? color, Action onClick)
-    {
-        var sp = new StackPanel { Orientation = Orientation.Horizontal };
-        UIElement mark = color != null
-            ? new Ellipse { Width = 10, Height = 10, Fill = new SolidColorBrush((Color)ColorConverter.ConvertFromString(color)), Margin = new Thickness(5, 0, 5, 0) }
-            : Theme.Icon("", 13, "Fg3");
-        if (mark is FrameworkElement fe && color == null) fe.Width = 20;
-        sp.Children.Add(mark);
-        sp.Children.Add(new TextBlock { Text = text, Margin = new Thickness(6, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center, Foreground = Theme.Brush("Fg1") });
-        var row = new Border { Child = sp, Padding = new Thickness(8, 5, 8, 5), CornerRadius = new CornerRadius(4), Background = Brushes.Transparent, Cursor = System.Windows.Input.Cursors.Hand };
-        row.MouseEnter += (_, _) => row.Background = Theme.Brush("Hover");
-        row.MouseLeave += (_, _) => row.Background = Brushes.Transparent;
-        row.MouseLeftButtonUp += (_, _) => onClick();
-        _sidebar.Children.Add(row);
-    }
 }

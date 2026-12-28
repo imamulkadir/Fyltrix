@@ -6,7 +6,11 @@ using Fyltrix.Core;
 
 namespace Fyltrix.UI;
 
-public sealed record PaletteEntry(string Title, string Category, Action Run, string? Gesture = null, string? Detail = null);
+public sealed record PaletteEntry(string Title, string Category, Action Run, string? Gesture = null, string? Detail = null)
+{
+    /// <summary>The command's permanent ID (see <see cref="CommandId"/>): its caption, unless that changes.</summary>
+    public string Id { get; init; } = Title;
+}
 
 /// <summary>Keyboard-first launcher (Ctrl+Shift+P): every command, template and place, filtered as you type.</summary>
 public sealed class CommandPalette : Window

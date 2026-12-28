@@ -26,8 +26,8 @@ public sealed partial class MainWindow
             var folder = Path.GetDirectoryName(archive)!;
             m.Items.Add(new Separator());
             m.Items.Add(Theme.MenuItem($"Extract to '{Path.GetFileName(folder)}'", "",
-                () => ExtractSelection(view, sel, folder)));
-            m.Items.Add(Theme.MenuItem("Extract to…", "", () => ExtractSelection(view, sel, null)));
+                () => ExtractSelection(view, sel, folder)).Id("extract-to-folder"));
+            m.Items.Add(Theme.MenuItem("Extract to…", "", () => ExtractSelection(view, sel, null)).Id("extract-to"));
             return;
         }
 
@@ -38,10 +38,10 @@ public sealed partial class MainWindow
             var a = archives[0].FullPath;
             var dir = Path.GetDirectoryName(a)!;
             var stem = ArchiveFormats.StripArchiveExtension(Path.GetFileName(a));
-            items.Add(Theme.MenuItem("Extract here", "", () => _ = ExtractAsync(a, dir, null, ConflictPolicy.Ask, null, null, true, false)));
-            items.Add(Theme.MenuItem($"Extract to '{stem}\\'", "", () => _ = ExtractAsync(a, FileOps.UniqueName(dir, stem), null, ConflictPolicy.Ask, null, null, true, false)));
-            items.Add(Theme.MenuItem("Extract to…", "", () => ExtractWithDialog(a, null, null)));
-            items.Add(Theme.MenuItem(Settings.OpenArchivesAsFolders ? "Browse contents" : "Open as folder", "", () => { view.Navigate(a); view.FocusList(); }));
+            items.Add(Theme.MenuItem("Extract here", "", () => _ = ExtractAsync(a, dir, null, ConflictPolicy.Ask, null, null, true, false)).Id("extract-here"));
+            items.Add(Theme.MenuItem($"Extract to '{stem}\\'", "", () => _ = ExtractAsync(a, FileOps.UniqueName(dir, stem), null, ConflictPolicy.Ask, null, null, true, false)).Id("extract-to-named"));
+            items.Add(Theme.MenuItem("Extract to…", "", () => ExtractWithDialog(a, null, null)).Id("extract-to"));
+            items.Add(Theme.MenuItem(Settings.OpenArchivesAsFolders ? "Browse contents" : "Open as folder", "", () => { view.Navigate(a); view.FocusList(); }).Id("archive-browse"));
         }
         else if (archives.Count > 1)
         {
@@ -53,19 +53,19 @@ public sealed partial class MainWindow
                     var stem = ArchiveFormats.StripArchiveExtension(a.Name);
                     if (!await ExtractAsync(a.FullPath, FileOps.UniqueName(dir, stem), null, ConflictPolicy.Ask, null, null, true, false)) break;
                 }
-            }));
+            }).Id("extract-each"));
         }
         if (view.CanModify && sel.Count > 0 && sel.All(s => !s.IsDrive))
         {
             if (items.Count > 0) items.Add(new Separator());
             var zipName = SuggestArchiveName(view, sel) + ".zip";
             items.Add(Theme.MenuItem($"Add to '{zipName}'", "", () => _ = CompressAsync(sel.Select(s => s.FullPath).ToList(), new CompressRequest(
-                FileOps.UniqueName(view.CurrentPath, zipName), ArchiveCreateFormat.Zip, null, System.IO.Compression.CompressionLevel.Optimal, null))));
-            items.Add(Theme.MenuItem("Compress…", "", () => CompressWithDialog(view, sel)));
+                FileOps.UniqueName(view.CurrentPath, zipName), ArchiveCreateFormat.Zip, null, System.IO.Compression.CompressionLevel.Optimal, null))).Id("compress-quick"));
+            items.Add(Theme.MenuItem("Compress…", "", () => CompressWithDialog(view, sel)).Id("compress-options"));
         }
         if (items.Count == 0) return;
         m.Items.Add(new Separator());
-        m.Items.Add(Theme.SubMenu(archives.Count > 0 ? "Archive" : "Compress", "", items));
+        m.Items.Add(Theme.SubMenu(archives.Count > 0 ? "Archive" : "Compress", "", items).Id("archive-menu"));
     }
 
     private static string SuggestArchiveName(FolderView view, IList<FileItem> sel)

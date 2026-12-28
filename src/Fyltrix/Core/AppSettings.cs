@@ -24,7 +24,10 @@ public sealed class AppSettings
     public double WindowHeight { get; set; } = 850;
     public bool WindowMaximized { get; set; }
     public bool PreviewVisible { get; set; } = true;
-    public double SidebarWidth { get; set; } = 230;
+    /// <summary>The width of the open sidebar (also remembered while it is collapsed).</summary>
+    public double SidebarWidth { get; set; } = 240;
+    /// <summary>The sidebar is a narrow rail of icons.</summary>
+    public bool SidebarCollapsed { get; set; }
     public double PreviewWidth { get; set; } = 560;
     public bool ShowHidden { get; set; }
     /// <summary>The default view, for folders that have no view of their own (see <see cref="FolderViews"/>): 0 = Details;
@@ -241,7 +244,7 @@ public sealed class AppSettings
     /// <summary>Extra toolbar buttons: command palette commands by title, in order.</summary>
     public List<string> ToolbarExtras { get; set; } = ApplicationDefaults.ToolbarExtras.ToList();
 
-    public bool ShowToolbarLabel(string id) => id == "new" || (ApplicationDefaults.FileOperationButtons.Contains(id)
+    public bool ShowToolbarLabel(string id) => id is "new" or "sort" or "view" || (ApplicationDefaults.FileOperationButtons.Contains(id)
         ? ShowFileOperationLabels : ShowSecondaryToolbarLabels);
 
     // ---- search ----

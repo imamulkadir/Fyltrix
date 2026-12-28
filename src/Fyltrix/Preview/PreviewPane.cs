@@ -121,7 +121,7 @@ public sealed class PreviewPane : Grid
         if (showPopOut) _actions.Children.Add(_btnPopOut);
         _actions.Margin = new Thickness(0, 0, 6, 0);
 
-        var header = new DockPanel { Height = 38, Background = Theme.Brush("Bg2"), LastChildFill = true };
+        var header = new DockPanel { Height = 42, Background = Theme.Brush("Bg1"), LastChildFill = true };
         DockPanel.SetDock(_actions, Dock.Right);
         header.Children.Add(_actions);
         header.Children.Add(_title);

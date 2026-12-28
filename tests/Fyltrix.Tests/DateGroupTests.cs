@@ -102,7 +102,7 @@ public class DateGroupUiTests
                     Assert.All(g.Items.Cast<FileItem>(), i => Assert.Equal((string)g.Name, DateGroups.Name(i.Modified, DateTime.Now)));
                 // inside a group: the column sort (folders first, then by name)
                 Assert.Equal(new[] { "_settings", "Project", "a today.txt", "b today.txt" }, groups[0].Items.Cast<FileItem>().Select(i => i.Name));
-                Assert.Contains(w.SidebarSections, s => s == "QUICK ACCESS"); // window intact
+                Assert.Contains(w.SidebarSections, s => s == "Quick access"); // window intact
                 Sta.Render(w, "date-groups");
 
                 // a heading is not an item: right-click there opens the folder's menu

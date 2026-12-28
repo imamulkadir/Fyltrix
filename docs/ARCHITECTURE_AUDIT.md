@@ -48,7 +48,7 @@ None of these were fixed in Stage 0.
 | R5 | Medium | **Two Fyltrix processes overwrite each other's settings and tags.** Each holds its own copy and saves the whole file. | Source |
 | R6 | Medium | **Delete and Undo block the window** while Windows works. | Source |
 | R7 | High for Stage 3A | **The updater finds running copies by process name** (`Fyltrix`, `FileLens`). A worker with another name would not be seen; one named `Fyltrix` would block every update. | Source (`UpdateApplier.NoOtherProcesses`) |
-| R8 | Medium | **Menu hiding and toolbar extras depend on English captions.** Rewording a command can bring back a hidden item or drop a toolbar button. | Source |
+| R8 | Medium | **Menu hiding and toolbar extras depend on English captions.** *Fixed in Stage 1A.* Rewording a command can bring back a hidden item or drop a toolbar button. | Source |
 | R9 | Medium | **100,000-file folders stall the UI for about 0.7–0.8 s**, mainly for the name sort. | Measured |
 | R10 | Medium | **Accessibility is uneven.** Names are set in 10 UI files. Tab headers and sidebar rows are plain borders, so they are not keyboard stops. There is no high-contrast handling. | Source; no screen-reader test |
 | R11 | Medium | **Folder navigation checks run on the UI thread** (`Directory.Exists` in `Navigate`). An unreachable share could freeze the window. | Source; not measured |
@@ -75,6 +75,8 @@ To check before Stage 3A: how *Replace* behaves on drives without a Recycle Bin.
 | 6 default manager | Accepts a start path | Registration and undo of it |
 
 ## 4. Proposed decisions (owner approval needed)
+
+*D1–D4 were approved on 2026-12-29. D2 and the first part of D4 are done; D1 follows in Stage 1B.*
 
 **D1 — Tabs hold content, not folders.** Introduce a small tab-content interface (title, icon, can close, saved form). `FolderView` implements it, Settings becomes the second type, and a later dual-pane container the third. *Alternative:* a special case for Settings; cheaper now, but repeated in Phase 2. Session restore keeps writing plain folder paths to `OpenTabs`, so an older version can still read the file.
 

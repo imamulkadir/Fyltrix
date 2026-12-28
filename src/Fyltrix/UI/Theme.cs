@@ -11,17 +11,20 @@ public static class Theme
 {
     private static readonly Dictionary<string, string> Dark = new()
     {
-        ["Bg0"] = "#141417",     // window / tab strip
-        ["Bg1"] = "#1B1B1F",     // content
-        ["Bg2"] = "#232329",     // bars, headers
-        ["Bg3"] = "#2C2C34",     // inputs, hover
-        ["Hover"] = "#30303A",
-        ["Sel"] = "#264F78",     // selection (focused)
-        ["SelInactive"] = "#33415A",
-        ["Line"] = "#34343E",
-        ["Fg1"] = "#E6E6EA",
-        ["Fg2"] = "#A0A0AA",
-        ["Fg3"] = "#6E6E7A",
+        ["Bg0"] = "#17191E",     // window / tab strip
+        ["Bg1"] = "#20232A",     // content
+        ["Bg2"] = "#262A32",     // bars, headers
+        ["Bg3"] = "#2C313A",     // inputs, hover
+        ["Hover"] = "#2E333D",
+        ["Sel"] = "#274B73",     // selection (focused)
+        ["SelInactive"] = "#2F3B4C",
+        ["Line"] = "#323640",
+        ["Fg1"] = "#ECEEF2",
+        ["Fg2"] = "#A7ADBA",
+        ["Fg3"] = "#7F8694",
+        ["FgCell"] = "#B8ECEEF2", // secondary columns: see-through, so it stays readable on a selected row
+        ["Scroll"] = "#4A505C",
+        ["ScrollHover"] = "#6A7180",
         ["Accent"] = "#5AA9FF",
         ["Danger"] = "#FF8A80",
         ["Star"] = "#F5C451",
@@ -30,17 +33,20 @@ public static class Theme
 
     private static readonly Dictionary<string, string> Light = new()
     {
-        ["Bg0"] = "#EEEEF1",     // window / tab strip
+        ["Bg0"] = "#ECEFF4",     // window / tab strip
         ["Bg1"] = "#FFFFFF",     // content
-        ["Bg2"] = "#F6F6F8",     // bars, headers
-        ["Bg3"] = "#EAEAEE",     // inputs, hover
-        ["Hover"] = "#E4E4EA",
-        ["Sel"] = "#CCE3FB",     // selection (focused)
-        ["SelInactive"] = "#E0E6EE",
-        ["Line"] = "#D9D9DF",
-        ["Fg1"] = "#1B1B1F",
-        ["Fg2"] = "#55555F",
-        ["Fg3"] = "#85858F",
+        ["Bg2"] = "#F6F8FB",     // bars, headers
+        ["Bg3"] = "#EDF1F6",     // inputs, hover
+        ["Hover"] = "#E9EEF5",
+        ["Sel"] = "#D3E5FA",     // selection (focused)
+        ["SelInactive"] = "#E3E8EF",
+        ["Line"] = "#D8DDE5",
+        ["Fg1"] = "#1B1E24",
+        ["Fg2"] = "#565D6A",
+        ["Fg3"] = "#747C8A",
+        ["FgCell"] = "#B81B1E24",
+        ["Scroll"] = "#C3C9D3",
+        ["ScrollHover"] = "#9AA2AF",
         ["Accent"] = "#0A64C2",
         ["Danger"] = "#C42B1C",
         ["Star"] = "#A86E00",
@@ -137,7 +143,7 @@ public static class Theme
     <Setter.Value>
       <ControlTemplate TargetType=""Button"">
         <Border x:Name=""Bd"" Background=""{{TemplateBinding Background}}"" BorderBrush=""{{TemplateBinding BorderBrush}}""
-                BorderThickness=""{{TemplateBinding BorderThickness}}"" CornerRadius=""4"" Padding=""{{TemplateBinding Padding}}"">
+                BorderThickness=""{{TemplateBinding BorderThickness}}"" CornerRadius=""{Metrics.Now.ControlRadius}"" Padding=""{{TemplateBinding Padding}}"">
           <ContentPresenter HorizontalAlignment=""Center"" VerticalAlignment=""Center""/>
         </Border>
         <ControlTemplate.Triggers>
@@ -164,7 +170,7 @@ public static class Theme
     <Setter.Value>
       <ControlTemplate TargetType=""TextBox"">
         <Border x:Name=""Bd"" Background=""{{TemplateBinding Background}}"" BorderBrush=""{{TemplateBinding BorderBrush}}""
-                BorderThickness=""1"" CornerRadius=""4"">
+                BorderThickness=""1"" CornerRadius=""{Metrics.Now.ControlRadius}"">
           <ScrollViewer x:Name=""PART_ContentHost"" Margin=""{{TemplateBinding Padding}}"" VerticalAlignment=""{{TemplateBinding VerticalContentAlignment}}""
                         Focusable=""False"" HorizontalScrollBarVisibility=""Hidden"" VerticalScrollBarVisibility=""Hidden""/>
         </Border>
@@ -188,7 +194,7 @@ public static class Theme
     <Setter.Value>
       <ControlTemplate TargetType=""ListViewItem"">
         <!-- the row ends at the last column (as in Explorer): the highlight stops there and the space to the right is background -->
-        <Border x:Name=""Bd"" HorizontalAlignment=""Left"" Background=""{{TemplateBinding Background}}"" BorderThickness=""1"" BorderBrush=""Transparent"" CornerRadius=""3"" Padding=""0,2"" SnapsToDevicePixels=""True"">
+        <Border x:Name=""Bd"" HorizontalAlignment=""Left"" Background=""{{TemplateBinding Background}}"" BorderThickness=""1"" BorderBrush=""Transparent"" CornerRadius=""{Metrics.Now.ControlRadius}"" MinHeight=""{Metrics.Now.FileRowHeight}"" Padding=""0,2"" SnapsToDevicePixels=""True"">
           <GridViewRowPresenter VerticalAlignment=""Center"" Columns=""{{TemplateBinding GridView.ColumnCollection}}"" Content=""{{TemplateBinding Content}}""/>
         </Border>
         <ControlTemplate.Triggers>
@@ -218,15 +224,16 @@ public static class Theme
     <Setter.Value>
       <ControlTemplate TargetType=""GridViewColumnHeader"">
         <Grid>
-          <Border x:Name=""Bd"" Background=""{{TemplateBinding Background}}"" BorderBrush=""{C("Line")}"" BorderThickness=""0,0,1,1"" Padding=""8,5"">
+          <Border x:Name=""Bd"" Background=""{{TemplateBinding Background}}"" BorderBrush=""{C("Line")}"" BorderThickness=""0,0,0,1"" MinHeight=""{Metrics.Now.FileRowHeight}"" Padding=""8,5"">
             <ContentPresenter HorizontalAlignment=""{{TemplateBinding HorizontalContentAlignment}}"" VerticalAlignment=""Center""/>
           </Border>
           <Thumb x:Name=""PART_HeaderGripper"" HorizontalAlignment=""Right"" Width=""6"" Margin=""0,0,-3,0"" Cursor=""SizeWE"">
-            <Thumb.Template><ControlTemplate TargetType=""Thumb""><Border Background=""Transparent""/></ControlTemplate></Thumb.Template>
+            <Thumb.Template><ControlTemplate TargetType=""Thumb""><Border Background=""Transparent""><Border x:Name=""Line"" Width=""1"" Margin=""0,8"" Background=""{C("Line")}"" Opacity=""0""/></Border>
+              <ControlTemplate.Triggers><Trigger Property=""IsMouseOver"" Value=""True""><Setter TargetName=""Line"" Property=""Opacity"" Value=""1""/></Trigger></ControlTemplate.Triggers></ControlTemplate></Thumb.Template>
           </Thumb>
         </Grid>
         <ControlTemplate.Triggers>
-          <Trigger Property=""IsMouseOver"" Value=""True""><Setter TargetName=""Bd"" Property=""Background"" Value=""{C("Bg3")}""/></Trigger>
+          <Trigger Property=""IsMouseOver"" Value=""True""><Setter TargetName=""Bd"" Property=""Background"" Value=""{C("Bg2")}""/></Trigger>
           <Trigger Property=""Role"" Value=""Padding""><Setter TargetName=""Bd"" Property=""BorderThickness"" Value=""0,0,0,1""/></Trigger>
         </ControlTemplate.Triggers>
       </ControlTemplate>
@@ -240,10 +247,10 @@ public static class Theme
   <Setter Property=""Template"">
     <Setter.Value>
       <ControlTemplate TargetType=""Thumb"">
-        <Border x:Name=""T"" Background=""#4A4A55"" CornerRadius=""4""/>
+        <Border x:Name=""T"" Background=""{C("Scroll")}"" CornerRadius=""4""/>
         <ControlTemplate.Triggers>
-          <Trigger Property=""IsMouseOver"" Value=""True""><Setter TargetName=""T"" Property=""Background"" Value=""#6A6A77""/></Trigger>
-          <Trigger Property=""IsDragging"" Value=""True""><Setter TargetName=""T"" Property=""Background"" Value=""#8A8A97""/></Trigger>
+          <Trigger Property=""IsMouseOver"" Value=""True""><Setter TargetName=""T"" Property=""Background"" Value=""{C("ScrollHover")}""/></Trigger>
+          <Trigger Property=""IsDragging"" Value=""True""><Setter TargetName=""T"" Property=""Background"" Value=""{C("ScrollHover")}""/></Trigger>
         </ControlTemplate.Triggers>
       </ControlTemplate>
     </Setter.Value>

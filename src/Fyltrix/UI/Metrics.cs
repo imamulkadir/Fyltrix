@@ -1,0 +1,61 @@
+using System.Windows;
+
+namespace Fyltrix.UI;
+
+/// <summary>The sizes the main window is built from: spacing, corner radii, text sizes and bar heights. Colours are in
+/// <see cref="Theme"/>. A value belongs here when more than one place must agree on it, or when a density setting will
+/// change it; everything reads <see cref="Now"/>.</summary>
+internal sealed record Metrics
+{
+    public static Metrics Now { get; } = new();
+
+    // ---- text ----
+    public double TextBody { get; init; } = 13;
+    public double TextSmall { get; init; } = 12;
+    public double TextCaption { get; init; } = 11;
+
+    // ---- corners ----
+    /// <summary>Buttons, rows, inputs.</summary>
+    public double ControlRadius { get; init; } = 6;
+    public CornerRadius RadiusControl => new(ControlRadius);
+    /// <summary>Tabs, the address and the search box.</summary>
+    public CornerRadius RadiusField { get; init; } = new(8);
+    /// <summary>The sidebar and the file panel.</summary>
+    public CornerRadius RadiusPanel { get; init; } = new(10);
+
+    // ---- bars ----
+    public double TitleBarHeight { get; init; } = 44;
+    public double TabHeight { get; init; } = 32;
+    public double TabWidth { get; init; } = 200;
+    /// <summary>The address and the search box.</summary>
+    public double FieldHeight { get; init; } = 34;
+    public double StatusBarHeight { get; init; } = 30;
+    public double ToolbarButtonHeight { get; init; } = 32;
+    public double ToolbarButtonWidth { get; init; } = 34;
+    /// <summary>Between the window edge and what is on a bar.</summary>
+    public double BarInset { get; init; } = 10;
+    /// <summary>Text on the status bar starts here.</summary>
+    public double StatusInset { get; init; } = 18;
+
+    // ---- panes ----
+    public double SplitterWidth { get; init; } = 8;
+    public double FileRowHeight { get; init; } = 34;
+    public double FileListMinWidth { get; init; } = 260;
+    public double SidebarMinWidth { get; init; } = 120;
+    public Thickness SidebarPadding { get; init; } = new(5, 4, 5, 12);
+
+    // ---- sidebar rows ----
+    public Thickness RowPadding { get; init; } = new(8, 5, 8, 5);
+    public double IconSize { get; init; } = 14;
+    /// <summary>The width reserved for a row's icon, so labels line up whatever the glyph.</summary>
+    public double IconColumn { get; init; } = 20;
+    public double IconGap { get; init; } = 6;
+    public double UsageBarHeight { get; init; } = 4;
+
+    // ---- collapsed sidebar ----
+    public double RailWidth { get; init; } = 48;
+    public double RailRowWidth { get; init; } = 36;
+    public double RailRowHeight { get; init; } = 30;
+    public double RailIconSize { get; init; } = 16;
+    public Duration SidebarMoveTime { get; init; } = new(TimeSpan.FromMilliseconds(180));
+}

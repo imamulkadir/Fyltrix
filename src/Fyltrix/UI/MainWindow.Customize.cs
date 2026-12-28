@@ -3,55 +3,53 @@ using System.Windows.Controls;
 
 namespace Fyltrix.UI;
 
-/// <summary>A right-click menu action the user can hide (Settings → Context menu). It matches the menu items it stands for by
-/// their text, since some carry details ("Extract to 'Photos\'", "Merge 3 PDFs…").</summary>
-public sealed record MenuAction(string Id, string Name, Func<string, bool> Matches);
+/// <summary>A right-click menu action the user can hide (Settings → Context menu).</summary>
+/// <param name="Id">What settings store. Never change it.</param>
+/// <param name="Commands">The <see cref="CommandId"/>s of the menu items it stands for.</param>
+public sealed record MenuAction(string Id, string Name, params string[] Commands);
 
 /// <summary>The right-click actions that can be hidden. Open and Refresh always stay.</summary>
 public static class ContextMenuActions
 {
-    private static Func<string, bool> Is(params string[] headers) => h => headers.Any(x => string.Equals(h, x, StringComparison.OrdinalIgnoreCase));
-    private static Func<string, bool> Starts(params string[] prefixes) => h => prefixes.Any(p => h.StartsWith(p, StringComparison.OrdinalIgnoreCase));
-
     public static readonly IReadOnlyList<MenuAction> All = new MenuAction[]
     {
-        new("newtab", "Open in new tab", Is("Open in new tab")),
-        new("openwith", "Open with…", Is("Open with…", "Open with default app")),
-        new("runas", "Run as administrator", Is("Run as administrator")),
-        new("ide", "Open in IDE (VS Code, IntelliJ…)", h => h.StartsWith("Open in ", StringComparison.OrdinalIgnoreCase)
-                                                        && !Is("Open in new tab", "Open in File Explorer")(h)),
-        new("explorer", "Show / open in File Explorer", Is("Show in File Explorer", "Open in File Explorer")),
-        new("terminal", "Open terminal here", Is("Open terminal here")),
-        new("gitbash", "Open Git Bash here", Is("Open Git Bash here")),
-        new("location", "Open file location", Is("Open file location")),
-        new("quickview", "Quick view", Is("Quick view")),
-        new("compare", "Compare", Starts("Compare ")),
-        new("cut", "Cut", Is("Cut")),
-        new("copy", "Copy", Is("Copy")),
-        new("paste", "Paste", Is("Paste", "Paste into folder")),
-        new("sendto", "Send to → Desktop (create shortcut)", Is("Send to")),
-        new("copypath", "Copy path", Is("Copy path", "Copy folder path", "Copy archive path")),
-        new("rename", "Rename", Is("Rename")),
-        new("delete", "Delete", Is("Delete")),
-        new("deletepermanently", "Delete permanently", Is("Delete permanently")),
-        new("unblock", "Unblock (downloaded-file mark)", Starts("Unblock")),
-        new("favourite", "Add to Favourites", Is("Add to Favourites", "Add all to Favourites", "Add folder to Favourites", "Remove from Favourites")),
-        new("compress", "Compress / Archive", Is("Compress", "Archive")),
-        new("extract", "Extract", Starts("Extract ")),
-        new("tags", "Tags and labels", Is("Tags…", "Label")),
-        new("batchrename", "Batch rename…", Is("Batch rename…")),
-        new("duplicates", "Find duplicates…", Starts("Find duplicates")),
-        new("foldersizes", "Folder sizes…", Is("Folder sizes…")),
-        new("checksums", "Checksums…", Is("Checksums…")),
-        new("convert", "Convert…", Is("Convert…")),
-        new("pdf", "PDF tools", h => Is("PDF tools…")(h) || h.StartsWith("Merge ", StringComparison.OrdinalIgnoreCase) && h.Contains("PDF")),
-        new("share", "Share on this network…", Is("Share on this network…")),
-        new("actions", "Custom actions", Is("Actions")),
-        new("advancedsearch", "Advanced search here…", Is("Advanced search here…")),
-        new("properties", "Properties", Is("Properties")),
+        new("newtab", "Open in new tab", "open-new-tab"),
+        new("openwith", "Open with…", "open-with", "open-default-app"),
+        new("runas", "Run as administrator", "run-as-administrator"),
+        new("ide", "Open in IDE (VS Code, IntelliJ…)", "open-in-ide"),
+        new("explorer", "Show / open in File Explorer", "show-in-explorer", "open-explorer"),
+        new("terminal", "Open terminal here", "open-terminal"),
+        new("gitbash", "Open Git Bash here", "open-git-bash"),
+        new("location", "Open file location", "open-location"),
+        new("quickview", "Quick view", "quick-view"),
+        new("compare", "Compare", "compare", "compare-folders"),
+        new("cut", "Cut", "cut"),
+        new("copy", "Copy", "copy"),
+        new("paste", "Paste", "paste"),
+        new("sendto", "Send to → Desktop (create shortcut)", "send-to"),
+        new("copypath", "Copy path", "copy-path", "copy-folder-path", "copy-archive-path"),
+        new("rename", "Rename", "rename"),
+        new("delete", "Delete", "delete"),
+        new("deletepermanently", "Delete permanently", "delete-permanently"),
+        new("unblock", "Unblock (downloaded-file mark)", "unblock"),
+        new("favourite", "Add to Favourites", "favourite-add", "favourite-add-folder", "favourite-remove"),
+        new("compress", "Compress / Archive", "archive-menu"),
+        new("extract", "Extract", "extract-to-folder", "extract-to", "extract-all-here", "extract-all-to"),
+        new("tags", "Tags and labels", "tags", "label"),
+        new("batchrename", "Batch rename…", "batch-rename"),
+        new("duplicates", "Find duplicates…", "duplicates-here", "duplicates-in"),
+        new("foldersizes", "Folder sizes…", "folder-sizes"),
+        new("checksums", "Checksums…", "checksums"),
+        new("convert", "Convert…", "convert"),
+        new("pdf", "PDF tools", "pdf-tools", "pdf-merge"),
+        new("share", "Share on this network…", "share"),
+        new("actions", "Custom actions", "custom-actions"),
+        new("advancedsearch", "Advanced search here…", "search-here"),
+        new("properties", "Properties", "properties"),
     };
 
-    public static string? IdFor(string header) => All.FirstOrDefault(a => a.Matches(header))?.Id;
+    /// <summary>The hideable action a menu item belongs to, or null.</summary>
+    internal static string? IdFor(MenuItem item) => CommandId.Of(item) is { } command ? All.FirstOrDefault(a => a.Commands.Contains(command))?.Id : null;
 }
 
 public sealed partial class MainWindow
@@ -63,7 +61,7 @@ public sealed partial class MainWindow
         {
             var hidden = new HashSet<string>(Settings.HiddenMenuActions, StringComparer.OrdinalIgnoreCase);
             foreach (var mi in menu.Items.OfType<MenuItem>().ToList())
-                if (mi.Header is string h && ContextMenuActions.IdFor(h) is { } id && hidden.Contains(id))
+                if (ContextMenuActions.IdFor(mi) is { } id && hidden.Contains(id))
                     menu.Items.Remove(mi);
         }
         object? previous = null;
@@ -88,7 +86,7 @@ public sealed partial class MainWindow
     /// <summary>Commands that can be added to the toolbar: the command palette's (every existing command), by title.</summary>
     internal IReadOnlyList<string> ToolbarCommandChoices() =>
         PaletteEntries("").Where(e => e.Category is not ("Go to" or "Place" or "Drive" or "Recent" or "Favourite"))
-            .Select(e => e.Title).Distinct().OrderBy(t => t, StringComparer.CurrentCultureIgnoreCase).ToList();
+            .Select(e => e.Id).Distinct().OrderBy(t => t, StringComparer.CurrentCultureIgnoreCase).ToList();
 
     /// <summary>Shows and hides toolbar buttons as Settings says, and puts the extra commands at the end. Back, Forward, Up,
     /// Refresh and the address bar are in the navigation bar and always there.</summary>
@@ -122,9 +120,9 @@ public sealed partial class MainWindow
         {
             bool share = title is "Active shares…" or "Share on this network…";
             var b = Theme.SmallButton(share ? "\uE72D" : "\uE710", title, share ? "Share" : title + " (added in Settings → Toolbar)");
-            b.Tag = title;
-            b.MinWidth = 34;
-            b.MinHeight = 30;
+            b.Tag = CommandId.ForSaved(title);
+            b.MinWidth = Metrics.Now.ToolbarButtonWidth;
+            b.MinHeight = Metrics.Now.ToolbarButtonHeight;
             b.HorizontalContentAlignment = HorizontalAlignment.Center;
             System.Windows.Automation.AutomationProperties.SetName(b, title);
             ApplyToolbarLabel(b, "extra");
@@ -145,7 +143,7 @@ public sealed partial class MainWindow
     /// <summary>Runs a command palette command by its title, as it applies right now (selection, folder…).</summary>
     internal void RunCommand(string title)
     {
-        var entry = PaletteEntries("").FirstOrDefault(e => string.Equals(e.Title, title, StringComparison.OrdinalIgnoreCase));
+        var entry = PaletteEntries("").FirstOrDefault(e => string.Equals(e.Id, CommandId.ForSaved(title), StringComparison.OrdinalIgnoreCase));
         if (entry == null) { SetStatus($"'{title}' isn't available here."); return; }
         entry.Run();
     }

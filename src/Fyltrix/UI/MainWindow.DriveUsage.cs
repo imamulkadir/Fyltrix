@@ -19,7 +19,7 @@ public sealed partial class MainWindow
     private DispatcherTimer? _driveRefreshTimer, _drivePollTimer;
     private Task _driveQuery = Task.CompletedTask;
     private bool _driveQueryAgain;
-    private readonly Dictionary<string, (Border Row, ProgressBar Bar, TextBlock Text)> _sidebarDriveRows = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, (Border Row, ProgressBar? Bar, TextBlock? Text)> _sidebarDriveRows = new(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>Tests: replaces the drive query (the real one is <see cref="FolderView.Drives"/>).</summary>
     internal Func<List<FileItem>>? DriveQueryForTest { get; set; }
@@ -126,9 +126,12 @@ public sealed partial class MainWindow
         foreach (var d in fresh)
             if (d.HasUsage && _sidebarDriveRows.TryGetValue(d.FullPath, out var ui))
             {
-                ui.Bar.Value = d.UsedFraction;
-                ui.Bar.Foreground = Theme.Brush(d.IsLowSpace ? "Danger" : "Accent");
-                if (ui.Text.Text != d.UsageText) ui.Text.Text = d.UsageText;
+                if (ui.Bar != null)
+                {
+                    ui.Bar.Value = d.UsedFraction;
+                    ui.Bar.Foreground = Theme.Brush(d.IsLowSpace ? "Danger" : "Accent");
+                }
+                if (ui.Text != null && ui.Text.Text != d.UsageText) ui.Text.Text = d.UsageText;
                 ui.Row.ToolTip = d.Tip;
             }
     }

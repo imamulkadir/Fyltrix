@@ -250,7 +250,7 @@ public sealed partial class MainWindow
                 if (id == "compare") button.ToolTip = state.Compare ? "Compare two files (Ctrl+D)" : state.CompareReason;
             }
         // Toolbar customization offers actions, not navigation places. Avoid disk/drive queries on each selection/search batch.
-        var extraCommands = _toolbarExtras.Children.Count == 0 ? null : PaletteEntries("", state, includePlaces: false).Select(e => e.Title).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var extraCommands = _toolbarExtras.Children.Count == 0 ? null : PaletteEntries("", state, includePlaces: false).Select(e => e.Id).ToHashSet(StringComparer.OrdinalIgnoreCase);
         foreach (Button button in _toolbarExtras.Children)
             if (button.Tag is string title)
                 button.IsEnabled = extraCommands!.Contains(title);
@@ -261,20 +261,18 @@ public sealed partial class MainWindow
         var state = sharedState ?? Availability(view, selection, executing: true);
         foreach (var item in menu.Items.OfType<MenuItem>())
         {
-            string header = item.Header as string ?? "";
-            var id = ContextMenuActions.IdFor(header);
-            if (id is "new" or "cut" or "copy" or "paste" or "rename" or "delete" or "quickview" or "compare")
+            string? rule = CommandId.Of(item) switch
             {
-                // Folder comparison remains a separate Tools action.
-                if (header == "Compare these folders") continue;
-                item.IsEnabled = header == "Paste into folder" && selection.Count == 1
-                    ? (_clipboardFiles || _clipboardImage) && FileAccessPolicy.WritableDirectory(selection[0].FullPath)
-                    : state.Allows(id);
-                if (id == "compare") item.ToolTip = state.CompareReason;
+                "copy" => "copy", "quick-view" => "quickview", "compare" => "compare",
+                "new" or "new-folder" => "new", "delete-permanently" => "delete",
+                _ => null, // compare-folders and the others are only added when they apply
+            };
+            if (rule != null) item.IsEnabled = state.Allows(rule);
+            if (rule is "copy" or "quickview" or "compare")
+            {
+                if (rule == "compare") item.ToolTip = state.CompareReason;
                 ToolTipService.SetShowOnDisabled(item, true);
             }
-            if (header is "New folder" or "New") item.IsEnabled = state.New;
-            if (header == "Delete permanently") item.IsEnabled = state.Delete;
             if (item.HasItems) ApplyMenuAvailability(item, view, selection, state);
         }
     }

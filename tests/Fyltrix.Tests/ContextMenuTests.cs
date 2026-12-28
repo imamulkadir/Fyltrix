@@ -248,7 +248,7 @@ public class ContextMenuUiTests
             try
             {
                 var sections = w.SidebarSections;
-                Assert.Equal(new[] { "QUICK ACCESS", "FAVOURITES", "RECENT", "THIS PC" }, sections.Where(s => s != "TAGS"));
+                Assert.Equal(new[] { "Quick access", "Favourites", "Recent", "This PC" }, sections.Where(s => s != "Tags"));
                 Sta.Render(w, "sidebar-order");
             }
             finally { w.Close(); }

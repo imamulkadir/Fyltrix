@@ -77,9 +77,9 @@ public sealed partial class MainWindow
         bool canModify = view?.CanModify == true;
         var available = sharedState ?? Availability();
         var list = new List<PaletteEntry>();
-        void Cmd(string title, string category, Action run, string? gesture = null, bool when = true, string? detail = null)
+        void Cmd(string title, string category, Action run, string? gesture = null, bool when = true, string? detail = null, string? id = null)
         {
-            if (when) list.Add(new PaletteEntry(title, category, run, gesture, detail));
+            if (when) list.Add(new PaletteEntry(title, category, run, gesture, detail) { Id = id ?? title });
         }
 
         // typed path → go there
@@ -98,8 +98,9 @@ public sealed partial class MainWindow
         Cmd("Refresh", "View", RefreshActive, "F5");
         Cmd("New tab", "Tabs", OpenNewTab, "Ctrl+T");
         Cmd("Close tab", "Tabs", () => { if (_active != null) CloseTab(_active); }, "Ctrl+W");
-        Cmd(Settings.PreviewVisible ? "Hide preview pane" : "Show preview pane", "View", () => SetPreviewVisible(!Settings.PreviewVisible), "Ctrl+P");
-        Cmd(Settings.ShowHidden ? "Hide hidden files" : "Show hidden files", "View", ToggleHidden, "Ctrl+H");
+        Cmd(Settings.PreviewVisible ? "Hide preview pane" : "Show preview pane", "View", () => SetPreviewVisible(!Settings.PreviewVisible), "Ctrl+P", id: "Show preview pane");
+        Cmd(Settings.SidebarCollapsed ? "Expand sidebar" : "Collapse sidebar", "View", ToggleSidebar, id: "Collapse sidebar");
+        Cmd(Settings.ShowHidden ? "Hide hidden files" : "Show hidden files", "View", ToggleHidden, "Ctrl+H", id: "Show hidden files");
         foreach (var (name, size, keys) in ViewChoices) Cmd($"{name} (this folder)", "View", () => SetView(size), keys, available.View);
         Cmd("Reset this folder's view", "View", ResetFolderView, null, view != null && Settings.HasOwnView(ViewKey(view)));
         Cmd("Quick view", "View", () => ToggleQuickView(null), "Space", available.QuickView);
@@ -127,7 +128,7 @@ public sealed partial class MainWindow
         Cmd("Paste", "Edit", Paste, "Ctrl+V", available.Paste);
         Cmd("Delete to Recycle Bin", "Edit", () => DeleteSelection(false), "Del", available.Delete);
         Cmd("Copy path", "Edit", () => SetClipboardText(string.Join(Environment.NewLine, sel.Select(s => s.FullPath))), "Ctrl+Shift+C", sel.Count > 0);
-        Cmd(_undo.CanUndo ? $"Undo: {_undo.NextDescription}" : "Undo", "Edit", Undo, "Ctrl+Z", _undo.CanUndo);
+        Cmd(_undo.CanUndo ? $"Undo: {_undo.NextDescription}" : "Undo", "Edit", Undo, "Ctrl+Z", _undo.CanUndo, id: "Undo");
         Cmd("Share on this network…", "Tools", () => ShareWith(sel.Select(s => s.FullPath)), null, sel.Count > 0);
         Cmd("Active shares…", "Tools", OpenShares);
         Cmd("Check for updates…", "Application", () => OpenUpdates());

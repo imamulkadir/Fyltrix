@@ -188,6 +188,17 @@ public sealed class VirtualizingWrapPanel : VirtualizingPanel, IScrollInfo
         return Math.Max(0, ItemCount - 1);
     }
 
+    /// <summary>The first item that can be seen (at least partly), or -1.</summary>
+    internal int FirstInView => ItemCount == 0 ? -1 : IndexAtY(_offset.Y);
+
+    /// <summary>Scrolls so that the item's row is the first one shown, if it isn't already.</summary>
+    internal void ShowFirst(int index)
+    {
+        if (index < 0 || index >= ItemCount || Position(FirstInView).Y == Position(index).Y) return;
+        var g = _groups[GroupIndexOf(index)];
+        SetVerticalOffset(index - g.Start < _columns ? g.Top : Position(index).Y); // with its heading
+    }
+
     /// <summary>The last item of the last row that starts above y.</summary>
     private int LastIndexAtY(double y)
     {

@@ -1,10 +1,10 @@
 :root {
-  --bg: #1b1b1f;
-  --bg2: #232329;
-  --bg3: #2c2c34;
-  --line: #3a3a44;
-  --fg: #e4e4e8;
-  --fg2: #a3a3ad;
+  --bg: #20232a;
+  --bg2: #262a32;
+  --bg3: #2c313a;
+  --line: #3a3f4a;
+  --fg: #eceef2;
+  --fg2: #a7adba;
   --accent: #5aa9ff;
   --add-bg: rgba(46, 160, 67, 0.22);
   --add-strong: rgba(46, 160, 67, 0.55);
@@ -158,7 +158,7 @@ table.diff thead th { position: sticky; top: 0; background: var(--bg3); text-ali
    preferred colour scheme of the preview engine) */
 @media (prefers-color-scheme: light) {
   :root {
-    --bg: #ffffff; --bg2: #f6f6f8; --bg3: #eaeaee; --line: #d9d9df; --fg: #1b1b1f; --fg2: #55555f; --accent: #0a64c2;
+    --bg: #ffffff; --bg2: #f6f8fb; --bg3: #edf1f6; --line: #d8dde5; --fg: #1b1e24; --fg2: #565d6a; --accent: #0a64c2;
     --add-bg: rgba(46, 160, 67, 0.15); --add-strong: rgba(46, 160, 67, 0.40);
     --del-bg: rgba(248, 81, 73, 0.14); --del-strong: rgba(248, 81, 73, 0.40);
     color-scheme: light;

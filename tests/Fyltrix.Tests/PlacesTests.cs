@@ -90,10 +90,11 @@ public class PlacesTests
                 Assert.Equal(LocationIcons.Favourite, StarGlyph());
                 var favRow = w.SidebarRows("Favourites").Single();
                 Assert.Equal(("Alpha", LocationIcons.Favourite), (favRow.Text, favRow.Glyph));
-                Assert.Equal(Hex(Theme.Brush("Accent")), Hex(favRow.Brush)); // the Quick Access colour, not yellow
+                Assert.Equal(Hex(Theme.Brush("Fg1")), Hex(favRow.Brush)); // this folder is open: its row is marked
                 Assert.NotNull(w.SectionAction("Favourites"));
 
                 Go(w, b);
+                Assert.Equal(Hex(Theme.Brush("Accent")), Hex(w.SidebarRows("Favourites").Single().Brush)); // the Quick Access colour, not yellow
                 Assert.Equal(LocationIcons.FavouriteOutline, StarGlyph()); // per folder
                 Click();
                 Assert.Equal(new[] { "Alpha", "Beta" }, w.SidebarRows("Favourites").Select(r => r.Text));
@@ -143,7 +144,7 @@ public class PlacesTests
                 Assert.DoesNotContain(AppSettings.Load().RecentFolders, f => AppSettings.SameFolder(f, dirs[1]));
 
                 w.ClearRecent(confirm: false); // "Clear Recent…" after its confirmation
-                Assert.DoesNotContain("RECENT", w.SidebarSections);
+                Assert.DoesNotContain("Recent", w.SidebarSections);
                 Assert.Empty(AppSettings.Load().RecentFolders);
                 Assert.All(dirs, d => Assert.True(Directory.Exists(d)));
                 Assert.Equal("keep", File.ReadAllText(t["Two/keep.txt"]));

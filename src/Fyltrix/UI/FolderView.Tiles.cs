@@ -70,6 +70,7 @@ public sealed partial class FolderView
         else
         {
             List.ItemContainerStyle = null; // back to the theme's details row style
+            FitNameColumn();
             List.ItemTemplate = null;
             List.ItemsPanel = _detailsPanel;
             List.View = _grid;

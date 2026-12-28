@@ -61,7 +61,7 @@ public sealed partial class MainWindow
         actions.Children.Add(view); actions.Children.Add(later); actions.Children.Add(options);
         DockPanel.SetDock(actions, Dock.Right); row.Children.Add(actions);
         updateBannerText = Dialogs.Note(""); updateBannerText.VerticalAlignment = VerticalAlignment.Center; row.Children.Add(updateBannerText);
-        updateBanner = new Border { Child = row, Background = Theme.Brush("Bg2"), Visibility = Visibility.Collapsed };
+        updateBanner = new Border { Child = row, Background = Theme.Brush("Bg2"), BorderBrush = Theme.Brush("Line"), BorderThickness = new Thickness(1), CornerRadius = Metrics.Now.RadiusField, Margin = new Thickness(Metrics.Now.BarInset, 0, Metrics.Now.BarInset, 8), Visibility = Visibility.Collapsed };
         return updateBanner;
     }
     private void RefreshUpdateStatus()

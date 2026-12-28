@@ -1,5 +1,49 @@
 # Installation and update infrastructure progress
 
+## Stage 1A, steps 3 and 4 — the rest of the main window (2026-12-29)
+
+Status: **Complete locally; owner review and on-screen checks pending.** Done together with steps 1 and 2 after the owner noted that the window did not yet look like the approved design.
+
+**Change (blue palette, dark and light):**
+- New colours in `Theme`; `viewer.css` uses the same ones, so previews match. Scroll bars now follow the theme.
+- Tabs are rounded and centred in a 44 px title bar. The address and search boxes are rounded fields on the window background.
+- The toolbar, file list and preview are one rounded panel (`FramePanels`). Sort and View always show their labels.
+- File rows are 34 px high (were about 24). Column lines appear only under the pointer; the sorted column is bold.
+- The Name column takes the free width until the user drags it. 72 px to the right of the columns stay empty for the folder menu and for dragging a selection.
+
+**Tests:** `Fyltrix.Tests` 724 tests. The last parallel run had 723 passes; the failure was the load-sensitive palette test in the regression matrix, which then passed alone twice.
+
+**Not verified:** a real screen (window snapping, full-screen preview, scaling, two monitors). Fewer rows fit than before; the Compact density in step 5 brings that back.
+
+**Next (needs owner approval):** step 5, colours (green, amber) and density.
+
+## Stage 1A, steps 1 and 2 — design groundwork and collapsible sidebar (2026-12-29)
+
+Status: **Steps 1 and 2 complete locally; owner review and on-screen checks pending.** Stage 1A as a whole is in progress.
+
+**Owner decisions (2026-12-29):** design direction **A, "Quiet panels"**, in three colours (blue, green, amber), each dark and light; blue stays the default. Decisions D1-D4 of the audit are approved. The owner also specified the collapsible sidebar, with reference images.
+
+**Step 1 - shared sizes and command IDs (no visible change)**
+- `UI/Metrics.cs`: the sizes the main window is built from. The colours and densities will be added in later steps.
+- `UI/CommandId.cs`: every built-in menu item has a permanent ID. Hiding and availability use the ID, not the caption (audit R8).
+- Extra toolbar buttons are still saved by the 0.1.14 palette caption, which is now the command's ID, so saved settings and rollback are unaffected. Buttons for commands whose caption changes (Undo, hidden files, preview) now keep working. Settings lists those under one fixed name.
+- Check: renders of the old and new build are identical, pixel for pixel, in dark and light.
+
+**Step 2 - collapsible sidebar**
+- `UI/MainWindow.Sidebar.cs` replaces sidebar code that was spread over three files. One list of sections and places is drawn in full or as a 48 px rail of icons; clicks, middle-click, context menus and drag-and-drop are the same code.
+- A button at the top, in the same place in both states, and a palette command (also available as a toolbar button). The change takes 180 ms, or none when Windows animations are off.
+- The rail has tooltips (drives: name, used, free and total) and lines instead of titles.
+- The row of the open folder is now marked. When a folder is listed more than once, only the first row is.
+- Kept while toggling: folder, tab, selection, and scroll position; in thumbnail views the first row in view is kept.
+- New setting `SidebarCollapsed`. The open width is remembered separately; its default is 240 (was 230) for profiles without a saved width.
+- Section titles are now in sentence case with a line below, as in the reference. Folding and Clear are unchanged.
+
+**Tests:** `Fyltrix.Tests` 723/723 (new: `CommandIdTests` 3, `SidebarTests` 7), `Fyltrix.Updates.Tests` 136/136, `Fyltrix.Packaging.Tests` 39/39, installer builder 10/10, release tooling 14/14.
+
+**Not verified:** the animation, hover and tooltips on a real screen; real drag-and-drop onto the rail; other display scalings than the 150 % render; the animation's smoothness in very large folders.
+
+**Known:** sidebar rows still can't be reached with the keyboard, as before (audit R10). The rest of the window followed in steps 3 and 4.
+
 ## Stage 0.6 — reliability fixes (2026-12-29)
 
 Status: **Complete locally; owner review and on-screen checks pending.** CI for Stage 0.5 passed on `9193a18` (tests, native launcher, Setup).

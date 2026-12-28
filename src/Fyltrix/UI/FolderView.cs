@@ -141,13 +141,14 @@ public sealed partial class FolderView : Grid
 
         // ---------- columns ----------
         _grid.AllowsColumnReorder = true;
-        _grid.Columns.Add(MakeColumn("Name", SortColumn.Name, 320, NameTemplate()));
-        _grid.Columns.Add(MakeColumn("Date modified", SortColumn.Modified, 150, TextTemplate(nameof(FileItem.ModifiedText), "Fg2")));
-        _typeColumn = MakeColumn("Type", SortColumn.Type, 170, TextTemplate(nameof(FileItem.TypeName), "Fg2"));
+        _nameColumn = MakeColumn("Name", SortColumn.Name, 320, NameTemplate());
+        _grid.Columns.Add(_nameColumn);
+        _grid.Columns.Add(MakeColumn("Date modified", SortColumn.Modified, 150, TextTemplate(nameof(FileItem.ModifiedText), "FgCell")));
+        _typeColumn = MakeColumn("Type", SortColumn.Type, 170, TextTemplate(nameof(FileItem.TypeName), "FgCell"));
         _grid.Columns.Add(_typeColumn);
-        _grid.Columns.Add(MakeColumn("Size", SortColumn.Size, 90, TextTemplate(nameof(FileItem.SizeText), "Fg2", right: true)));
+        _grid.Columns.Add(MakeColumn("Size", SortColumn.Size, 90, TextTemplate(nameof(FileItem.SizeText), "FgCell", right: true)));
         // tags are chips after the name (NameTemplate), not a column of their own
-        _folderColumn = MakeColumn("Folder", SortColumn.Folder, 320, TextTemplate(nameof(FileItem.Folder), "Fg3"));
+        _folderColumn = MakeColumn("Folder", SortColumn.Folder, 320, TextTemplate(nameof(FileItem.Folder), "FgCell"));
 
         List.View = _grid;
         List.SelectionMode = SelectionMode.Extended;
@@ -184,6 +185,9 @@ public sealed partial class FolderView : Grid
         _empty.TextAlignment = TextAlignment.Center;
         Children.Add(_empty);
 
+        ((INotifyPropertyChanged)_nameColumn).PropertyChanged += (_, e) => { if (e.PropertyName == nameof(GridViewColumn.Width) && !_fittingName) _nameWidthChosen = true; };
+        List.SizeChanged += (_, e) => { if (e.WidthChanged) FitNameColumn(); };
+
         InitializeMarquee();
 
         UpdateHeaders();
@@ -198,6 +202,7 @@ public sealed partial class FolderView : Grid
     {
         var header = new GridViewColumnHeader { Content = title, Tag = sort };
         _headers[sort] = header;
+        if (sort == SortColumn.Size) header.HorizontalContentAlignment = HorizontalAlignment.Right; // over the figures
         return new GridViewColumn { Header = header, Width = width, CellTemplate = template };
     }
 
@@ -378,10 +383,28 @@ public sealed partial class FolderView : Grid
         }
         double widest = _typeWidth;
         foreach (var name in items.Select(i => i.TypeName).Distinct()) if (!string.IsNullOrEmpty(name)) widest = Math.Max(widest, Measure(name));
-        widest = Math.Max(widest, Measure("Type  ▲") + 4); // the header with its sort arrow
+        widest = Math.Max(widest, Measure("Type  \u2191") + 10); // the header with its sort arrow
         _typeWidth = widest;
         double width = Math.Ceiling(widest + 22); // cell margins + a little air
         if (Math.Abs(_typeColumn.Width - width) > 0.5) _typeColumn.Width = width;
+        FitNameColumn();
+    }
+
+    private readonly GridViewColumn _nameColumn;
+    private bool _fittingName, _nameWidthChosen;
+    /// <summary>Kept free to the right of the columns: it is background, for the folder's menu and for dragging a selection.</summary>
+    private const double BackgroundStrip = 72;
+
+    /// <summary>The Name column takes the width the other columns leave, until the user drags it to a width of their own.</summary>
+    private void FitNameColumn()
+    {
+        if (_nameWidthChosen || Mode != ViewMode.Details || List.ActualWidth <= 0) return;
+        double others = _grid.Columns.Where(c => c != _nameColumn).Sum(c => double.IsNaN(c.Width) ? c.ActualWidth : c.Width);
+        double width = Math.Max(220, Math.Floor(List.ActualWidth - others - BackgroundStrip));
+        if (Math.Abs(_nameColumn.Width - width) < 1) return;
+        _fittingName = true;
+        try { _nameColumn.Width = width; }
+        finally { _fittingName = false; }
     }
 
     private void UpdateHeaders()
@@ -392,7 +415,11 @@ public sealed partial class FolderView : Grid
             [SortColumn.Size] = "Size", [SortColumn.Folder] = "Folder",
         };
         foreach (var (col, header) in _headers)
-            header.Content = names[col] + (col == Sort ? (Ascending ? "  ▲" : "  ▼") : "");
+        {
+            header.Content = names[col] + (col == Sort ? (Ascending ? "  \u2191" : "  \u2193") : "");
+            header.Foreground = Theme.Brush(col == Sort ? "Fg1" : "Fg2");
+            header.FontWeight = col == Sort ? FontWeights.SemiBold : FontWeights.Normal;
+        }
     }
 
     private void OnHeaderClick(object sender, RoutedEventArgs e)

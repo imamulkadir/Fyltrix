@@ -26,7 +26,8 @@ public sealed partial class MainWindow
 
     private UIElement BuildAddressBar()
     {
-        var host = new Grid { Margin = new Thickness(4, 6, 0, 6) };
+        var host = new Grid { Margin = new Thickness(4, 6, 0, 6), Height = Metrics.Now.FieldHeight };
+        _address.Background = Theme.Brush("Bg1");
         _address.Padding = new Thickness(8, 4, 8, 4);
         _address.Visibility = Visibility.Hidden; // keeps the bar's height; the breadcrumbs are shown over it
         System.Windows.Automation.AutomationProperties.SetName(_address, "Address");

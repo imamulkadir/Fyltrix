@@ -2,14 +2,14 @@
 
 Tracks the stages in the [roadmap](FYLTRIX_AGENT_IMPLEMENTATION_ROADMAP.md). The roadmap defines the scope; this file only records progress. A stage may start only when the owner approves **that** stage.
 
-**Current position:** Stage 0.6 is complete locally and waiting for owner review. **No later stage is authorized.**
+**Current position:** Stage 1A is in progress: steps 1 to 4 are complete locally and waiting for owner review. **No later stage is authorized.**
 
 | Stage | Title | Status | Date | Source |
 |---|---|---|---|---|
 | 0 | Audit, baseline, architecture | Complete; owner committed it as `a67d355` | 2026-12-28 | `90155679` |
 | 0.5 | .NET 10 upgrade | Complete; CI passed, owner acceptance pending | 2026-12-28 | `9193a18` |
-| 0.6 | Reliability fixes (R1, R2, R3, test dialogs) | Complete locally; owner review pending | 2026-12-29 | based on `9193a18` |
-| 1A | Design system and main window | Not authorized | – | – |
+| 0.6 | Reliability fixes (R1, R2, R3, test dialogs) | Complete; owner committed it as `6cee63d` | 2026-12-29 | `6cee63d` |
+| 1A | Design system and main window | In progress (direction A approved); steps 1–4 done | 2026-12-29 | based on `6cee63d` |
 | 1B | Settings as a tab | Not authorized | – | – |
 | 1C | Logo | Not authorized | – | – |
 | 2A | Dual panes | Not authorized | – | – |
@@ -23,6 +23,17 @@ Tracks the stages in the [roadmap](FYLTRIX_AGENT_IMPLEMENTATION_ROADMAP.md). The
 | 5A | FTP / SFTP | Not authorized | – | – |
 | 5B | Cloud storage | Not authorized | – | – |
 | 6 | Default file manager | Not authorized | – | – |
+
+## Stage 1A steps
+
+| Step | Content | Status |
+|---|---|---|
+| 1 | Shared sizes, command IDs; no visible change | Done |
+| 2 | Collapsible sidebar (owner specification) | Done |
+| 3 | Title bar, tabs, address bar, rounded panels | Done |
+| 4 | Toolbar, file list, status bar | Done |
+| 5 | Colours (blue, green, amber) and density (Compact, Default, Comfortable) | Proposed |
+| 6 | On-screen acceptance: themes, scaling, two monitors | Proposed |
 
 ## Stage 0 evidence
 
