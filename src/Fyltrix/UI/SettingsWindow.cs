@@ -42,6 +42,8 @@ public sealed partial class SettingsWindow : DialogWindow
     internal TabControl Tabs { get; } = new();
     internal ComboBox DefaultView { get; }
     internal ComboBox SidebarIconChoice { get; }
+    internal ComboBox ColourChoice { get; }
+    internal ComboBox DensityChoice { get; }
     internal Button ResetViewsButton { get; }
     /// <summary>Asks before "Reset all folder views" (tests answer it themselves).</summary>
     internal Func<int, bool> ConfirmResetViews { get; set; }
@@ -70,7 +72,13 @@ public sealed partial class SettingsWindow : DialogWindow
         var look = Page("Appearance");
         var theme = Dialogs.Combo(new[] { ("Dark", Core.ThemeMode.Dark), ("Light", Core.ThemeMode.Light), ("Same as Windows", Core.ThemeMode.System) }, s.Theme);
         theme.Width = 220; theme.HorizontalAlignment = HorizontalAlignment.Left;
-        look.Children.Add(Dialogs.Field($"Theme (applies the next time {ProductBranding.Name} starts)", theme));
+        ColourChoice = Dialogs.Combo(new[] { ("Blue", ThemeColour.Blue), ("Green", ThemeColour.Green), ("Amber", ThemeColour.Amber) }, s.Colour);
+        DensityChoice = Dialogs.Combo(new[] { ("Compact", Density.Compact), ("Default", Density.Default), ("Comfortable", Density.Comfortable) }, s.Density);
+        foreach (var box in new[] { ColourChoice, DensityChoice }) { box.Width = 220; box.HorizontalAlignment = HorizontalAlignment.Left; }
+        look.Children.Add(Dialogs.Field("Theme", theme));
+        look.Children.Add(Dialogs.Field("Colour", ColourChoice));
+        look.Children.Add(Dialogs.Field("Size of rows and bars", DensityChoice));
+        look.Children.Add(Dialogs.Note($"Theme, colour and size apply the next time {ProductBranding.Name} starts."));
         var ext = Check(look, "Show file extensions (report.pdf rather than report)", s.ShowExtensions);
         var hidden = Check(look, "Show hidden files", s.ShowHidden);
         var tabIcons = Check(look, "Show folder icons in tabs", s.ShowTabIcons);
@@ -81,6 +89,8 @@ public sealed partial class SettingsWindow : DialogWindow
         saves.Add(() =>
         {
             s.Theme = Dialogs.Selected<Core.ThemeMode>(theme);
+            s.Colour = Dialogs.Selected<ThemeColour>(ColourChoice);
+            s.Density = Dialogs.Selected<Density>(DensityChoice);
             s.ShowExtensions = ext.IsChecked == true;
             s.ShowHidden = hidden.IsChecked == true;
             s.ShowTabIcons = tabIcons.IsChecked == true;

@@ -20,7 +20,7 @@ public sealed partial class MainWindow
     private void OpenSettings() => OpenSettings(null);
     private void OpenSettings(string? tab)
     {
-        var before = (Settings.ShowHidden, Settings.ShowExtensions, Settings.SearchFinds, Settings.Theme);
+        var before = (Settings.ShowHidden, Settings.ShowExtensions, Settings.SearchFinds, Look: (Settings.Theme, Settings.Colour, Settings.Density));
         var dlg = new SettingsWindow(this, Settings, _templates, WindowsNewTypes(), SettingsHostFor());
         if (tab != null) dlg.SelectTab(tab);
         bool saved = (SettingsDialogForTest != null ? SettingsDialogForTest(dlg) : dlg.ShowDialog()) == true;
@@ -28,7 +28,7 @@ public sealed partial class MainWindow
         if (!saved) return;
         ApplySettings(before.ShowHidden != Settings.ShowHidden || before.ShowExtensions != Settings.ShowExtensions,
                       before.SearchFinds != Settings.SearchFinds);
-        SetStatus(before.Theme != Settings.Theme ? $"Settings saved. The new theme applies the next time {ProductBranding.Name} starts." : "Settings saved.");
+        SetStatus(before.Look != (Settings.Theme, Settings.Colour, Settings.Density) ? $"Settings saved. The new look applies the next time {ProductBranding.Name} starts." : "Settings saved.");
     }
 
     internal Func<SettingsWindow, bool?>? SettingsDialogForTest { get; set; }

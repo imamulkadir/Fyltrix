@@ -296,7 +296,8 @@ LAN sharing may require administrator approval for a firewall rule and appropria
 
 Make Fyltrix work the way you prefer.
 
-- Light, Dark, and System themes.
+- Light, Dark, and System themes, each in blue, green, or amber.
+- Compact, default, and comfortable sizes for rows and bars.
 - Customizable toolbar buttons and labels.
 - Configurable context menu actions.
 - Per-folder view preferences.
@@ -310,7 +311,7 @@ Make Fyltrix work the way you prefer.
 
 The default toolbar keeps **+ New** as icon and text; Cut, Copy, Paste, Rename, and Delete use icons with tooltips. File-operation labels and secondary labels can be enabled independently. **Settings** stays immediately before the rightmost **Preview** button. Toolbar visibility and extra commands are customizable, with a restore-default option.
 
-Settings changes apply when saved; themes apply on the next launch. Defaults include System theme, visible extensions, hidden files excluded, restored tabs, remembered folder views, HTML scripts off, and automation off. Explicit saved preferences take precedence over defaults.
+Settings changes apply when saved; theme, colour, and size apply on the next launch. Defaults include System theme, visible extensions, hidden files excluded, restored tabs, remembered folder views, HTML scripts off, and automation off. Explicit saved preferences take precedence over defaults.
 
 ---
 

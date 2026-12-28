@@ -107,7 +107,17 @@ internal static class Program
         IntPtr paletteH = IntPtr.Zero;
         string Name(IntPtr h) => h == ownerH ? "app" : h == IntPtr.Zero ? "none" : h == paletteH ? "palette" : $"other 0x{h:X}";
         owner.Activated += (_, _) => log.Add("app activated");
-        owner.Deactivated += (_, _) => log.Add("app deactivated");
+        var sinceClosed = new System.Diagnostics.Stopwatch();
+        bool taken = false;
+        owner.Deactivated += (_, _) =>
+        {
+            GetWindowThreadProcessId(GetForegroundWindow(), out int pid);
+            string who = "?";
+            try { who = pid == Environment.ProcessId ? "this process" : System.Diagnostics.Process.GetProcessById(pid).ProcessName; } catch (ArgumentException) { }
+            // Closing the palette moves activation at once. Later, another program took it: that says nothing about Fyltrix.
+            taken |= pid != Environment.ProcessId && sinceClosed.ElapsedMilliseconds > 100;
+            log.Add($"app deactivated; foreground: {who}" + (sinceClosed.IsRunning ? $", {sinceClosed.ElapsedMilliseconds} ms after the palette closed" : ""));
+        };
         SetActiveWindow(ownerH);
         DoEvents(300);
 
@@ -115,7 +125,7 @@ internal static class Program
         {
             var p = new CommandPalette(owner, _ => new[] { new PaletteEntry("Harmless test command", "Test", () => log.Add("command ran")) });
             p.SourceInitialized += (_, _) => { paletteH = new WindowInteropHelper(p).Handle; Cloak(paletteH); };
-            p.Closed += (_, _) => log.Add("palette closed");
+            p.Closed += (_, _) => { log.Add("palette closed"); sinceClosed.Restart(); };
             p.Show();
             for (int i = 0; i < 30 && GetActiveWindow() != paletteH; i++) DoEvents(100); // a busy machine is slower
             DoEvents(200);
@@ -131,22 +141,30 @@ internal static class Program
             return active + (p.IsVisible ? " (palette still open)" : "");
         }
 
-        var p1 = Open();
-        log.Add("-- click on the app --");
-        SetActiveWindow(ownerH);
-        result["afterClickAway"] = After("click away", p1);
-
-        var p2 = Open();
-        log.Add("-- Esc --");
-        var target = (IInputElement)Keyboard.FocusedElement ?? p2;
-        var source = PresentationSource.FromVisual(p2)!;
-        target.RaiseEvent(new KeyEventArgs(Keyboard.PrimaryDevice, source, 0, Key.Escape) { RoutedEvent = Keyboard.PreviewKeyDownEvent });
-        result["afterEscape"] = After("Esc", p2);
-
-        var p3 = Open();
-        log.Add("-- run a command --");
-        p3.RunSelected();
-        result["afterCommand"] = After("command", p3);
+        // one way of closing the palette, again when another program interfered
+        string Round(string what, Action<CommandPalette> close)
+        {
+            for (int attempt = 1; ; attempt++)
+            {
+                SetActiveWindow(ownerH);
+                DoEvents(100);
+                var p = Open();
+                taken = false;
+                log.Add($"-- {what} --");
+                close(p);
+                var active = After(what, p);
+                if (active == "app" || !taken || attempt == 4) return active;
+                log.Add("another program took the focus: again");
+            }
+        }
+        result["afterClickAway"] = Round("click away", _ => SetActiveWindow(ownerH));
+        result["afterEscape"] = Round("Esc", p =>
+        {
+            var target = (IInputElement)Keyboard.FocusedElement ?? p;
+            var source = PresentationSource.FromVisual(p)!;
+            target.RaiseEvent(new KeyEventArgs(Keyboard.PrimaryDevice, source, 0, Key.Escape) { RoutedEvent = Keyboard.PreviewKeyDownEvent });
+        });
+        result["afterCommand"] = Round("command", p => p.RunSelected());
         result["commandRan"] = log.Contains("command ran");
         result["appMinimized"] = IsIconic(ownerH);
         result["log"] = log.ToList();
@@ -157,7 +175,8 @@ internal static class Program
     {
         SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext(Dispatcher.CurrentDispatcher));
         var app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
-        Theme.Use(mode);
+        Theme.Use(mode, Enum.Parse<ThemeColour>(Environment.GetEnvironmentVariable("RENDER_COLOUR") ?? "Blue"));
+        Metrics.Use(Enum.Parse<Density>(Environment.GetEnvironmentVariable("RENDER_DENSITY") ?? "Default"));
         Theme.Apply(app);
         AppSettings.Folder = Path.Combine(folder, "_settings");
         Fyltrix.Preview.PreviewPane.WebDataFolder = Path.Combine(folder, "_webview2");
@@ -285,5 +304,7 @@ internal static class Program
     [DllImport("user32.dll")] private static extern bool IsIconic(IntPtr hwnd);
     [DllImport("user32.dll")] private static extern IntPtr SetActiveWindow(IntPtr hwnd);
     [DllImport("user32.dll")] private static extern IntPtr GetActiveWindow();
+    [DllImport("user32.dll")] private static extern IntPtr GetForegroundWindow();
+    [DllImport("user32.dll")] private static extern uint GetWindowThreadProcessId(IntPtr hwnd, out int pid);
     [DllImport("dwmapi.dll")] private static extern int DwmSetWindowAttribute(IntPtr hwnd, int attr, ref int value, int size);
 }

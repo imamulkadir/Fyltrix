@@ -6,6 +6,7 @@
   --fg: #eceef2;
   --fg2: #a7adba;
   --accent: #5aa9ff;
+  --sel: #24496f;
   --add-bg: rgba(46, 160, 67, 0.22);
   --add-strong: rgba(46, 160, 67, 0.55);
   --del-bg: rgba(248, 81, 73, 0.20);
@@ -29,7 +30,7 @@ body { display: flex; flex-direction: column; }
 #toolbar button, #toolbar label { background: var(--bg3); color: var(--fg); border: 1px solid var(--line);
   border-radius: 4px; padding: 3px 9px; font: inherit; cursor: pointer; display: inline-flex; gap: 5px; align-items: center; }
 #toolbar button:hover, #toolbar label:hover { border-color: var(--accent); }
-#toolbar button.on { background: #24496f; border-color: var(--accent); }
+#toolbar button.on { background: var(--sel); border-color: var(--accent); }
 #toolbar .stat { color: var(--fg2); }
 #toolbar .stat b.add { color: #7ee787; } #toolbar .stat b.del { color: #ff8a80; }
 
@@ -158,13 +159,12 @@ table.diff thead th { position: sticky; top: 0; background: var(--bg3); text-ali
    preferred colour scheme of the preview engine) */
 @media (prefers-color-scheme: light) {
   :root {
-    --bg: #ffffff; --bg2: #f6f8fb; --bg3: #edf1f6; --line: #d8dde5; --fg: #1b1e24; --fg2: #565d6a; --accent: #0a64c2;
+    --bg: #ffffff; --bg2: #f6f8fb; --bg3: #edf1f6; --line: #d8dde5; --fg: #1b1e24; --fg2: #565d6a; --accent: #0a64c2; --sel: #cce3fb;
     --add-bg: rgba(46, 160, 67, 0.15); --add-strong: rgba(46, 160, 67, 0.40);
     --del-bg: rgba(248, 81, 73, 0.14); --del-strong: rgba(248, 81, 73, 0.40);
     color-scheme: light;
   }
   .msg.error h2 { color: #c42b1c; }
-  #toolbar button.on { background: #cce3fb; }
   #toolbar .stat b.add { color: #1a7f37; } #toolbar .stat b.del { color: #c42b1c; }
   .code .gutter, .json .sum, table.grid td.rn, table.grid th.rn, .hex .off, table.diff td.n { color: #85858f; }
   .banner, table.archive span.tag { background: #fff4ce; color: #6b4e00; border-color: #e8d48a; }

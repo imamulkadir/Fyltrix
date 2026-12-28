@@ -1,4 +1,5 @@
 using System.Windows;
+using Fyltrix.Core;
 
 namespace Fyltrix.UI;
 
@@ -7,7 +8,23 @@ namespace Fyltrix.UI;
 /// change it; everything reads <see cref="Now"/>.</summary>
 internal sealed record Metrics
 {
-    public static Metrics Now { get; } = new();
+    public static Metrics Now { get; private set; } = new();
+
+    /// <summary>Chooses the density (before <see cref="Theme.Apply"/>, whose styles read it; once at startup).</summary>
+    public static void Use(Density density) => Now = density switch
+    {
+        Density.Compact => new()
+        {
+            TitleBarHeight = 36, FieldHeight = 30, ToolbarButtonHeight = 28, StatusBarHeight = 26, FileRowHeight = 26,
+            RowPadding = new(8, 3.5, 8, 3.5), RailRowHeight = 28,
+        },
+        Density.Comfortable => new()
+        {
+            TitleBarHeight = 44, FieldHeight = 38, ToolbarButtonHeight = 36, StatusBarHeight = 34, FileRowHeight = 42,
+            RowPadding = new(8, 8.5, 8, 8.5), RailRowHeight = 38,
+        },
+        _ => new(),
+    };
 
     // ---- text ----
     public double TextBody { get; init; } = 13;

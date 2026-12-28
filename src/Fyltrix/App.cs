@@ -90,7 +90,8 @@ public sealed class App : Application
         try { settings = trial == null ? AppSettings.Load() : AppSettings.LoadForUpdateTrial(); }
         catch { Environment.ExitCode = 4; return; }
         if (trial != null) { settings.AutomationEnabled = false; settings.ConfirmCloseTabs = false; }
-        Theme.Use(settings.Theme); // the palette is fixed for this run (Settings says a restart applies a new one)
+        Metrics.Use(settings.Density);
+        Theme.Use(settings.Theme, settings.Colour); // the palette is fixed for this run (Settings says a restart applies a new one)
         Theme.Apply(app);
         var window = new MainWindow(settings, args.Length > 0 ? args[0] : null);
         app.MainWindow = window;

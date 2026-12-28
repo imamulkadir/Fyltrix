@@ -73,16 +73,108 @@ public static class Theme
         ["Ok"] = "#107C10",
     };
 
+    // Green and Amber replace the blue tones; what they don't name (warnings, icon colours) is shared.
+    private static readonly Dictionary<string, string> GreenDark = new()
+    {
+        ["Bg0"] = "#0E1311",
+        ["Bg1"] = "#171D1A",
+        ["Bg2"] = "#1D2420",
+        ["Bg3"] = "#232B27",
+        ["Hover"] = "#26302B",
+        ["Sel"] = "#1D4A34",
+        ["SelInactive"] = "#263A30",
+        ["Line"] = "#2A342F",
+        ["Fg1"] = "#E5ECE8",
+        ["Fg2"] = "#9AA7A0",
+        ["Fg3"] = "#76837C",
+        ["FgCell"] = "#B8E5ECE8",
+        ["Scroll"] = "#3E4A44",
+        ["ScrollHover"] = "#5D6B64",
+        ["Strip"] = "#080B0A",
+        ["Accent"] = "#4FD18B",
+    };
+
+    private static readonly Dictionary<string, string> GreenLight = new()
+    {
+        ["Bg0"] = "#E8EDEA",
+        ["Bg1"] = "#FFFFFF",
+        ["Bg2"] = "#F5F8F6",
+        ["Bg3"] = "#E9EFEB",
+        ["Hover"] = "#E6ECE8",
+        ["Sel"] = "#C9EAD7",
+        ["SelInactive"] = "#DEE8E2",
+        ["Line"] = "#CDD6D0",
+        ["Fg1"] = "#16201B",
+        ["Fg2"] = "#516058",
+        ["Fg3"] = "#6D7C74",
+        ["FgCell"] = "#B816201B",
+        ["Scroll"] = "#BCC8C1",
+        ["ScrollHover"] = "#93A199",
+        ["Strip"] = "#D2DBD6",
+        ["Accent"] = "#0B7A45",
+    };
+
+    private static readonly Dictionary<string, string> AmberDark = new()
+    {
+        ["Bg0"] = "#191919",
+        ["Bg1"] = "#242424",
+        ["Bg2"] = "#2B2B2B",
+        ["Bg3"] = "#313131",
+        ["Hover"] = "#333333",
+        ["Sel"] = "#4A3B17",
+        ["SelInactive"] = "#3B3529",
+        ["Line"] = "#3A3A3A",
+        ["Fg1"] = "#F0EFED",
+        ["Fg2"] = "#ADABA7",
+        ["Fg3"] = "#868480",
+        ["FgCell"] = "#B8F0EFED",
+        ["Scroll"] = "#4C4C4C",
+        ["ScrollHover"] = "#6E6E6E",
+        ["Strip"] = "#111111",
+        ["Accent"] = "#F2B93B",
+    };
+
+    private static readonly Dictionary<string, string> AmberLight = new()
+    {
+        ["Bg0"] = "#EFEFF1",
+        ["Bg1"] = "#FFFFFF",
+        ["Bg2"] = "#F7F7F8",
+        ["Bg3"] = "#F0F0F2",
+        ["Hover"] = "#EBEBED",
+        ["Sel"] = "#FCE9BE",
+        ["SelInactive"] = "#EFEAE0",
+        ["Line"] = "#DADADD",
+        ["Fg1"] = "#1D1D1F",
+        ["Fg2"] = "#5C5C61",
+        ["Fg3"] = "#77777D",
+        ["FgCell"] = "#B81D1D1F",
+        ["Scroll"] = "#C6C6CA",
+        ["ScrollHover"] = "#9C9CA2",
+        ["Strip"] = "#DADADD",
+        ["Accent"] = "#8A5A00",
+    };
+
     public static Dictionary<string, string> Colors { get; private set; } = Dark;
     public static bool IsLight { get; private set; }
 
     /// <summary>Chooses the palette (before <see cref="Apply"/>; Fyltrix does it once at startup).</summary>
-    public static void Use(Core.ThemeMode mode)
+    public static void Use(Core.ThemeMode mode, Core.ThemeColour colour = Core.ThemeColour.Blue)
     {
         IsLight = mode == Core.ThemeMode.Light || (mode == Core.ThemeMode.System && WindowsUsesLightTheme());
-        Colors = IsLight ? Light : Dark;
+        var tones = colour switch
+        {
+            Core.ThemeColour.Green => IsLight ? GreenLight : GreenDark,
+            Core.ThemeColour.Amber => IsLight ? AmberLight : AmberDark,
+            _ => null,
+        };
+        Colors = new Dictionary<string, string>(IsLight ? Light : Dark);
+        if (tones != null) foreach (var (key, value) in tones) Colors[key] = value;
         Brushes.Clear();
     }
+
+    /// <summary>The palette for the preview pages, appended to their style sheet so that they match the window.</summary>
+    internal static string ViewerVariables() =>
+        $"\n:root {{ --bg: {Colors["Bg1"]}; --bg2: {Colors["Bg2"]}; --bg3: {Colors["Bg3"]}; --line: {Colors["Line"]}; --fg: {Colors["Fg1"]}; --fg2: {Colors["Fg2"]}; --accent: {Colors["Accent"]}; --sel: {Colors["Sel"]}; }}\n";
 
     /// <summary>Windows' "app mode" (Settings → Personalisation → Colours).</summary>
     public static bool WindowsUsesLightTheme()
@@ -170,6 +262,30 @@ public static class Theme
           <Trigger Property=""IsMouseOver"" Value=""True""><Setter TargetName=""Bd"" Property=""Background"" Value=""{C("Hover")}""/></Trigger>
           <Trigger Property=""IsPressed"" Value=""True""><Setter TargetName=""Bd"" Property=""Background"" Value=""{C("Sel")}""/></Trigger>
           <Trigger Property=""IsEnabled"" Value=""False""><Setter Property=""Opacity"" Value=""0.4""/></Trigger>
+        </ControlTemplate.Triggers>
+      </ControlTemplate>
+    </Setter.Value>
+  </Setter>
+</Style>";
+
+        // A tab's close button: its box is an overlay, so it also shows on the active tab and on a tab under the pointer
+        yield return $@"
+<Style x:Key=""FlTabClose"" TargetType=""Button"">
+  <Setter Property=""Cursor"" Value=""Hand""/>
+  <Setter Property=""Focusable"" Value=""False""/>
+  <Setter Property=""Foreground"" Value=""{C("Fg2")}""/>
+  <Setter Property=""Template"">
+    <Setter.Value>
+      <ControlTemplate TargetType=""Button"">
+        <Border x:Name=""Bd"" Width=""22"" Height=""22"" CornerRadius=""5"" Background=""Transparent"">
+          <ContentPresenter HorizontalAlignment=""Center"" VerticalAlignment=""Center""/>
+        </Border>
+        <ControlTemplate.Triggers>
+          <Trigger Property=""IsMouseOver"" Value=""True"">
+            <Setter TargetName=""Bd"" Property=""Background"" Value=""{(IsLight ? "#2B000000" : "#38FFFFFF")}""/>
+            <Setter Property=""Foreground"" Value=""{C("Fg1")}""/>
+          </Trigger>
+          <Trigger Property=""IsPressed"" Value=""True""><Setter TargetName=""Bd"" Property=""Background"" Value=""{(IsLight ? "#45000000" : "#55FFFFFF")}""/></Trigger>
         </ControlTemplate.Triggers>
       </ControlTemplate>
     </Setter.Value>

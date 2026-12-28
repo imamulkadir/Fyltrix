@@ -390,7 +390,8 @@ public sealed partial class MainWindow : Window, IFolderHost
     private Tab AddTab(string path, bool activate, string? select = null)
     {
         var title = new TextBlock { VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis, Margin = new Thickness(6, 0, 4, 0) };
-        var close = new Button { Content = Theme.Icon("\uE711", 9, "Fg2"), Padding = new Thickness(5), ToolTip = "Close tab (Ctrl+W)", VerticalAlignment = VerticalAlignment.Center, Focusable = false };
+        var close = new Button { Content = "\uE711", FontFamily = new FontFamily(Theme.IconFont), FontSize = 10, ToolTip = "Close tab (Ctrl+W)", VerticalAlignment = VerticalAlignment.Center };
+        close.SetResourceReference(StyleProperty, "FlTabClose");
         var icon = Theme.Icon(LocationIcons.Folder, 13, LocationIcons.Brush); // set per location in UpdateTabHeader
         var sp = new Grid { Margin = new Thickness(12, 0, 6, 0) };
         sp.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });

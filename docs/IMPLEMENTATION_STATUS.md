@@ -4,6 +4,22 @@ Keep this file current. An agent resuming after context compaction should read i
 
 ## Current state (read first)
 
+### Stage 1A, step 5 — colours and sizes; tab close button; random test failures (2026-12-29)
+
+Status: **Complete locally; owner review and on-screen checks pending.** Based on `1894080`.
+
+- **Colours:** blue (default), green and amber, each dark and light (`ThemeColour`, `Theme.Use`). Warnings and the multicolour icon colours are shared. Preview pages get the same colours: `PreviewServer` appends them to `viewer.css`, and the toolbar's active button and the audio waveform follow them.
+- **Sizes:** Compact, Default, Comfortable (`Density`, `Metrics.Use`): file rows 26, 34 or 42 px, with matching sidebar rows, title bar, address, toolbar and status bar. Default is unchanged.
+- **Settings > Appearance** has both next to Theme. All three apply at the next start. New settings `Colour` and `Density`; nothing was renamed or removed.
+- **Tab close button:** a 22 px box and a brighter cross under the pointer, visible on the active tab and on a tab that is itself highlighted (style `FlTabClose`).
+- **Two tests that failed at random:** both were test problems, not faults in Fyltrix. In the palette test another program took the focus after the palette had closed; that attempt is now repeated, up to four times. It still fails if Fyltrix itself loses activation. The custom-action test read a file that `cmd` was still writing; it now waits.
+
+**Tests:** `Fyltrix.Tests` 734 of 734 in four parallel parts, including six new ones in `LookTests` (contrast in all six palettes, saving, row heights, close button, preview colour). The other test projects were not run again: their sources did not change.
+
+**Not verified:** a real screen. The images were rendered off-screen. Speed was not measured again; listing and selection code did not change.
+
+**Next (needs owner approval):** step 6, on-screen acceptance.
+
 ### Stage 1A follow-up — Explorer-style tabs, toggle position, icon styles (2026-12-29)
 
 Status: **Complete locally; owner review pending.** The owner chose each point from options; based on `0cfbf17`.

@@ -4,6 +4,10 @@ namespace Fyltrix.Core;
 
 public enum SearchScope { Subfolders, CurrentFolder }
 public enum ThemeMode { Dark, Light, System }
+/// <summary>The colour of accents, selection and backgrounds, in dark and in light.</summary>
+public enum ThemeColour { Blue, Green, Amber }
+/// <summary>How much space rows and bars take.</summary>
+public enum Density { Default, Compact, Comfortable }
 /// <summary>The preview pane when Fyltrix starts: as it was left, or always on / off.</summary>
 public enum PreviewStartup { Remember, Show, Hide }
 /// <summary>Where a new tab (Ctrl+T, +) opens.</summary>
@@ -203,6 +207,10 @@ public sealed class AppSettings
     // ---- appearance ----
     /// <summary>Dark, Light, or follow Windows (applies when Fyltrix starts).</summary>
     public ThemeMode Theme { get; set; } = ApplicationDefaults.Theme;
+    /// <summary>Applies when Fyltrix starts, like <see cref="Theme"/>.</summary>
+    public ThemeColour Colour { get; set; }
+    /// <summary>Applies when Fyltrix starts.</summary>
+    public Density Density { get; set; }
     /// <summary>File names with their extension (report.pdf) or without (report), like Explorer's option.</summary>
     public bool ShowExtensions { get; set; } = true;
     public bool ShowTabIcons { get; set; } = true;

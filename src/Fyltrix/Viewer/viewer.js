@@ -736,11 +736,12 @@ async function drawWaveform(src, canvas, media) {
     canvas.width = w;
     const ctx = canvas.getContext('2d');
     const step = Math.max(1, Math.floor(data.length / w));
+    const accent = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim();
     const played = media.duration ? media.currentTime / media.duration * w : 0;
     for (let x = 0; x < w; x++) {
       let min = 1, max = -1;
       for (let i = x * step, end = Math.min(data.length, i + step); i < end; i++) { const v = data[i]; if (v < min) min = v; if (v > max) max = v; }
-      ctx.fillStyle = x < played ? '#5aa9ff' : '#4a4a55';
+      ctx.fillStyle = x < played ? accent : '#4a4a55';
       ctx.fillRect(x, (1 - max) * h / 2, 1, Math.max(1, (max - min) * h / 2));
     }
   };

@@ -76,6 +76,7 @@ public static class PreviewServer
             var s = Assembly.GetExecutingAssembly().GetManifestResourceStream(resName)!;
             var ms = new MemoryStream();
             s.CopyTo(ms);
+            if (rel == "viewer.css") ms.Write(System.Text.Encoding.UTF8.GetBytes(UI.Theme.ViewerVariables())); // the chosen colours
             ms.Position = 0;
             return new Reply(ms, 200, "OK", $"Content-Type: {ContentType(rel)}\r\nCache-Control: no-store");
         }

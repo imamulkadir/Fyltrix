@@ -78,9 +78,8 @@ public class MonitorPlacementTests
     {
         var r = Probe("paletteclick", maximized);
         string info = r.GetProperty("log").ToString();
-        Assert.Equal("app", r.GetProperty("afterClickAway").GetString());
-        Assert.Equal("app", r.GetProperty("afterEscape").GetString());
-        Assert.Equal("app", r.GetProperty("afterCommand").GetString());
+        foreach (var way in new[] { "afterClickAway", "afterEscape", "afterCommand" })
+            Assert.True(r.GetProperty(way).GetString() == "app", $"{way}: {r.GetProperty(way).GetString()}\n{info}");
         Assert.True(r.GetProperty("commandRan").GetBoolean(), info);
         Assert.False(r.GetProperty("appMinimized").GetBoolean(), info);
     }

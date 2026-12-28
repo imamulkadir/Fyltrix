@@ -45,8 +45,15 @@ public class CustomActionTests
         };
         action.Run(new[] { tricky });
         var deadline = DateTime.UtcNow.AddSeconds(10);
-        while (!File.Exists(Path.Combine(dest, "a&b.txt")) && DateTime.UtcNow < deadline) Thread.Sleep(100);
-        Assert.Equal("payload", File.ReadAllText(Path.Combine(dest, "a&b.txt")));
+        string? copied = null;
+        while (copied != "payload" && DateTime.UtcNow < deadline)
+        {
+            // the file appears before cmd has finished writing it
+            try { copied = File.ReadAllText(Path.Combine(dest, "a&b.txt")); }
+            catch (IOException) { }
+            if (copied != "payload") Thread.Sleep(50);
+        }
+        Assert.Equal("payload", copied);
         Assert.False(File.Exists(Path.Combine(t.Path, "b.txt"))); // "&b.txt" was not run as a second command
     }
 }
