@@ -149,3 +149,29 @@ Compare the median of at least three runs on this computer with the machine othe
 | Private memory at start (Fyltrix process) | 125 MB |
 | Search 111,000 files | 0.6 s |
 | Select All | No limit until R1 is fixed. Target after the fix: 100 ms for 1,000 files, 500 ms for 10,000 |
+
+## 11. .NET 10 comparison (Stage 0.5)
+
+Measured 2026-12-28 on the same computer, with .NET 8 (8.0.34) and .NET 10 (10.0.16) builds run in alternating order. Each value is the median of three runs; two runs for 100,000 files and file operations. Raw results: [STAGE05_BENCHMARK.json](STAGE05_BENCHMARK.json).
+
+| Measurement | .NET 8 | .NET 10 | |
+|---|---:|---:|---|
+| Startup to first folder | 1.51 s | 1.68 s | **slower, every run** ¹ |
+| First thumbnail grid ready | 574 ms | 638 ms | slower ¹ |
+| Private memory at start | 100 MB | 99 MB | same |
+| Private memory after closing the preview | 140 MB | 152 MB | slightly higher |
+| Open 10,000 / 100,000 files | 205 / 1,080 ms | 223 / 992 ms | mixed |
+| Sort 100,000 by name / by date | 765 / 248 ms | 615 / 374 ms | faster / slower ² |
+| Page down, 10,000 files: Details / tiles | 23 / 35 ms | 24 / 32 ms | same |
+| Search, many matches | 380 ms | 364 ms | same |
+| Search, no match | 141 ms | 263 ms | slower; within the Stage 0 range (133–266 ms) |
+| Copy 1,000 small files | 4.76 s | 4.67 s | same |
+| Worst input wait during a copy | 277 ms | 207 ms | better |
+| Create a ZIP | 8.9 s | 7.2 s | faster |
+| Select All, 10,000 files | 773 ms | 770 ms | same; R1 still applies ³ |
+
+¹ Fyltrix's code is compiled while it starts. In a test build with precompiled code (`PublishReadyToRun`), .NET 10 started in 1.49–1.50 s against 1.61–1.68 s without it, which closes the gap. That build was about 37 MB larger. It is **not** enabled; this is an owner decision. The first launch of a new build took 6–18 s in this test and is left out.
+² Cause not isolated. Date sorting is the first sort in each run.
+³ The files had just been created and checked, which is the fast case described in section 5.
+
+All values are inside the budgets proposed in section 10.

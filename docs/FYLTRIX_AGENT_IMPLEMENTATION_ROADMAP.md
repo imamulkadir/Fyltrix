@@ -103,6 +103,30 @@ Do not modify `AGENTS.md` unless explicitly authorized. Do not overwrite other a
 
 ---
 
+## 2A. Stages 0.5 and 0.6 — platform and reliability (added with owner approval, 2026-12-28)
+
+Both follow Stage 0 and precede Phase 1. Findings R1–R13 are described in `docs/ARCHITECTURE_AUDIT.md`.
+
+### Stage 0.5 — .NET 10 upgrade
+
+- Move every project, CI, build scripts and current documentation from .NET 8 (out of support) to .NET 10 LTS. No feature or UI changes.
+- Review the official .NET 9 and .NET 10 breaking changes that apply to Fyltrix.
+- Repeat all test suites and the Stage 0 benchmarks on the same computer.
+- Keep settings, update protocol, installer identity and signing unchanged.
+
+**0.5 exit:** All suites pass, no unexplained performance regression, payload publish works, CI builds the native launcher and Setup. **STOP.**
+
+### Stage 0.6 — Reliability fixes
+
+- R1: selecting many files must not freeze the window; commands keep their current availability rules.
+- R2: an Undo that fails stays available for another try.
+- R3: an unreadable `settings.json` is kept, not silently replaced; failed saves are reported.
+- Tests must not be able to hang on a modal error dialog.
+
+**0.6 exit:** Each fix has a test that fails without it; Select All meets the approved budget; full regression suite passes. **STOP.**
+
+---
+
 ## 3. Phase 1 — Cohesive UI, Settings and branding (**FIRST implementation priority**)
 
 The UI must be modernized **without reducing navigation functionality**. Design dual-pane support upfront, but do not silently treat Phase 2 dual-pane functionality as delivered.
@@ -280,7 +304,9 @@ The UI must be modernized **without reducing navigation functionality**. Design 
 | Order | Stage | Must be in place before starting | Owner sign-off |
 |---|---|---|---|
 | 0 | Existing-behavior audit, performance baseline, architecture | Repository policies | Required |
-| 1A | UI design system / main window | Stage 0 | Required |
+| 0.5 | .NET 10 upgrade | Stage 0 | Approved 2026-12-28 |
+| 0.6 | Reliability fixes (R1, R2, R3) | 0.5 | Required |
+| 1A | UI design system / main window | Stage 0, 0.5, 0.6 | Required |
 | 1B | Settings tab / parity-preserving migration | 1A | Required |
 | 1C | Logo candidates and approved brand migration | 1A design tokens; owner selects final logo | Required |
 | 2A | Dual panes | 1A; pane-state design from Stage 0 | Required |

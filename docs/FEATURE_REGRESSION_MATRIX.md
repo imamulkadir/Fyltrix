@@ -25,6 +25,7 @@ Build (Release): 0 errors, 4 known warnings (three `CS8602`, one `WFAC010`).
 | `NumberedRenameUiTests.Rename_routes…("keyboard", 256, False)` | Undo met a locked file; the app's modal error then **blocked the run for 9 minutes** until it was closed. Shows defect R2. What held the file is unknown. | 6 of 6 class runs passed |
 | `CustomActionTests.Runs_without_a_shell…` | Test reads a file while `cmd` may still be writing it | 3 of 3 passed |
 | `MonitorPlacementTests.Closing_the_palette_keeps_the_app_active(True)` | Activation did not arrive in time | 3 of 3 passed |
+| `PdfCommentSyncTests.Native_pdfs_synchronize_both_directions…` *(found in Stage 0.5)* | PDF scroll position not reached in time | .NET 8: 2 of 8 failed; .NET 10: 0 of 8, plus 1 of 3 earlier |
 
 Commands (repository root):
 
@@ -157,3 +158,4 @@ Not run in Stage 0: `tests/installer/verify_*.py`, building or running Setup, an
 | Stage | Date | Rows changed | Result |
 |---|---|---|---|
 | 0 | 2026-12-28 | None (no production change) | Baseline recorded |
+| 0.5 | 2026-12-28 | All (runtime change) | All suites passed (700, 136, 39, 10, 14); manual checks, launcher and Setup pending |

@@ -5,7 +5,7 @@
 .DESCRIPTION
     Does not install, update, launch, sign, upload, or alter publish.ps1's portable output.
     OutputRoot/<version>/layout contains a native root launcher, current.json, and app-<version>.
-    Requires a .NET 8-compatible SDK and the Windows C++/SDK tools for NativeAOT.
+    Requires the .NET 10 SDK and the Windows C++/SDK tools for NativeAOT.
     Existing release destinations are never overwritten. Use a new OutputRoot to repeat a build.
 #>
 [CmdletBinding()]

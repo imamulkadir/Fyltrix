@@ -17,7 +17,7 @@ _A modern, powerful, and highly customizable Windows file manager that goes beyo
 [![License](https://img.shields.io/github/license/imamulkadir/Fyltrix?style=flat-square)](LICENSE)
 [![GitHub Issues](https://img.shields.io/github/issues/imamulkadir/Fyltrix?style=flat-square)](https://github.com/imamulkadir/Fyltrix/issues)
 [![Platform](https://img.shields.io/badge/Platform-Windows_10_%7C_11-0078D4?logo=windows)](https://github.com/imamulkadir/Fyltrix)
-[![.NET](https://img.shields.io/badge/.NET-8-512BD4?logo=dotnet)](https://dotnet.microsoft.com/)
+[![.NET](https://img.shields.io/badge/.NET-10-512BD4?logo=dotnet)](https://dotnet.microsoft.com/)
 
 **[Download Latest Release](https://github.com/imamulkadir/Fyltrix/releases/latest)** · **[Features](#features)** · **[Build from Source](#build-from-source)** · **[Report a Bug](https://github.com/imamulkadir/Fyltrix/issues)**
 
@@ -36,7 +36,7 @@ Fyltrix is an open-source Windows file manager designed for people who want more
 
 It brings together multi-tab navigation, rich file previews, advanced searching, file comparison, batch operations, integrated development tools, automation, and extensive personalization in a single desktop application.
 
-Built with **C#, WPF, and .NET 8**, Fyltrix aims to provide a fast, responsive, native Windows experience without unnecessary complexity.
+Built with **C#, WPF, and .NET 10**, Fyltrix aims to provide a fast, responsive, native Windows experience without unnecessary complexity.
 
 Whether you're a developer, power user, content creator, or simply someone who wants a better file manager, Fyltrix gives you the tools to work your way.
 
@@ -356,7 +356,7 @@ Current unsigned builds may trigger Windows publisher or SmartScreen warnings. O
 | ------------------------ | ---------------------------------------------------------------------------------------------------------------------------- |
 | Operating System         | Windows 10 version 1809 or later / Windows 11                                                                                |
 | Architecture             | x64                                                                                                                          |
-| Framework                | .NET 8                                                                                                                       |
+| Framework                | .NET 10                                                                                                                      |
 | UI Framework             | WPF                                                                                                                          |
 | Administrator Rights     | Per-user installation and ordinary operations need none; protected files and optional firewall changes can require elevation |
 | WebView2 Runtime         | Required for supported embedded previews                                                                                     |
@@ -374,7 +374,7 @@ The published portable distribution does not require a separately installed .NET
 ### Prerequisites
 
 - Windows 10 version 1809 or later, or Windows 11, x64.
-- .NET 8 SDK.
+- .NET 10 SDK.
 - Git.
 - PowerShell.
 - Microsoft Edge WebView2 Runtime for embedded previews.

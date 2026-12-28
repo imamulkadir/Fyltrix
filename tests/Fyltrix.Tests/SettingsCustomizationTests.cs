@@ -4,6 +4,7 @@ using System.Windows.Controls.Primitives;
 using Fyltrix.Core;
 using Fyltrix.Preview;
 using Fyltrix.UI;
+using ThemeMode = Fyltrix.Core.ThemeMode; // WPF has its own since .NET 9
 
 namespace Fyltrix.Tests;
 

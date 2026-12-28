@@ -1,6 +1,6 @@
 <#
   Builds Fyltrix into a portable folder: artifacts\Fyltrix\Fyltrix.exe
-  No admin rights needed. If the .NET 8 SDK isn't installed, it is downloaded
+  No admin rights needed. If the .NET 10 SDK isn't installed, it is downloaded
   per-user into %LOCALAPPDATA%\Microsoft\dotnet (Microsoft's official script).
 
   Usage (from this folder, in PowerShell):
@@ -27,7 +27,7 @@ function Find-Dotnet {
     foreach ($c in $candidates) {
         if ($c -and (Test-Path $c)) {
             $sdks = & $c --list-sdks 2>$null
-            if ($sdks -match '^(8|9|10)\.') { return $c }
+            if ($sdks -match '^(10|11)\.') { return $c }
         }
     }
     return $null
@@ -35,11 +35,11 @@ function Find-Dotnet {
 
 $dotnet = Find-Dotnet
 if (-not $dotnet) {
-    Write-Host 'No .NET 8+ SDK found. Installing .NET 8 SDK for this user only (no admin)...' -ForegroundColor Yellow
+    Write-Host 'No .NET 10+ SDK found. Installing .NET 10 SDK for this user only (no admin)...' -ForegroundColor Yellow
     $installDir = Join-Path $env:LOCALAPPDATA 'Microsoft\dotnet'
     $script = Join-Path $env:TEMP 'dotnet-install.ps1'
     Invoke-WebRequest 'https://dot.net/v1/dotnet-install.ps1' -OutFile $script -UseBasicParsing
-    & $script -Channel 8.0 -InstallDir $installDir -NoPath
+    & $script -Channel 10.0 -InstallDir $installDir -NoPath
     $dotnet = Join-Path $installDir 'dotnet.exe'
 }
 Write-Host "Using $dotnet" -ForegroundColor DarkGray

@@ -26,7 +26,7 @@ internal static class Program
         if (args.Length == 3 && args[0] == "compare-desktop") return CompareDesktopProbe.Run(args[1], args[2]);
         if (args.Length >= 3 && args[0].StartsWith("scale-", StringComparison.Ordinal)) return ScaleBench.Run(args);
         if (args.Length >= 3 && args[0] == "bench") return Bench.Run(args[1], args[2], System.Diagnostics.Process.GetCurrentProcess().StartTime);
-        if (args.Length >= 4 && args[0] == "render") return RenderTheme(Enum.Parse<ThemeMode>(args[1]), args[2], args[3]);
+        if (args.Length >= 4 && args[0] == "render") return RenderTheme(Enum.Parse<Core.ThemeMode>(args[1]), args[2], args[3]);
         var result = new Dictionary<string, object?>();
         try
         {
@@ -153,7 +153,7 @@ internal static class Program
     }
 
     /// <summary>The main window in a theme (chosen at process start, as Fyltrix does), saved as a PNG.</summary>
-    private static int RenderTheme(ThemeMode mode, string folder, string png)
+    private static int RenderTheme(Core.ThemeMode mode, string folder, string png)
     {
         SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext(Dispatcher.CurrentDispatcher));
         var app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };

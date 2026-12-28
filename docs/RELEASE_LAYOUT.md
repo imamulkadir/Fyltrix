@@ -6,7 +6,7 @@ Stage 3 adds a separate [per-user Inno Setup builder and verification harness](I
 
 ## Build
 
-On Windows x64, use a .NET 8-compatible SDK plus the Visual Studio C++ build tools and Windows SDK for NativeAOT. The launcher uses only the .NET libraries; there is no third-party update framework.
+On Windows x64, use the .NET 10 SDK plus the Visual Studio C++ build tools and Windows SDK for NativeAOT. The launcher uses only the .NET libraries; there is no third-party update framework.
 
 From the checkout root, in Windows PowerShell 5.1 or newer:
 

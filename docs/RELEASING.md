@@ -7,7 +7,7 @@ Fyltrix follows DyanamicEye's release model: **edit the changelog, prepare the v
 - Commit and push the release tooling/workflow to `master` yourself. Enable GitHub Actions if repository policy currently disables it. The workflow needs permission to write release contents, OIDC identity and attestations. Package attestations must be available for the repository; public repositories support them. Do not bypass failed provenance verification.
 - A dedicated Fyltrix ECDSA P-256 key has been created outside every checkout, with a verified encrypted local backup, and its Base64 SPKI public key is pinned in `ReleasePolicy.PinnedPublicKeys` (`src/Fyltrix.Updates/ReleaseMetadata.cs`). Complete the independent offline backup/password-storage step in [SIGNING_SETUP.md](SIGNING_SETUP.md). Never regenerate the existing key, reuse DynamicEye's key or pin a test key.
 - The first production installation must be an explicitly tested, manually installed bootstrap build carrying that public key and the supported update protocol. The release automation does not bypass the remaining application-update integration/rollout gates.
-- Local signing needs Windows PowerShell 5.1+, .NET 8 SDK, Git and a current GitHub CLI authenticated with `gh auth login`. CI uses `windows-2025` with .NET 8, C++/NativeAOT tools and Inno Setup 6. Authenticode/SmartScreen signing is separate from updater manifest signing.
+- Local signing needs Windows PowerShell 5.1+, .NET 10 SDK, Git and a current GitHub CLI authenticated with `gh auth login`. CI uses `windows-2025` with .NET 10, C++/NativeAOT tools and Inno Setup 6. Authenticode/SmartScreen signing is separate from updater manifest signing.
 
 ## Prepare each release
 

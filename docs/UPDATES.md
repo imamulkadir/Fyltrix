@@ -1,6 +1,6 @@
 # Release discovery and verification — Stage 4
 
-Stage 4 introduced the independent .NET 8 release-verification library and command-line tool documented here. Stage 5 adds [manual staging and safe handover](MANUAL_UPDATES.md); Stage 6 adds the [apply/health/rollback/recovery backend](APPLY_AND_RECOVERY.md). The WPF host now references the library for explicit worker/trial modes, but there is no end-user update UI, startup check, new settings key, background service or automatic installation. Portable publishing retains its behavior; existing profile identities and data are preserved.
+Stage 4 introduced the independent .NET release-verification library and command-line tool documented here. Stage 5 adds [manual staging and safe handover](MANUAL_UPDATES.md); Stage 6 adds the [apply/health/rollback/recovery backend](APPLY_AND_RECOVERY.md). The WPF host now references the library for explicit worker/trial modes, but there is no end-user update UI, startup check, new settings key, background service or automatic installation. Portable publishing retains its behavior; existing profile identities and data are preserved.
 
 ## Discovery
 
@@ -57,7 +57,7 @@ Build without changing or publishing the application:
 
 ```powershell
 dotnet build .\tools\Fyltrix.UpdateTool\Fyltrix.UpdateTool.csproj
-$tool = '.\tools\Fyltrix.UpdateTool\bin\Debug\net8.0\Fyltrix.UpdateTool.dll'
+$tool = '.\tools\Fyltrix.UpdateTool\bin\Debug\net10.0\Fyltrix.UpdateTool.dll'
 
 # One live, read-only check; no release or installation is created.
 dotnet $tool check 0.1.0

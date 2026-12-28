@@ -78,7 +78,7 @@ dotnet build .\tests\Fyltrix.PlacementProbe\Fyltrix.PlacementProbe.csproj -c Rel
 python .\tests\installer\verify_installer.py `
     --old 'D:\Installer evidence\v1\Fyltrix-Sandbox-Setup-win-x64.exe' `
     --new 'D:\Installer evidence\v2\Fyltrix-Sandbox-Setup-win-x64.exe' `
-    --probe '.\tests\Fyltrix.PlacementProbe\bin\Release\net8.0-windows10.0.19041.0\Fyltrix.PlacementProbe.dll' `
+    --probe '.\tests\Fyltrix.PlacementProbe\bin\Release\net10.0-windows10.0.19041.0\Fyltrix.PlacementProbe.dll' `
     --work-root 'D:\Installer evidence\fresh-lifecycle-run'
 ```
 

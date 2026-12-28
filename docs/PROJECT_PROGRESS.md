@@ -1,5 +1,30 @@
 # Installation and update infrastructure progress
 
+## Stage 0.5 — .NET 10 upgrade (2026-12-28)
+
+Status: **Complete locally; CI build and owner acceptance pending.**
+
+**Change:** all 12 projects target .NET 10 (LTS). No feature, setting, update protocol, installer identity or signing change.
+- `Fyltrix.csproj`: `CETCompat=false`. Since .NET 9, apps opt in to hardware stack protection, and Windows may end the process when a loaded native library is not compatible. Fyltrix loads third-party shell and preview handlers, so this keeps the .NET 8 behaviour. Turning it on is a separate decision; it needs a newer CPU to test.
+- `SettingsWindow.cs`, the probe and two test files: `ThemeMode` is now qualified, because WPF added its own `ThemeMode`. The saved setting is unchanged.
+- CI uses the `10.0.x` SDK. `publish.ps1`, `New-ReleaseSigningKey.ps1` and current documents were updated.
+- The roadmap now contains stages 0.5 and 0.6 (owner approval 2026-12-28).
+
+**Verified:**
+- Every project builds with 0 errors.
+- `Fyltrix.Updates.Tests` 136/136, `Fyltrix.Packaging.Tests` 39/39, installer builder 10/10, release tooling 14/14.
+- Self-contained payload publish: runtime 10.0.16, CET flag off, 225.5 MB unpacked (0.1.14: 213.7 MB). Within the limits of the 0.1.14 updater. No Fyltrix file is missing. It was not launched.
+- No known vulnerable packages.
+
+**Final verification (quiet computer):**
+- `Fyltrix.Tests` **700/700** in one complete pass of the four groups.
+- `PdfCommentSyncTests.Native_pdfs_synchronize_both_directions...` is an existing flaky test, not a regression: in alternating repeats it failed 2 of 8 times on .NET 8 and 0 of 8 on .NET 10. It also failed once in 3 other .NET 10 repeats.
+- Benchmarks against .NET 8 in alternating order (`docs/PERFORMANCE_BASELINE.md`, section 11): mostly level. Startup is about 0.15 s slower because of code compilation at launch; a precompiled test build closed the gap. Not enabled; owner decision.
+
+**Open (owner or CI):**
+- The native launcher and Setup: not built. The C++ build tools and Inno Setup are not installed on this PC, so CI must confirm them.
+- Real update from 0.1.14 and all on-screen checks: owner acceptance.
+
 ## Modernization roadmap Stage 0 — audit and baseline (2026-12-28)
 
 Status: **Complete; owner review pending.** No production code changed. No later stage is authorized.

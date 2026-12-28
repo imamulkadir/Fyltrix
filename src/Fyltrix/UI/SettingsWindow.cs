@@ -67,7 +67,7 @@ public sealed partial class SettingsWindow : DialogWindow
 
         // ---------------------------------------------------------------- Appearance
         var look = Page("Appearance");
-        var theme = Dialogs.Combo(new[] { ("Dark", ThemeMode.Dark), ("Light", ThemeMode.Light), ("Same as Windows", ThemeMode.System) }, s.Theme);
+        var theme = Dialogs.Combo(new[] { ("Dark", Core.ThemeMode.Dark), ("Light", Core.ThemeMode.Light), ("Same as Windows", Core.ThemeMode.System) }, s.Theme);
         theme.Width = 220; theme.HorizontalAlignment = HorizontalAlignment.Left;
         look.Children.Add(Dialogs.Field($"Theme (applies the next time {ProductBranding.Name} starts)", theme));
         var ext = Check(look, "Show file extensions (report.pdf rather than report)", s.ShowExtensions);
@@ -79,7 +79,7 @@ public sealed partial class SettingsWindow : DialogWindow
         look.Children.Add(Dialogs.Note("A hidden preview pane gives its memory back after half a minute; showing it again takes about a second the first time."));
         saves.Add(() =>
         {
-            s.Theme = Dialogs.Selected<ThemeMode>(theme);
+            s.Theme = Dialogs.Selected<Core.ThemeMode>(theme);
             s.ShowExtensions = ext.IsChecked == true;
             s.ShowHidden = hidden.IsChecked == true;
             s.ShowTabIcons = tabIcons.IsChecked == true;

@@ -2,13 +2,13 @@
 
 Tracks the stages in the [roadmap](FYLTRIX_AGENT_IMPLEMENTATION_ROADMAP.md). The roadmap defines the scope; this file only records progress. A stage may start only when the owner approves **that** stage.
 
-**Current position:** Stage 0 is complete and waiting for owner review. **No later stage is authorized.**
+**Current position:** Stage 0.5 is complete locally; the CI build and owner acceptance are pending. **No later stage is authorized.**
 
 | Stage | Title | Status | Date | Source |
 |---|---|---|---|---|
-| 0 | Audit, baseline, architecture | Complete, owner review pending | 2026-12-28 | `90155679` |
-| 0.5 | .NET 10 upgrade | *Proposed by Stage 0; not in the roadmap* | – | – |
-| 0.6 | Reliability fixes (R1, R2, R3, test dialogs) | *Proposed by Stage 0; not in the roadmap* | – | – |
+| 0 | Audit, baseline, architecture | Complete; owner committed it as `a67d355` | 2026-12-28 | `90155679` |
+| 0.5 | .NET 10 upgrade | Complete locally; CI and owner acceptance pending | 2026-12-28 | based on `a67d355` |
+| 0.6 | Reliability fixes (R1, R2, R3, test dialogs) | In the roadmap; not authorized to start | – | – |
 | 1A | Design system and main window | Not authorized | – | – |
 | 1B | Settings as a tab | Not authorized | – | – |
 | 1C | Logo | Not authorized | – | – |

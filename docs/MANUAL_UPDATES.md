@@ -102,7 +102,7 @@ The returned lease must be disposed by its consumer. **Readiness is not installa
 Build the tool as described in [UPDATES.md](UPDATES.md):
 
 ```powershell
-$tool = '.\tools\Fyltrix.UpdateTool\bin\Debug\net8.0\Fyltrix.UpdateTool.dll'
+$tool = '.\tools\Fyltrix.UpdateTool\bin\Debug\net10.0\Fyltrix.UpdateTool.dll'
 
 # Explicit live discovery and verified ZIP download. No installation.
 dotnet $tool download 0.1.0 'D:\Fyltrix update staging'

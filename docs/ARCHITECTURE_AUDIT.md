@@ -53,7 +53,7 @@ None of these were fixed in Stage 0.
 | R10 | Medium | **Accessibility is uneven.** Names are set in 10 UI files. Tab headers and sidebar rows are plain borders, so they are not keyboard stops. There is no high-contrast handling. | Source; no screen-reader test |
 | R11 | Medium | **Folder navigation checks run on the UI thread** (`Directory.Exists` in `Navigate`). An unreachable share could freeze the window. | Source; not measured |
 | R12 | Low | Three tests can fail when the machine is busy, and one can hang on a modal dialog. | Test runs; see the matrix |
-| R13 | High | **.NET 8 is out of support** since November 2026. Self-contained releases bundle that runtime. | Microsoft's download page |
+| R13 | High | **.NET 8 is out of support** since November 2026. Self-contained releases bundle that runtime. | Microsoft's download page. **Resolved in Stage 0.5** |
 
 To check before Stage 3A: how *Replace* behaves on drives without a Recycle Bin. It calls a silent recycle before copying, so the old file might be deleted permanently.
 

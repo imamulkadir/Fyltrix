@@ -44,7 +44,7 @@ This is a future owner command after integration/testing, source commit, tag pus
 
 ## Creation and rotation
 
-`tools/New-ReleaseSigningKey.ps1` wraps the existing standalone .NET 8 owner tool's `create-signing-key <new-primary-directory> <new-backup-directory>` command. It prints only public metadata, paths and verification flags. It never changes source pins, commits, uploads or publishes.
+`tools/New-ReleaseSigningKey.ps1` wraps the existing standalone .NET 10 owner tool's `create-signing-key <new-primary-directory> <new-backup-directory>` command. It prints only public metadata, paths and verification flags. It never changes source pins, commits, uploads or publishes.
 
 **Do not run it again for the current key.** Future rotation needs a new protected directory, deliberate review and a release that ships the new public pin before signing exclusively with the new key. Losing a trusted private key can require users to install a new bootstrap build manually. Backups are not deleted by builds, updates or uninstall.
 

@@ -6,6 +6,10 @@ The release workflow uses that exact section as the GitHub release notes.
 
 ## [Unreleased]
 
+### Changed
+
+- Fyltrix now runs on .NET 10, the current long-term support release. .NET 8 no longer receives security updates.
+
 ## [0.1.14] - 2026-11-30
 
 ### Added
