@@ -72,14 +72,15 @@ public class DateGroupUiTests
         using var t = new TempDir();
         var now = DateTime.Now;
         void F(string name, DateTime when) { var p = t.File(name); File.SetLastWriteTime(p, when); }
-        F("b today.txt", now.AddMinutes(-5));
+        DateTime Today(int minutesAgo) => now.AddMinutes(-minutesAgo) is var when && when >= now.Date ? when : now.Date; // also just after midnight
+        F("b today.txt", Today(5));
         F("a today.txt", now.Date.AddMinutes(1));
         F("yesterday.pdf", now.Date.AddDays(-1).AddHours(12));
         F("ten days.zip", now.AddDays(-10));
         F("forty days.mkv", now.AddDays(-40));
         F("old.docx", now.AddDays(-800));
         var dir = t.Dir("Project");
-        Directory.SetLastWriteTime(dir, now.AddMinutes(-1));
+        Directory.SetLastWriteTime(dir, Today(1));
         Sta.Run(() =>
         {
             var w = MainWindowUiTests.OpenWindow(t, t.Path, s => s.GroupByDateFolders = new List<string> { t.Path });

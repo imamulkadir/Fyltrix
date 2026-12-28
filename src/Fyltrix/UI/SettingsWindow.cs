@@ -415,7 +415,7 @@ public sealed partial class SettingsWindow : DialogWindow
         {
             foreach (var save in saves)
                 if (save() is { } problem) { err.Text = problem; return false; }
-            s.Save();
+            if (!s.Save()) { err.Text = "Your settings could not be saved. " + s.SaveProblem; return false; }
             return true;
         };
         AddButton("Save", () => { if (TrySave()) DialogResult = true; }, primary: true);
@@ -523,7 +523,7 @@ public sealed partial class SettingsWindow : DialogWindow
         _ides.AddRange(merged.Skip(_ides.Count));
         RefreshIdes();
         int added = _ides.Count - before;
-        MessageBox.Show(this, added == 0 ? "No new IDEs were found." : $"Found {added} new IDE(s).", "Detect IDEs", MessageBoxButton.OK, MessageBoxImage.Information);
+        Dialogs.Message(this, added == 0 ? "No new IDEs were found." : $"Found {added} new IDE(s).", "Detect IDEs", MessageBoxButton.OK, MessageBoxImage.Information);
     }
 
     /// <summary>Adds a custom IDE (or replaces an edited one) after the same checks the editor makes. Returns the problem, or null.</summary>

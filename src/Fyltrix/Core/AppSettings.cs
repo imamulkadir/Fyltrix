@@ -276,15 +276,54 @@ public sealed class AppSettings
         NumberHandling = System.Text.Json.Serialization.JsonNumberHandling.AllowNamedFloatingPointLiterals,
     };
 
+    /// <summary>Why the saved settings could not be used and what happened to them; null after a normal load.</summary>
+    internal string? LoadProblem { get; private set; }
+    /// <summary>Why the last <see cref="Save"/> failed; null when it worked.</summary>
+    internal string? SaveProblem { get; private set; }
+    /// <summary>Raised when settings can't be written, with the reason.</summary>
+    internal static event Action<string>? SaveFailed;
+    /// <summary>The settings file on disk couldn't be read and hasn't been copied yet: it must not be overwritten.</summary>
+    private bool _unreadableFileNotKept;
+
     public static AppSettings Load()
+    {
+        string problem = "";
+        for (int attempt = 0; attempt < 3; attempt++)
+        {
+            try
+            {
+                if (!File.Exists(FilePath)) return new AppSettings();
+                if (JsonSerializer.Deserialize<AppSettings>(File.ReadAllText(FilePath), Options) is { } settings) return settings;
+                problem = "The file has no settings in it.";
+                break;
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { problem = ex.Message; Thread.Sleep(100); } // in use for a moment
+            catch (Exception ex) { problem = ex.Message; break; } // damaged
+        }
+        // Start with the defaults, but never lose the user's file: the next save would replace it.
+        var fresh = new AppSettings { _unreadableFileNotKept = true };
+        var copy = fresh.KeepUnreadableFile();
+        Diagnostics.Info("Settings", $"settings.json could not be read: {problem}", copy == null ? "not copied" : "copied to " + Path.GetFileName(copy));
+        fresh.LoadProblem = $"Your saved settings could not be read, so the default settings are used.\n\n{problem}\n\n" + (copy != null
+            ? $"The old file was kept as:\n{copy}"
+            : $"The old file was left untouched:\n{FilePath}\nChanges to settings can't be saved while it can't be read.");
+        return fresh;
+    }
+
+    /// <summary>Copies an unreadable settings file next to itself. Returns the copy, or null when that isn't possible (yet).</summary>
+    private string? KeepUnreadableFile()
     {
         try
         {
-            if (File.Exists(FilePath))
-                return JsonSerializer.Deserialize<AppSettings>(File.ReadAllText(FilePath), Options) ?? new AppSettings();
+            var stem = Path.Combine(Folder, $"settings.unreadable-{DateTime.Now:yyyyMMdd-HHmmss}");
+            var copy = stem + ".json";
+            for (int i = 2; File.Exists(copy); i++) copy = $"{stem}-{i}.json";
+            File.Copy(FilePath, copy);
+            _unreadableFileNotKept = false;
+            return copy;
         }
-        catch { /* corrupt settings: start fresh */ }
-        return new AppSettings();
+        catch (FileNotFoundException) { _unreadableFileNotKept = false; return null; } // gone meanwhile: nothing to keep
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return null; }
     }
 
     // The trial must fail rather than silently falling back to defaults; normal loading remains unchanged.
@@ -296,15 +335,31 @@ public sealed class AppSettings
         return JsonSerializer.Deserialize<AppSettings>(File.ReadAllText(FilePath), strict) ?? throw new InvalidDataException("Invalid trial settings.");
     }
 
-    public void Save()
+    /// <summary>Writes the settings. Returns false (and raises <see cref="SaveFailed"/>) when they could not be written; the
+    /// file on disk is then unchanged.</summary>
+    public bool Save()
     {
-        try
+        SaveProblem = null;
+        if (_unreadableFileNotKept) KeepUnreadableFile();
+        if (_unreadableFileNotKept) SaveProblem = "The existing settings file can't be read, so it was not replaced.";
+        for (int attempt = 1; SaveProblem == null; attempt++)
         {
-            Directory.CreateDirectory(Folder);
-            var tmp = FilePath + ".tmp";
-            File.WriteAllText(tmp, JsonSerializer.Serialize(this, Options));
-            File.Move(tmp, FilePath, overwrite: true);
+            try
+            {
+                Directory.CreateDirectory(Folder);
+                var tmp = FilePath + ".tmp";
+                File.WriteAllText(tmp, JsonSerializer.Serialize(this, Options));
+                File.Move(tmp, FilePath, overwrite: true);
+                return true;
+            }
+            catch (IOException) when (attempt < 3) { Thread.Sleep(50); } // a virus scanner or another Fyltrix has it open
+            catch (Exception ex)
+            {
+                Diagnostics.Log("Settings", ex, "save");
+                SaveProblem = ex.Message;
+            }
         }
-        catch { /* best effort */ }
+        SaveFailed?.Invoke(SaveProblem);
+        return false;
     }
 }

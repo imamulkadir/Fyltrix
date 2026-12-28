@@ -37,7 +37,8 @@ public sealed partial class FolderView : Grid
     public const string ThisPC = "";
 
     private readonly IFolderHost _host;
-    public ListView List { get; } = new();
+    public ListView List => _list;
+    private readonly FileList _list = new();
     private readonly GridView _grid = new();
     private readonly GridViewColumn _folderColumn;
     private readonly TextBlock _empty = new();
@@ -156,7 +157,7 @@ public sealed partial class FolderView : Grid
         VirtualizingPanel.SetVirtualizationMode(List, VirtualizationMode.Recycling);
         ScrollViewer.SetIsDeferredScrollingEnabled(List, false);
         TextSearch.SetTextPath(List, nameof(FileItem.Name));
-        List.SelectionChanged += (_, _) => { if (!_marqueeUpdating) _host.OnSelectionChanged(this); };
+        List.SelectionChanged += (_, _) => { if (!_marqueeUpdating && !_selectingTogether) _host.OnSelectionChanged(this); };
         List.MouseDoubleClick += OnDoubleClick;
         List.AddHandler(ButtonBase.ClickEvent, new RoutedEventHandler(OnHeaderClick));
         List.PreviewMouseLeftButtonDown += OnPreviewMouseDown;
@@ -685,8 +686,7 @@ public sealed partial class FolderView : Grid
         {
             var set = new HashSet<string>(select, StringComparer.OrdinalIgnoreCase);
             var toSelect = Items.Where(i => set.Contains(i.FullPath)).ToList();
-            List.SelectedItems.Clear();
-            foreach (var i in toSelect) List.SelectedItems.Add(i);
+            SelectTogether(toSelect);
             if (toSelect.Count > 0)
             {
                 if (scrollToSelection) List.ScrollIntoView(toSelect[0]);
@@ -729,14 +729,39 @@ public sealed partial class FolderView : Grid
     public void SelectPaths(IEnumerable<string> paths)
     {
         var set = new HashSet<string>(paths, StringComparer.OrdinalIgnoreCase);
-        List.SelectedItems.Clear();
-        FileItem? first = null;
-        foreach (var i in Items.Where(i => set.Contains(i.FullPath)))
+        var toSelect = Items.Where(i => set.Contains(i.FullPath)).ToList();
+        SelectTogether(toSelect);
+        if (toSelect.Count > 0) { List.ScrollIntoView(toSelect[0]); FocusItem(toSelect[0]); }
+    }
+
+    /// <summary>A ListView that can select many items at once. Adding them one by one to SelectedItems takes WPF longer for
+    /// every item already selected: 12 s for 10,000.</summary>
+    private sealed class FileList : ListView
+    {
+        public FileList() => SetResourceReference(StyleProperty, typeof(ListView)); // the theme's style is found by exact type
+        internal void Select(List<FileItem> items)
         {
-            List.SelectedItems.Add(i);
-            first ??= i;
+            if (Items.Filter is { } shown) items = items.Where(i => shown(i)).ToList(); // one hidden item would make WPF refuse them all
+            if (items.Count == 0) UnselectAll();
+            else if (items.Count > 1 && items.Count == Items.Count) SelectAll();
+            else SetSelectedItems(items);
         }
-        if (first != null) { List.ScrollIntoView(first); FocusItem(first); }
+    }
+
+    private bool _selectingTogether;
+
+    /// <summary>Replaces the selection as one change. Items added one by one are otherwise each reported to the host, which
+    /// looks at the whole selection every time.</summary>
+    private void SelectTogether(List<FileItem> items)
+    {
+        bool outer = _selectingTogether;
+        _selectingTogether = true;
+        try
+        {
+            _list.Select(items);
+        }
+        finally { _selectingTogether = outer; }
+        if (!outer) _host.OnSelectionChanged(this);
     }
 
     private void StartWatcher(string path)

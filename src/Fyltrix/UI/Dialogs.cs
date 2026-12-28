@@ -184,11 +184,42 @@ public static class Dialogs
         return dp;
     }
 
+    /// <summary>Tests: gets (title, message) instead of a modal box, which nobody could answer and would stop the test run.</summary>
+    internal static Action<string, string>? MessageForTest { get; set; }
+
+    /// <summary>Every message box in the UI goes through here.</summary>
+    public static MessageBoxResult Message(Window? owner, string message, string title, MessageBoxButton buttons = MessageBoxButton.OK,
+        MessageBoxImage image = MessageBoxImage.Warning, MessageBoxResult defaultResult = MessageBoxResult.None)
+    {
+        if (MessageForTest is { } test)
+        {
+            test(title, message);
+            return buttons == MessageBoxButton.YesNo ? MessageBoxResult.No : MessageBoxResult.OK;
+        }
+        return owner != null ? MessageBox.Show(owner, message, title, buttons, image, defaultResult) : MessageBox.Show(message, title, buttons, image, defaultResult);
+    }
+
+    /// <summary>A message with its own buttons. Returns the index of the one chosen; Esc, closing, and tests choose the last.</summary>
+    public static int Choose(Window owner, string title, string message, params string[] choices)
+    {
+        int chosen = choices.Length - 1;
+        if (MessageForTest is { } test) { test(title, message); return chosen; }
+        var d = new DialogWindow(owner, title, 480);
+        d.AddContent(Note(message, "Fg1"));
+        for (int i = 0; i < choices.Length; i++)
+        {
+            int index = i;
+            d.AddButton(choices[i], () => { chosen = index; d.DialogResult = true; }, primary: i == 0, cancel: i == choices.Length - 1);
+        }
+        d.ShowDialog();
+        return chosen;
+    }
+
     public static void Error(Window? owner, string title, string message) =>
-        MessageBox.Show(owner ?? Application.Current.MainWindow, message, title, MessageBoxButton.OK, MessageBoxImage.Warning);
+        Message(owner ?? Application.Current.MainWindow, message, title);
 
     public static bool Confirm(Window? owner, string title, string message, bool defaultNo = true) =>
-        MessageBox.Show(owner ?? Application.Current.MainWindow, message, title, MessageBoxButton.YesNo, MessageBoxImage.Question,
+        Message(owner ?? Application.Current.MainWindow, message, title, MessageBoxButton.YesNo, MessageBoxImage.Question,
             defaultNo ? MessageBoxResult.No : MessageBoxResult.Yes) == MessageBoxResult.Yes;
 
     /// <summary>Simple one-line text prompt. Returns null when cancelled.</summary>

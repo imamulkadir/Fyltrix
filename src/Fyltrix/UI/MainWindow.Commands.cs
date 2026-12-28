@@ -30,6 +30,7 @@ public sealed partial class MainWindow
     private void StopClipboardNotifications()
     {
         _commandsClosed = true;
+        _selectionCheck?.Cancel();
         _clipboardRetry.Stop();
         ++_destinationVersion;
         if (_clipboardListening && _clipboardSource != null) RemoveClipboardFormatListener(_clipboardSource.Handle);
@@ -86,18 +87,105 @@ public sealed partial class MainWindow
         };
     }
 
+    // ---- large selections ----
+
+    /// <summary>Up to this many selected items are checked on the spot. Checking a file means opening it, which a virus
+    /// scanner can stretch to over a millisecond, so a larger selection is checked in the background.</summary>
+    internal const int DirectCheckLimit = 32;
+    private const int ListFolderFrom = 500;
+    private IList<FileItem>? _checkedSelection, _checkingSelection;
+    private bool _checkedExists, _checkedReadable;
+    private CancellationTokenSource? _selectionCheck;
+    internal Task SelectionCheckTask { get; private set; } = Task.CompletedTask;
+    /// <summary>Tests: replaces opening a file to see whether it is readable.</summary>
+    internal Func<string, bool>? ReadableForTest { get; set; }
+    internal int SelectionReportsForTest { get; private set; }
+
+    private static bool SameSelection(IList<FileItem>? a, IList<FileItem> b)
+    {
+        if (a == null || a.Count != b.Count) return false;
+        for (int i = 0; i < a.Count; i++) if (!ReferenceEquals(a[i], b[i])) return false;
+        return true;
+    }
+
+    private static bool ExistsNow(FileItem i) => i.IsDirectory ? Directory.Exists(i.FullPath) : File.Exists(i.FullPath);
+
+    /// <summary>Whether every item still exists, without opening any. For many items of one folder, listing it once is much
+    /// cheaper than asking for each.</summary>
+    private static bool AllExist(FolderView view, IList<FileItem> items)
+    {
+        if (view.IsSearchResults || items.Count < ListFolderFrom) return items.All(ExistsNow);
+        try
+        {
+            var there = new Dictionary<string, bool>(StringComparer.OrdinalIgnoreCase);
+            foreach (var info in new DirectoryInfo(view.CurrentPath).EnumerateFileSystemInfos("*", new EnumerationOptions { AttributesToSkip = 0 }))
+                there[info.Name] = (info.Attributes & FileAttributes.Directory) != 0;
+            return items.All(i => there.TryGetValue(Path.GetFileName(i.FullPath), out bool directory) && directory == i.IsDirectory);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return false; }
+    }
+
+    /// <summary>Starts the background check of a large selection; the commands are updated when it is done. A new selection
+    /// replaces a check that is still running.</summary>
+    private void CheckLargeSelection(FolderView view, IList<FileItem> selection)
+    {
+        if (view.IsArchive || selection.Count <= DirectCheckLimit)
+        {
+            _selectionCheck?.Cancel();
+            _checkedSelection = _checkingSelection = null;
+            return;
+        }
+        if (SameSelection(_checkedSelection, selection) || SameSelection(_checkingSelection, selection)) return;
+        _selectionCheck?.Cancel();
+        var cancel = _selectionCheck = new CancellationTokenSource();
+        _checkingSelection = selection;
+        SelectionCheckTask = Check();
+
+        async Task Check()
+        {
+            var token = cancel.Token;
+            var readable = ReadableForTest ?? FileAccessPolicy.Readable;
+            bool exists, canRead;
+            try
+            {
+                await Task.Delay(200, token); // the selection may still be growing (Shift+Down held)
+                (exists, canRead) = await Task.Run(() =>
+                {
+                    if (!AllExist(view, selection)) return (false, false);
+                    foreach (var i in selection)
+                    {
+                        token.ThrowIfCancellationRequested();
+                        if (!readable(i.FullPath)) return (true, false);
+                    }
+                    return (true, true);
+                }, token);
+            }
+            catch (OperationCanceledException) { return; }
+            if (token.IsCancellationRequested || _commandsClosed) return;
+            (_checkedSelection, _checkedExists, _checkedReadable, _checkingSelection) = (selection, exists, canRead, null);
+            UpdateToolbarStates();
+        }
+    }
+
+    /// <summary>Which commands apply to a selection. Before a command runs (<paramref name="executing"/>) everything is checked
+    /// again, except that a large selection isn't opened file by file on the UI thread: the background result is used, or,
+    /// until there is one, Windows reports the files it can't read, as it does for a cut.</summary>
     internal CommandState Availability(FolderView? view = null, IList<FileItem>? selection = null, bool executing = false)
     {
         view ??= View;
         var sel = selection ?? view?.SelectedItems ?? new List<FileItem>();
         bool archive = view?.IsArchive == true;
+        bool archiveThere = archive && File.Exists(view!.ArchiveFile);
+        bool large = !archive && sel.Count > DirectCheckLimit;
+        bool known = large && SameSelection(_checkedSelection, sel);
         bool valid = sel.Count > 0 && sel.All(i => !i.IsDrive && (i.IsVirtual
-            ? archive && File.Exists(view!.ArchiveFile)
+            ? archiveThere
             : (view?.IsSearchResults == true || view != null && AppSettings.SameFolder(i.Folder, view.CurrentPath))
-                && (i.IsDirectory ? Directory.Exists(i.FullPath) : File.Exists(i.FullPath))));
+                && (large || ExistsNow(i))));
+        if (large) valid = valid && (executing ? AllExist(view!, sel) : !known || _checkedExists);
         bool real = valid && !archive && sel.All(i => !i.IsVirtual);
         bool mutable = real && sel.Count == 1 && FileAccessPolicy.Deletable(sel[0].FullPath);
-        bool readable = valid && (archive || sel.All(i => FileAccessPolicy.Readable(i.FullPath)));
+        bool readable = valid && (archive || (large ? !known || _checkedReadable : sel.All(i => (ReadableForTest ?? FileAccessPolicy.Readable)(i.FullPath))));
         bool destination = view?.CanModify == true && (executing
             ? FileAccessPolicy.WritableDirectory(view.CurrentPath)
             : view == View && _destinationChecked == view.CurrentPath && _destinationWritable);
@@ -150,8 +238,11 @@ public sealed partial class MainWindow
 
     private void UpdateToolbarStates()
     {
-        if (_commandsClosed || View == null) return;
-        var state = Availability();
+        if (_commandsClosed || View is not { } view) return;
+        SelectionReportsForTest++;
+        var selection = view.SelectedItems;
+        CheckLargeSelection(view, selection);
+        var state = Availability(view, selection);
         foreach (var (id, _, element) in _toolbar)
             if (id != null && element is Button button)
             {

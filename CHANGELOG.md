@@ -10,6 +10,12 @@ The release workflow uses that exact section as the GitHub release notes.
 
 - Fyltrix now runs on .NET 10, the current long-term support release. .NET 8 no longer receives security updates.
 
+### Fixed
+
+- Selecting thousands of files, or refreshing a folder with many files selected, no longer freezes the window.
+- An undo that fails, for example because a file is in use, is no longer lost. You can try again, or skip that step.
+- If the settings file can't be read, Fyltrix keeps a copy and tells you, instead of silently starting over with default settings. It also tells you when settings can't be saved.
+
 ## [0.1.14] - 2026-11-30
 
 ### Added

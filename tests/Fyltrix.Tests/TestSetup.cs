@@ -24,6 +24,8 @@ internal static class TestSetup
         Fyltrix.Core.Media.ThumbnailService.DiskCacheFolder = Path.Combine(settings, "Thumbs");
         Fyltrix.Core.Archives.ArchiveBrowser.SetTrialCache(Path.Combine(settings, "ArchiveCache"));
         Fyltrix.UI.MainWindow.ClipboardFactory = () => new MemoryFileClipboard();
+        // Nobody can answer a modal box here: it is answered with No / Close and fails the test (see Sta.Run).
+        Fyltrix.UI.Dialogs.MessageForTest = (title, message) => Sta.UnexpectedMessages.Enqueue($"{title}: {message}");
         Fyltrix.UI.MainWindow.NotificationsFactoryForTests = session => new Fyltrix.Core.UpdateNotifications(session,
             new Fyltrix.Core.UpdateNotificationStore(Path.Combine(Fyltrix.Core.AppSettings.Folder, "test-update-metadata")));
     }

@@ -175,3 +175,21 @@ Measured 2026-12-28 on the same computer, with .NET 8 (8.0.34) and .NET 10 (10.0
 ³ The files had just been created and checked, which is the fast case described in section 5.
 
 All values are inside the budgets proposed in section 10.
+
+## 12. Large selections after Stage 0.6
+
+Measured 2026-12-29 on the same computer, .NET 10. Three runs for 1,000 and 10,000 files, one for 100,000. Raw results: [STAGE06_BENCHMARK.json](STAGE06_BENCHMARK.json).
+
+| UI-thread time | Before | After |
+|---|---:|---:|
+| Select All, 1,000 files | 87 ms to 1.4 s | 13–14 ms |
+| Select All, 10,000 files | 0.76 s to 20 s | 31–34 ms |
+| Select All, 100,000 files | 7.3 s to over a minute | 284 ms |
+| Right-click menu, 10,000 selected | not measured | 115–120 ms |
+| Refresh with 10,000 selected | 12 s ¹ | 193–206 ms |
+
+"Before" depends on whether the virus scanner had checked the files recently. ¹ Measured part-way through the fix, with the file checks already moved off the UI thread; the original was not measured.
+
+The proposed Select All budget (100 ms for 1,000 files, 500 ms for 10,000) is met. The file checks still run, but in the background; for 100,000 files they can take over a minute there, and a new selection cancels them.
+
+Known limit: restoring a *partial* selection still slows down with size. Half of 10,000 files is quick (209–251 ms including the listing); a large part of 100,000 was not measured.

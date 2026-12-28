@@ -59,9 +59,9 @@ public class ToolsUiTests
                 Assert.Single(w.Rows, r => r.Checked);
                 foreach (var r in w.Rows) r.Checked = !r.IsHeader;
                 Sta.Render(w, "duplicates");
-                // every copy selected: the window refuses (a dialog explains) and nothing is deleted
-                var blocker = Task.Run(async () => { await Task.Delay(800); CloseMessageBoxes(); });
+                // every copy selected: the window refuses (a message explains) and nothing is deleted
                 w.RemoveSelected(confirm: false);
+                Assert.Contains("Keep at least one copy", Sta.TakeMessage());
                 Assert.True(File.Exists(t["x/one.txt"]) && File.Exists(t["x/two.txt"]));
             }
             finally { w.Close(); owner.Close(); }
@@ -185,24 +185,4 @@ public class ToolsUiTests
             finally { w.Close(); owner.Close(); }
         });
     }
-
-    private static void CloseMessageBoxes()
-    {
-        // MessageBox windows have class #32770; send Enter to the one owned by this process
-        var pid = Environment.ProcessId;
-        EnumWindows((h, _) =>
-        {
-            GetWindowThreadProcessId(h, out var owner);
-            var cls = new System.Text.StringBuilder(64);
-            GetClassName(h, cls, cls.Capacity);
-            if (owner == pid && cls.ToString() == "#32770") PostMessage(h, 0x0010 /* WM_CLOSE */, IntPtr.Zero, IntPtr.Zero);
-            return true;
-        }, IntPtr.Zero);
-    }
-
-    private delegate bool EnumProc(IntPtr h, IntPtr l);
-    [System.Runtime.InteropServices.DllImport("user32.dll")] private static extern bool EnumWindows(EnumProc f, IntPtr l);
-    [System.Runtime.InteropServices.DllImport("user32.dll")] private static extern uint GetWindowThreadProcessId(IntPtr h, out int pid);
-    [System.Runtime.InteropServices.DllImport("user32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode)] private static extern int GetClassName(IntPtr h, System.Text.StringBuilder s, int n);
-    [System.Runtime.InteropServices.DllImport("user32.dll")] private static extern bool PostMessage(IntPtr h, uint m, IntPtr w, IntPtr l);
 }

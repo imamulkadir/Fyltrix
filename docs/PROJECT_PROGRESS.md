@@ -1,8 +1,41 @@
 # Installation and update infrastructure progress
 
+## Stage 0.6 — reliability fixes (2026-12-29)
+
+Status: **Complete locally; owner review and on-screen checks pending.** CI for Stage 0.5 passed on `9193a18` (tests, native launcher, Setup).
+
+**R1 — large selections**
+- Up to 32 selected items are checked at once, as before. Larger selections are checked in the background: whether every file exists and can be read. Until that is done, commands are treated as available. Existence is still checked again right before a command runs, with one folder listing instead of one request per file.
+- Changed in one case: Copy on a large selection can run before the read check has finished. Windows then reports a file it can't read, as it already did for Cut.
+- A selection restored after a refresh or sort, or made by a command, is applied and reported as one change (`FolderView.SelectTogether`). It used to be reported once per file.
+- Deleting from a large selection no longer searches the whole selection for every file in the folder.
+
+**R2 — undo**
+- A failed undo stays available. The message offers **Try again**, **Skip this step** and **Close**. Skipping reaches older steps when one can never work.
+- Another try repeats only what failed. Originals that were already restored are left alone.
+
+**R3 — settings**
+- An unreadable `settings.json` is copied to `settings.unreadable-<date>.json` before anything can replace it, and Fyltrix says so at startup. If it can't be copied, it is not overwritten.
+- Failed saves are logged and shown in the status bar; the Settings window stays open and shows the reason. Short file locks are retried.
+- The file format is unchanged.
+
+**Tests that could hang:** all message boxes go through `Dialogs.Message`. In tests an unexpected one is answered automatically and fails the test.
+
+**Tests:**
+- New `ReliabilityTests` (13). With the fixes reverted, 11 fail; the other 2 guard existing behaviour.
+- `Fyltrix.Tests` 713 tests: the last parallel run had 712 passes. The failure was the load-sensitive palette test listed in the regression matrix; its whole group (377) then passed alone.
+- `Fyltrix.Updates.Tests` 136/136, `Fyltrix.Packaging.Tests` 39/39, installer builder 10/10, release tooling 14/14.
+- Two existing tests were corrected: one failed when run just after midnight, one closed a real message box from a background thread.
+
+**Performance:** Select All on 10,000 files takes 31–34 ms (was 0.76–20 s). See `docs/PERFORMANCE_BASELINE.md`, section 12.
+
+**Not verified:** the new messages on a real screen; network folders; Undo with the real Recycle Bin.
+
+**Next (needs owner approval):** Stage 1A. Suggested commit: `fix(reliability): keep large selections responsive and protect undo and settings`.
+
 ## Stage 0.5 — .NET 10 upgrade (2026-12-28)
 
-Status: **Complete locally; CI build and owner acceptance pending.**
+Status: **Complete; CI passed on `9193a18` (tests, native launcher, Setup). Owner acceptance pending.**
 
 **Change:** all 12 projects target .NET 10 (LTS). No feature, setting, update protocol, installer identity or signing change.
 - `Fyltrix.csproj`: `CETCompat=false`. Since .NET 9, apps opt in to hardware stack protection, and Windows may end the process when a loaded native library is not compatible. Fyltrix loads third-party shell and preview handlers, so this keeps the .NET 8 behaviour. Turning it on is a separate decision; it needs a newer CPU to test.

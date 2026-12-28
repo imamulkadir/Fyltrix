@@ -41,9 +41,9 @@ None of these were fixed in Stage 0.
 
 | ID | Severity | Finding | Evidence |
 |---|---|---|---|
-| R1 | **Highest** | **Selecting many files freezes the window.** Select All took 1.4 s for 1,000 files and 14–20 s for 10,000 in most runs. Runs right after the files were created were about 17 times faster. Each selection change checks that every selected file exists and opens it, on the UI thread (`Availability`, `FileAccessPolicy.Readable`). The checks alone took over a minute for 100,000 files, with Windows Defender using CPU at the same time. | Measured on local SSD; cause from source and a separate timing of the checks |
-| R2 | High | **A failed Undo cannot be retried.** `UndoManager.Undo` removes the step before running it. A brief file lock shows an error and loses the step. | Source; the error dialog occurred once in a test run |
-| R3 | High | **Unreadable settings are silently replaced.** `AppSettings.Load` returns defaults on any error, and the next save overwrites the original file. `Save` ignores all errors. | Source |
+| R1 | **Highest** | **Selecting many files freezes the window.** *Fixed in Stage 0.6.* Select All took 1.4 s for 1,000 files and 14–20 s for 10,000 in most runs. Runs right after the files were created were about 17 times faster. Each selection change checks that every selected file exists and opens it, on the UI thread (`Availability`, `FileAccessPolicy.Readable`). The checks alone took over a minute for 100,000 files, with Windows Defender using CPU at the same time. | Measured on local SSD; cause from source and a separate timing of the checks |
+| R2 | High | **A failed Undo cannot be retried.** *Fixed in Stage 0.6.* `UndoManager.Undo` removes the step before running it. A brief file lock shows an error and loses the step. | Source; the error dialog occurred once in a test run |
+| R3 | High | **Unreadable settings are silently replaced.** *Fixed in Stage 0.6.* `AppSettings.Load` returns defaults on any error, and the next save overwrites the original file. `Save` ignores all errors. | Source |
 | R4 | High for Stage 1B | **Removing or renaming a setting would block updates.** The trial run of a new version rejects unknown properties in the existing `settings.json` (`LoadForUpdateTrial`). | Source |
 | R5 | Medium | **Two Fyltrix processes overwrite each other's settings and tags.** Each holds its own copy and saves the whole file. | Source |
 | R6 | Medium | **Delete and Undo block the window** while Windows works. | Source |

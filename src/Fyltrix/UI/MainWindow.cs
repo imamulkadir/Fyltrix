@@ -94,7 +94,7 @@ public sealed partial class MainWindow : Window, IFolderHost
                 e.Cancel = true;
                 var n = _activeTransfers;
                 if (TransferCloseBlockedForTest is { } blocked) { blocked(n); return; }
-                MessageBox.Show(this, $"{(n == 1 ? "A copy or move is" : $"{n} copies or moves are")} still running.\n\n" +
+                Dialogs.Message(this, $"{(n == 1 ? "A copy or move is" : $"{n} copies or moves are")} still running.\n\n" +
                     "Wait for it to finish, or cancel it in its progress window, then close Fyltrix.",
                     ProductBranding.Name, MessageBoxButton.OK, MessageBoxImage.Information);
                 return;
@@ -171,7 +171,12 @@ public sealed partial class MainWindow : Window, IFolderHost
         InitSharing();
         Mark("sharing");
         Core.Tools.TagStore.Shared.Changed += (_, _) => Dispatcher.BeginInvoke(new Action(RefreshTags));
+        AppSettings.SaveFailed += OnSettingsSaveFailed;
+        Closed += (_, _) => AppSettings.SaveFailed -= OnSettingsSaveFailed;
     }
+
+    private void OnSettingsSaveFailed(string reason) =>
+        Dispatcher.BeginInvoke(new Action(() => SetStatus("Settings could not be saved: " + reason)));
 
     /// <summary>When the constructor body began, after the field initialisers (the benchmark reports the split).</summary>
     internal static long CtorBodyStarted;
@@ -734,7 +739,7 @@ public sealed partial class MainWindow : Window, IFolderHost
     public void CommitRename(FolderView view, FileItem item, string newName)
     {
         var err = FileOps.ValidateName(newName);
-        if (err != null) { MessageBox.Show(this, err, "Rename", MessageBoxButton.OK, MessageBoxImage.Warning); return; }
+        if (err != null) { Dialogs.Message(this, err, "Rename", MessageBoxButton.OK, MessageBoxImage.Warning); return; }
         ReleasePreviews(new[] { item.FullPath });
         try
         {
@@ -750,7 +755,7 @@ public sealed partial class MainWindow : Window, IFolderHost
         }
         catch (Exception ex)
         {
-            MessageBox.Show(this, ex.Message, "Rename", MessageBoxButton.OK, MessageBoxImage.Warning);
+            Dialogs.Message(this, ex.Message, "Rename", MessageBoxButton.OK, MessageBoxImage.Warning);
         }
     }
 
@@ -1173,7 +1178,7 @@ public sealed partial class MainWindow : Window, IFolderHost
             _ = View.Refresh(move ? result.Moved.Select(m => m.to) : result.Created);
 
         if (result.Errors.Count > 0)
-            MessageBox.Show(this, string.Join("\n", result.Errors), verb, MessageBoxButton.OK, MessageBoxImage.Warning);
+            Dialogs.Message(this, string.Join("\n", result.Errors), verb, MessageBoxButton.OK, MessageBoxImage.Warning);
         SetStatus(result.Cancelled ? $"{verb} cancelled after {done} item{(done == 1 ? "" : "s")}." : $"{(move ? "Moved" : "Copied")} {done} item{(done == 1 ? "" : "s")}.");
         return result;
     }
@@ -1194,7 +1199,7 @@ public sealed partial class MainWindow : Window, IFolderHost
         {
             var what = sel.Count == 1 ? $"'{sel[0].Name}'" : $"these {sel.Count} items";
             bool confirmed = ConfirmPermanentDeleteForTest?.Invoke(sel.Count) ??
-                MessageBox.Show(this, $"Permanently delete {what}?\nThis can't be undone.", "Delete permanently",
+                Dialogs.Message(this, $"Permanently delete {what}?\nThis can't be undone.", "Delete permanently",
                     MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) == MessageBoxResult.Yes;
             if (!confirmed) return;
         }
@@ -1205,7 +1210,8 @@ public sealed partial class MainWindow : Window, IFolderHost
         // pick the item to select afterwards (like Explorer)
         var items = view.Items.ToList();
         int firstIndex = items.IndexOf(sel[0]);
-        var remaining = items.Where(i => !sel.Contains(i)).ToList();
+        var selected = sel.ToHashSet(); // a list would be searched for every item in the folder
+        var remaining = items.Where(i => !selected.Contains(i)).ToList();
         string? next = remaining.Count == 0 ? null : remaining[Math.Clamp(firstIndex, 0, remaining.Count - 1)].FullPath;
 
         var paths = sel.Select(s => s.FullPath).ToList();
@@ -1228,13 +1234,26 @@ public sealed partial class MainWindow : Window, IFolderHost
         if (!_undo.CanUndo) { SetStatus("Nothing to undo."); return; }
         _preview.Clear();
         _quickView?.Close();
-        var (action, error) = _undo.Undo(Hwnd);
-        if (action == null) return;
-        RequestDriveRefresh(immediate: true); // an undone copy, move or delete changes free space
-        RefreshFolders(action.AffectedFolders);
-        if (error != null) MessageBox.Show(this, error, "Undo", MessageBoxButton.OK, MessageBoxImage.Warning);
-        else SetStatus("Undone: " + action.Description);
+        while (true)
+        {
+            var (action, error) = _undo.Undo(Hwnd);
+            if (action == null) return;
+            RequestDriveRefresh(immediate: true); // an undone copy, move or delete changes free space
+            RefreshFolders(action.AffectedFolders);
+            if (error == null) { SetStatus("Undone: " + action.Description); return; }
+            if (error == UndoManager.Cancelled) { SetStatus("Undo was cancelled. Ctrl+Z tries again."); return; }
+            // The step is still there. Skipping it is the way to the older steps when it can never work.
+            var choice = UndoFailedForTest?.Invoke(error) ?? (UndoFailedChoice)Dialogs.Choose(this, "Undo",
+                $"This could not be undone completely:\n\n{error}", "Try again", "Skip this step", "Close");
+            if (choice == UndoFailedChoice.TryAgain) continue;
+            if (choice == UndoFailedChoice.Skip) { _undo.Skip(action); SetStatus("Skipped: " + action.Description); }
+            else SetStatus("Not undone. Ctrl+Z tries again.");
+            return;
+        }
     }
+
+    internal enum UndoFailedChoice { TryAgain, Skip, Keep }
+    internal Func<string, UndoFailedChoice>? UndoFailedForTest { get; set; }
 
     private async void NewFolder()
     {
@@ -1247,7 +1266,7 @@ public sealed partial class MainWindow : Window, IFolderHost
             await view.Refresh(new[] { path });
             view.BeginRename();
         }
-        catch (Exception ex) { MessageBox.Show(this, ex.Message, "New folder", MessageBoxButton.OK, MessageBoxImage.Warning); }
+        catch (Exception ex) { Dialogs.Message(this, ex.Message, "New folder", MessageBoxButton.OK, MessageBoxImage.Warning); }
     }
 
     private void UnblockSelection()

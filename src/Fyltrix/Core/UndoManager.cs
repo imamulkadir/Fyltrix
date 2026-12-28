@@ -3,7 +3,8 @@ namespace Fyltrix.Core;
 public interface IUndoAction
 {
     string Description { get; }
-    /// <summary>Reverts the action. Returns an error message, or null on success.</summary>
+    /// <summary>Reverts the action. Returns an error message, or null on success. After an error it may be called again: it
+    /// then does only what is still to be done.</summary>
     string? Undo(IntPtr owner);
     /// <summary>Paths touched by the undo, so the views can refresh.</summary>
     IEnumerable<string> AffectedFolders { get; }
@@ -31,6 +32,11 @@ public sealed class UndoManager
         Changed?.Invoke(this, EventArgs.Empty);
     }
 
+    /// <summary>The user stopped the undo in Windows' own dialog.</summary>
+    public const string Cancelled = "Undo was cancelled.";
+
+    /// <summary>Undoes the newest step. A step that fails stays available, so a briefly locked file doesn't cost the user
+    /// the undo; <see cref="Skip"/> gives it up.</summary>
     public (IUndoAction? action, string? error) Undo(IntPtr owner)
     {
         if (_stack.Count == 0) return (null, null);
@@ -38,8 +44,17 @@ public sealed class UndoManager
         string? error;
         try { error = action.Undo(owner); }
         catch (Exception ex) { error = ex.Message; }
+        if (error != null) _stack.Push(action);
         Changed?.Invoke(this, EventArgs.Empty);
         return (action, error);
+    }
+
+    /// <summary>Gives up a step that can't be undone, so the steps before it can be reached.</summary>
+    public void Skip(IUndoAction action)
+    {
+        if (_stack.Count == 0 || !ReferenceEquals(_stack.Peek(), action)) return;
+        _stack.Pop();
+        Changed?.Invoke(this, EventArgs.Empty);
     }
 }
 
@@ -48,6 +63,7 @@ public sealed class CreatedUndo : IUndoAction
 {
     private readonly List<string> _created;
     private readonly List<(string original, DateTime when)> _replaced;
+    private List<(string original, RecycleBin.Entry? entry)>? _toRestore;
     public string Description { get; }
 
     public CreatedUndo(string description, IEnumerable<string> created, IEnumerable<(string, DateTime)>? replaced = null)
@@ -55,19 +71,21 @@ public sealed class CreatedUndo : IUndoAction
         Description = description;
         _created = created.ToList();
         _replaced = replaced?.ToList() ?? new();
+        AffectedFolders = _created.Select(p => Path.GetDirectoryName(p) ?? p).Distinct().ToList();
     }
 
-    public IEnumerable<string> AffectedFolders => _created.Select(p => Path.GetDirectoryName(p) ?? p).Distinct();
+    public IEnumerable<string> AffectedFolders { get; }
 
     public string? Undo(IntPtr owner)
     {
         // Locate the replaced originals BEFORE recycling the copies (they share the same path).
-        var entries = _replaced.Select(r => (r.original, entry: RecycleBin.Find(r.original, r.when.AddSeconds(-5)))).ToList();
+        // Kept for another try: by then the newest entry for that path would be the copy.
+        _toRestore ??= _replaced.Select(r => (r.original, entry: RecycleBin.Find(r.original, r.when.AddSeconds(-5)))).ToList();
         var existing = _created.Where(p => File.Exists(p) || Directory.Exists(p)).ToList();
         if (existing.Count > 0 && !FileOps.Delete(existing, permanent: false, owner, silent: true))
-            return "Undo was cancelled.";
-        var errors = entries.Select(e => RecycleBin.Restore(e.original, e.entry)).Where(e => e != null).ToList();
-        return errors.Count > 0 ? string.Join("\n", errors) : null;
+            return UndoManager.Cancelled;
+        _created.Clear(); // done: a restored original may now have the same path and must survive another try
+        return UndoSteps.Run(_toRestore, e => RecycleBin.Restore(e.original, e.entry));
     }
 }
 
@@ -76,26 +94,33 @@ public sealed class MoveUndo : IUndoAction
 {
     private readonly List<(string from, string to)> _moves;
     private readonly List<(string original, DateTime when)> _replaced;
+    private readonly Func<string, DateTime, string?> _restore;
     public string Description { get; }
 
     public MoveUndo(string description, IEnumerable<(string from, string to)> moves, IEnumerable<(string, DateTime)>? replaced = null)
+        : this(description, moves, replaced, RecycleBin.Restore) { }
+
+    // A scoped boundary lets tests restore without the real Recycle Bin.
+    internal MoveUndo(string description, IEnumerable<(string from, string to)> moves, IEnumerable<(string, DateTime)>? replaced,
+        Func<string, DateTime, string?> restore)
     {
         Description = description;
         _moves = moves.ToList();
         _replaced = replaced?.ToList() ?? new();
+        _restore = restore;
+        AffectedFolders = _moves.SelectMany(m => new[] { Path.GetDirectoryName(m.from), Path.GetDirectoryName(m.to) })
+            .Where(p => p != null).Select(p => p!).Distinct().ToList();
     }
 
-    public IEnumerable<string> AffectedFolders =>
-        _moves.SelectMany(m => new[] { Path.GetDirectoryName(m.from), Path.GetDirectoryName(m.to) })
-              .Where(p => p != null).Select(p => p!).Distinct();
+    public IEnumerable<string> AffectedFolders { get; }
 
     public string? Undo(IntPtr owner)
     {
         var back = _moves.Where(m => File.Exists(m.to) || Directory.Exists(m.to)).ToList();
         if (back.Count > 0 && !FileOps.RunMulti(Native.FO_MOVE, back.Select(m => m.to).ToList(), back.Select(m => m.from).ToList(), owner))
-            return "Undo was cancelled.";
-        var errors = _replaced.Select(r => RecycleBin.Restore(r.original, r.when)).Where(e => e != null).ToList();
-        return errors.Count > 0 ? string.Join("\n", errors) : null;
+            return UndoManager.Cancelled;
+        _moves.Clear(); // done: a restored original may now be where the moved item was and must stay there
+        return UndoSteps.Run(_replaced, r => _restore(r.original, r.when));
     }
 }
 
@@ -157,14 +182,28 @@ public sealed class DeleteUndo : IUndoAction
         _paths = paths.ToList();
         _whenUtc = whenUtc;
         _restore = restore;
+        AffectedFolders = _paths.Select(p => Path.GetDirectoryName(p) ?? p).Distinct().ToList();
         Description = _paths.Count == 1 ? $"Restore '{Path.GetFileName(_paths[0])}'" : $"Restore {_paths.Count} deleted items";
     }
 
-    public IEnumerable<string> AffectedFolders => _paths.Select(p => Path.GetDirectoryName(p) ?? p).Distinct();
+    public IEnumerable<string> AffectedFolders { get; }
 
-    public string? Undo(IntPtr owner)
+    public string? Undo(IntPtr owner) => UndoSteps.Run(_paths, p => _restore(p, _whenUtc));
+}
+
+internal static class UndoSteps
+{
+    /// <summary>Runs each step and takes the successful ones off the list, so another try only repeats what failed.
+    /// Returns the errors, or null.</summary>
+    internal static string? Run<T>(List<T> steps, Func<T, string?> run)
     {
-        var errors = _paths.Select(p => _restore(p, _whenUtc)).Where(e => e != null).ToList();
+        var errors = new List<string>();
+        steps.RemoveAll(s =>
+        {
+            if (run(s) is not { } error) return true;
+            errors.Add(error);
+            return false;
+        });
         return errors.Count > 0 ? string.Join("\n", errors) : null;
     }
 }

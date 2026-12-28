@@ -63,7 +63,7 @@ Not run in Stage 0: `tests/installer/verify_*.py`, building or running Setup, an
 | Details and four icon sizes, per-folder views | `FolderView.Tiles.cs`, `.View.cs` | Auto: `FolderViewUiTests`, `FolderViewStorageTests`, `ThumbnailGridTests` | – |
 | Sort, filter, group by date | `FolderView.cs`, `.Groups.cs` | Auto: `DateGroupTests`, `DateGroupUiTests` | Add: sort order test for all columns |
 | Marquee, Ctrl and Shift selection | `FolderView.Marquee.cs` | Auto: `MarqueeSelectionTests` | Manual: feel, auto-scroll speed |
-| Large folders | `VirtualizingWrapPanel.cs` | Auto (5,000 files); benchmark (100,000) | Add: Select All budget test with the R1 fix |
+| Large folders | `VirtualizingWrapPanel.cs` | Auto (5,000 files); benchmark (100,000) | Large selections: `ReliabilityTests`, benchmark |
 | Thumbnails and icons | `ThumbnailService.cs`, `ThumbnailImage.cs` | Auto: `ThumbnailPipelineTests`, `DetailsIconTests` | Manual: third-party codecs |
 
 ### File operations
@@ -74,7 +74,7 @@ Not run in Stage 0: `tests/installer/verify_*.py`, building or running Setup, an
 | Background transfer, refuse to close | `TransferAsync` | Auto: `BackgroundFileOperationTests` | Manual: large copy, cancel, disk full, unplugged drive |
 | Conflicts | `ConflictDialog.cs` | Auto: `BackgroundFileOperationTests` | Add: *Replace* on a drive without a Recycle Bin |
 | Delete, permanent delete | `DeleteSelection` | Auto with a stand-in for the Recycle Bin | Manual: real Recycle Bin, locked files |
-| Undo | `UndoManager.cs` | Auto: rename, create, delete (stand-in) | **R2.** Add: failed undo stays available |
+| Undo | `UndoManager.cs` | Auto: rename, create, delete (stand-in) | Fixed in 0.6 (`ReliabilityTests`). Manual: real Recycle Bin |
 | Drag and drop | `FolderView.cs` | Auto: handler level | Manual: to and from Explorer, Shift and Ctrl |
 | Inline, numbered and batch rename | `.Rename.cs`, `BatchRename.cs` | Auto: `NumberedRename*`, `BatchRenameTests` | – |
 | Paste image as file | `ClipboardFiles.cs` | Auto: `ToolbarBehaviorTests` | Manual: Snipping Tool |
@@ -122,7 +122,7 @@ Not run in Stage 0: `tests/installer/verify_*.py`, building or running Setup, an
 
 | Feature | Code | Tests | Gaps and manual checks |
 |---|---|---|---|
-| Every setting survives save and load | `AppSettings.cs`, `SettingsWindow.cs` | Auto: `SettingsCustomizationTests`, `ApplicationDefaultsTests` | **R3, R4.** Add before 1B: a fixture `settings.json` from 0.1.14, and a check that no property disappears |
+| Every setting survives save and load | `AppSettings.cs`, `SettingsWindow.cs` | Auto: `SettingsCustomizationTests`, `ApplicationDefaultsTests` | R3 fixed in 0.6 (`ReliabilityTests`). **R4.** Add before 1B: a fixture `settings.json` from 0.1.14, and a check that no property disappears |
 | Save, Cancel, immediate buttons | `SettingsWindow.cs` | Auto: partly | Add before 1B: page-by-page parity list |
 | Themes | `Theme.cs` | Auto: `ThemeTests` | Manual: light theme, high contrast |
 | Profile migration | `DataFolders.cs` | Auto: `DataFolderMigrationTests` | – |
@@ -145,9 +145,9 @@ Not run in Stage 0: `tests/installer/verify_*.py`, building or running Setup, an
 
 | Before | Test |
 |---|---|
-| 0.6 / 1A | Failed undo stays available; Select All time budget; test hook for the Undo error dialog |
+| 0.6 | Done: `ReliabilityTests` |
 | 1A | Before/after renders of the main window in both themes at 100 % and 150 % |
-| 1B | Settings fixture and parity list; damaged settings file is kept |
+| 1B | Settings fixture and parity list |
 | 2A | Every command acts on the active pane |
 | 2C | Full list of current keyboard shortcuts |
 | 3A | Transfer results compared with today's engine: attributes, streams, long paths, locked files |
@@ -158,4 +158,5 @@ Not run in Stage 0: `tests/installer/verify_*.py`, building or running Setup, an
 | Stage | Date | Rows changed | Result |
 |---|---|---|---|
 | 0 | 2026-12-28 | None (no production change) | Baseline recorded |
-| 0.5 | 2026-12-28 | All (runtime change) | All suites passed (700, 136, 39, 10, 14); manual checks, launcher and Setup pending |
+| 0.5 | 2026-12-28 | All (runtime change) | All suites passed (700, 136, 39, 10, 14); CI built the launcher and Setup; manual checks pending |
+| 0.6 | 2026-12-29 | Selection, delete, undo, settings, message boxes | Changed and tested (`ReliabilityTests`); manual checks pending |

@@ -10,7 +10,7 @@ public static class Shell
     public static void Open(string path)
     {
         try { Process.Start(new ProcessStartInfo(path) { UseShellExecute = true }); }
-        catch (Exception ex) { MessageBox.Show(ex.Message, ProductBranding.Name, MessageBoxButton.OK, MessageBoxImage.Warning); }
+        catch (Exception ex) { Dialogs.Message(null, ex.Message, ProductBranding.Name, MessageBoxButton.OK, MessageBoxImage.Warning); }
     }
 
     /// <summary>Windows' "Open with" dialog, owned by <paramref name="owner"/> so it opens over Fyltrix on Fyltrix' monitor
@@ -23,8 +23,8 @@ public static class Shell
         if (hr >= 0 || hr == HRESULT_CANCELLED) return;
         Diagnostics.Info("Open with", $"SHOpenWithDialog failed: 0x{hr:X8}", path);
         var text = $"Windows couldn't show the Open with dialog (0x{hr:X8}).";
-        if (owner != null) MessageBox.Show(owner, text, ProductBranding.Name, MessageBoxButton.OK, MessageBoxImage.Warning); // over the app, not on the primary screen
-        else MessageBox.Show(text, ProductBranding.Name, MessageBoxButton.OK, MessageBoxImage.Warning);
+        if (owner != null) Dialogs.Message(owner, text, ProductBranding.Name, MessageBoxButton.OK, MessageBoxImage.Warning); // over the app, not on the primary screen
+        else Dialogs.Message(null, text, ProductBranding.Name, MessageBoxButton.OK, MessageBoxImage.Warning);
     }
 
     [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential, CharSet = System.Runtime.InteropServices.CharSet.Unicode)]
@@ -67,7 +67,7 @@ public static class Shell
             catch { }
             Process.Start(new ProcessStartInfo("powershell.exe") { WorkingDirectory = folder, UseShellExecute = true });
         }
-        catch (Exception ex) { MessageBox.Show(ex.Message, ProductBranding.Name, MessageBoxButton.OK, MessageBoxImage.Warning); }
+        catch (Exception ex) { Dialogs.Message(null, ex.Message, ProductBranding.Name, MessageBoxButton.OK, MessageBoxImage.Warning); }
     }
 
     public static void Properties(string path, Window owner)

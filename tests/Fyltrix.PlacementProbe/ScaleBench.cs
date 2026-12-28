@@ -156,6 +156,27 @@ internal static class ScaleBench
         Step("select all");
         R["selectAllMs"] = Blocked(w, () => view.List.SelectAll());
         R["selectAllCount"] = view.SelectedItems.Count;
+        Step("select all again");
+        view.List.UnselectAll();
+        R["selectAllAgainMs"] = Blocked(w, () => view.List.SelectAll());
+        Step("menu");
+        R["contextMenuForAllMs"] = Blocked(w, () => w.BuildContextMenu(view, view.SelectedItems));
+        if (n <= 10_000)
+        {
+            Step("refresh with all selected");
+            var watch = Stopwatch.StartNew();
+            var refresh = view.Refresh();
+            WaitUntil(() => refresh.IsCompleted, 60_000);
+            R["refreshAllSelectedMs"] = Ms(watch);
+            Step("refresh with half selected");
+            var half = view.Items.Where((_, i) => i % 2 == 0).Select(i => i.FullPath).ToList();
+            R["selectHalfMs"] = Blocked(w, () => view.SelectPaths(half));
+            watch.Restart();
+            refresh = view.Refresh();
+            WaitUntil(() => refresh.IsCompleted, 60_000);
+            R["refreshHalfSelectedMs"] = Ms(watch);
+            if (view.SelectedItems.Count != half.Count) throw new InvalidDataException("Selection was not restored.");
+        }
         Step("select none");
         R["selectNoneMs"] = Blocked(w, () => view.List.UnselectAll());
         Step("close");

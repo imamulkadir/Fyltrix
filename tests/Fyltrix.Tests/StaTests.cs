@@ -35,15 +35,26 @@ public static class Sta
 
     public static string ShotsDir { get; } = Path.Combine(Path.GetTempPath(), "FyltrixTests-shots");
 
+    /// <summary>Message boxes the app wanted to show during a test.</summary>
+    internal static System.Collections.Concurrent.ConcurrentQueue<string> UnexpectedMessages { get; } = new();
+
+    /// <summary>For a test that expects a message box: the oldest message shown, which then doesn't fail the test.</summary>
+    internal static string TakeMessage() => UnexpectedMessages.TryDequeue(out var message) ? message : throw new Xunit.Sdk.XunitException("No message was shown.");
+
     public static void Run(Action action)
     {
         Exception? error = null;
+        UnexpectedMessages.Clear();
         D.Value.Invoke(() =>
         {
             try { action(); }
             catch (Exception ex) { error = ex; }
         });
+        var messages = UnexpectedMessages.ToArray();
+        UnexpectedMessages.Clear();
+        if (error != null && messages.Length > 0) throw new InvalidOperationException("Message shown: " + string.Join("\n", messages), error);
         if (error != null) ExceptionDispatchInfo.Capture(error).Throw();
+        Assert.True(messages.Length == 0, "Unexpected message: " + string.Join("\n", messages));
     }
 
     /// <summary>Processes UI work (bindings, async continuations, timers) for a while.</summary>
