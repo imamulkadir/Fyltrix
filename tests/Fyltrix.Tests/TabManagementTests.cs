@@ -75,6 +75,20 @@ public class TabManagementTests
     });
 
     [Fact]
+    public void A_pressed_tab_holds_the_mouse_at_once_and_lets_it_go() => WithTabs((t, w) =>
+    {
+        // a quick drag is off the tab before the next mouse event arrives
+        var header = w.TabHeader(1);
+        MouseButtonEventArgs Button(RoutedEvent e) => new(Mouse.PrimaryDevice, 0, MouseButton.Left) { RoutedEvent = e };
+        header.RaiseEvent(Button(UIElement.MouseLeftButtonDownEvent));
+        Assert.Same(header, Mouse.Captured);
+        Assert.Equal(t["two"], w.View!.CurrentPath);
+        header.RaiseEvent(Button(UIElement.MouseLeftButtonUpEvent));
+        Assert.Null(Mouse.Captured);
+        Assert.Equal(Names, w.TabTitles);
+    });
+
+    [Fact]
     public void Esc_puts_a_dragged_tab_back() => WithTabs((t, w) =>
     {
         w.DragTabForTest(0, 20, 60, 500);

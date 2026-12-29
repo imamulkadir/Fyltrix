@@ -19,7 +19,10 @@ Status: **Complete locally; owner review pending.** Based on `05f118b`. Second a
 - **Update checks** are made by the original window only.
 - **Settings:** none new, renamed or removed.
 - **Tests:** `MoveTabTests` (7), and one of `OtherCopiesTests` rewritten for the new automation behaviour. With windows limited to 1040 x 784: application 852 (one new test assumed a wider window; corrected and run again), updater 136, packaging 39, installer script 10, release scripts 14. The real program, started for a tab that no longer exists, ends by itself without a window.
-- **Not verified:** two real windows on a screen, dragging a tab out with the mouse, a second monitor with another scale, and the installed copy starting a second one.
+- **Checked on the owner's screen (2026-12-29, committed as `0cf520f`)** with separate copies, their own settings and test folders. **It found a bug:** a quick drag downwards never began, because the tab took hold of the mouse only after it had seen the pointer move over itself. This also affected reordering in `05f118b`. **Fixed after the commit:** the tab holds the mouse from the press on; `TabManagementTests` has a test for it. Afterwards all checks passed: the label, back into the row, Esc, the new window under the pointer and in front (after 1.2 s), folders, Back and the selected file, the theme following, two folders from the menu, the windows staying open after the first one closed, and the 29 earlier checks of tabs and dragging.
+- **Also fixed after the commit:** what was pasted or dropped was sometimes not selected, when Windows reported the change while the folder was being listed. Found by a test that failed once; older than this work.
+- **Tests of the corrected code**, with windows limited to 1040 x 784: application 854 of 854, updater 136, packaging 39.
+- **Not verified:** a second monitor (only one is connected), and the installed copy starting a second one.
 - **Not done:** dragging a tab into another window.
 
 ### Tabs: order, pinning, reopening; and where a drop goes (2026-12-29)

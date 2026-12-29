@@ -77,7 +77,6 @@ public sealed partial class MainWindow
         {
             if (Math.Abs(by) < Math.Max(SystemParameters.MinimumHorizontalDragDistance, 4) && y > -OutOfRow && y < tab.Header.Height + OutOfRow) return;
             pressed.Moving = true;
-            tab.Header.CaptureMouse();
             PaintTabs();
         }
         bool wasOut = pressed.Out;
@@ -117,7 +116,7 @@ public sealed partial class MainWindow
     {
         if (_pressedTab is not { } pressed) return;
         _pressedTab = null; // releasing the mouse comes back here
-        if (!pressed.Moving) return;
+        if (!pressed.Moving) { pressed.Tab.Header.ReleaseMouseCapture(); return; }
         foreach (var t in _tabs) t.Header.RenderTransform = Transform.Identity;
         pressed.Tab.Header.Opacity = 1;
         ShowTabGhost(null);

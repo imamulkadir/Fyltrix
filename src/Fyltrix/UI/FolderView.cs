@@ -595,12 +595,16 @@ public sealed partial class FolderView : Grid, ILookChanged
         return LoadAsync(select?.ToList(), resetScroll: false, keepScroll: !explicitSelect);
     }
 
+    /// <summary>What a listing still under way was asked to select. A refresh that overtakes it (the folder's own change notice, just
+    /// after a paste or a drop) does it instead.</summary>
+    private (string Path, IList<string> Select)? _askedToSelect;
     private int _publishedLoadVersion = -1;
     internal bool StartupListingReady => _loadVersion > 0 && _publishedLoadVersion == _loadVersion;
     private async Task LoadAsync(IList<string>? select, bool resetScroll, bool keepScroll = false)
     {
         int v = ++_loadVersion;
         var path = CurrentPath;
+        if (!keepScroll) _askedToSelect = select == null ? null : (path, select);
         bool showHidden = _host.Settings.ShowHidden;
         var archive = ArchiveFile;
         var inner = ArchiveInner;
@@ -633,6 +637,8 @@ public sealed partial class FolderView : Grid, ILookChanged
         }
         if (v != _loadVersion || _closed || IsSearchResults) return;
 
+        if (keepScroll && _askedToSelect is { } asked && asked.Path == path) (select, keepScroll) = (asked.Select, false);
+        _askedToSelect = null;
         var scroller = keepScroll ? VisualTree.FindDescendant<ScrollViewer>(List) : null;
         double offset = scroller?.VerticalOffset ?? 0;
         // a refresh keeps what is selected now, not what was when it began: the user goes on meanwhile

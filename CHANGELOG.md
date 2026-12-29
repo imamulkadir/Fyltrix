@@ -17,6 +17,7 @@ The release workflow uses that exact section as the GitHub release notes.
 ### Fixed
 
 - With Fyltrix open more than once, automation rules run in one window only, and closing one window no longer affects shares of another.
+- Files that were just pasted or dropped are always selected; sometimes they were not.
 - Dragging a file over another file of the same folder no longer shows that it would be moved.
 
 ## [0.1.17] - 2026-12-29

@@ -524,6 +524,7 @@ public sealed partial class MainWindow : Window, IFolderHost, ILookChanged
             if (e.OriginalSource is DependencyObject d && VisualTree.FindAncestor<Button>(d) != null) return;
             ActivateTab(tab);
             PressTab(tab, e.GetPosition(_tabStrip).X);
+            if (_pressedTab != null) header.CaptureMouse(); // at once: a quick drag has left the tab before it is seen to move
         };
         header.MouseMove += (_, e) => { if (e.LeftButton == MouseButtonState.Pressed) { var p = e.GetPosition(_tabStrip); MovePressedTab(tab, p.X, p.Y); } };
         header.MouseLeftButtonUp += (_, _) => DropTab(keep: true);

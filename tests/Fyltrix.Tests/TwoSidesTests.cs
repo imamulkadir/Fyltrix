@@ -255,6 +255,21 @@ public class TwoSidesTests
     });
 
     [Fact]
+    public void What_arrives_is_selected_even_when_the_folder_refreshes_at_that_moment() => WithTwo((t, w) =>
+    {
+        var view = w.View!;
+        view.SelectPaths(new[] { t["right/x.txt"] });
+        _ = view.Refresh(new[] { t["right/y.txt"] }); // after a paste or a drop
+        var overtakes = view.Refresh();               // Windows reports the change
+        Sta.WaitUntil(() => overtakes.IsCompleted, "the later listing");
+        Assert.Equal(new[] { "y.txt" }, view.SelectedItems.Select(i => i.Name));
+        view.SelectPaths(new[] { t["right/x.txt"] });
+        var later = view.Refresh(); // asked for once, not for ever
+        Sta.WaitUntil(() => later.IsCompleted, "another listing");
+        Assert.Equal(new[] { "x.txt" }, view.SelectedItems.Select(i => i.Name));
+    });
+
+    [Fact]
     public void Every_column_is_in_view_unless_the_user_sized_the_name() => WithTwo((t, w) =>
     {
         w.Width = 1400;

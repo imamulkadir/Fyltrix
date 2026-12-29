@@ -13,7 +13,7 @@ Tracks the stages in the [roadmap](FYLTRIX_AGENT_IMPLEMENTATION_ROADMAP.md). The
 | 1B | Settings as a tab | Complete; released in 0.1.15 | 2026-12-29 | [Comparison](SETTINGS_PARITY.md) |
 | 1C | Logo | Complete; released in 0.1.15 | 2026-12-29 | "White folder, green branch" |
 | 2A | Dual panes | Complete; committed by the owner, checked on the owner's screen; released in 0.1.17 | 2026-12-29 | `df60b91` |
-| 2B | Advanced tabs, without renaming (owner's choice) | Order, pinning, reopening complete (`05f118b`); a tab in its own window complete locally, review and a check on a screen pending | 2026-12-29 | based on `05f118b` |
+| 2B | Advanced tabs, without renaming (owner's choice) | Order, pinning, reopening complete (`05f118b`); a tab in its own window complete (`0cf520f`) and checked on the owner's screen; a fix for quick drags awaits the owner's commit | 2026-12-29 | `05f118b`, `0cf520f` |
 | 2C | Custom shortcuts | Not authorized | – | – |
 | 3A | Transfer worker | Not authorized | – | – |
 | 3B | Transfer center | Not authorized | – | – |
