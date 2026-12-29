@@ -2,7 +2,7 @@
 
 Tracks the stages in the [roadmap](FYLTRIX_AGENT_IMPLEMENTATION_ROADMAP.md). The roadmap defines the scope; this file only records progress. A stage may start only when the owner approves **that** stage.
 
-**Current position (2026-12-29):** Stages 0 to 1C are complete, committed by the owner and released in 0.1.15. A few manual checks are open, see below. 2A, two folders side by side, is complete, committed and checked on the owner's screen; it is part of 0.1.17, which is prepared. **No later stage is authorized.**
+**Current position (2026-12-29):** Stages 0 to 1C are complete, committed by the owner and released in 0.1.15. A few manual checks are open, see below. 2A, two folders side by side, is complete, committed and checked on the owner's screen; it is released in 0.1.17. **No later stage is authorized.**
 
 | Stage | Title | Status | Date | Source |
 |---|---|---|---|---|
@@ -12,7 +12,7 @@ Tracks the stages in the [roadmap](FYLTRIX_AGENT_IMPLEMENTATION_ROADMAP.md). The
 | 1A | Design system and main window | Complete; released in 0.1.15. Open: a second monitor | 2026-12-29 | based on `6cee63d` |
 | 1B | Settings as a tab | Complete; released in 0.1.15 | 2026-12-29 | [Comparison](SETTINGS_PARITY.md) |
 | 1C | Logo | Complete; released in 0.1.15 | 2026-12-29 | "White folder, green branch" |
-| 2A | Dual panes | Complete; committed by the owner, checked on the owner's screen; prepared for 0.1.17 | 2026-12-29 | `df60b91` |
+| 2A | Dual panes | Complete; committed by the owner, checked on the owner's screen; released in 0.1.17 | 2026-12-29 | `df60b91` |
 | 2B | Advanced tabs | Not authorized | – | – |
 | 2C | Custom shortcuts | Not authorized | – | – |
 | 3A | Transfer worker | Not authorized | – | – |
@@ -35,7 +35,7 @@ Six steps, each approved on its own. All are complete and released in 0.1.16. De
 | C | Themed right-click menu in text boxes | 18 of 18 |
 | D | Settings with cards, text size | 14 of 14 |
 | E | Grouped file menu | 33 of 33 |
-| F | Logo of shortcuts and pins | Open: after the owner's update to 0.1.16 |
+| F | Logo of shortcuts and pins | Open: after the owner's update to 0.1.17 |
 
 ## Open manual checks
 

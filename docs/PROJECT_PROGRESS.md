@@ -1,5 +1,14 @@
 # Installation and update infrastructure progress
 
+## Release 0.1.17 published (2026-12-29)
+
+Status: **Published by the owner as Latest at 16:07 UTC.** Tag `v0.1.17` at `be3a78c`.
+
+- **Runs:** the manual run 52555185019 and the tag run 52557458190 were green on that commit, the manual one with 836 of 836 application tests, including the menu test that had failed once locally.
+- **Checked before signing:** checksums and provenance of ZIP and Setup for this tag and commit, ZIP contents, version and notes.
+- **Checked after publication:** six files; manifest and signature are byte for byte the signed ones; the package digests match the manifest; the public check offers 0.1.17 to 0.1.15 and 0.1.16, and reports 0.1.17 as up to date.
+- **Open:** the update from inside the owner's installed 0.1.15, which has a taskbar pin, and the logo afterwards. The owner did not install 0.1.16.
+
 ## Release 0.1.17 prepared (2026-12-29)
 
 Status: **Prepared locally. The owner commits, runs the Release workflow, tags, uploads and publishes** ([RELEASING.md](RELEASING.md)). Based on `624ad24`.
