@@ -68,7 +68,7 @@ public sealed partial class MainWindow
             // per-folder views switched off: the view is one setting for every folder, as before
             Settings.ViewTileSize = tileSize;
             Settings.Save();
-            foreach (var t in FolderTabs) ApplyView(t.View);
+            foreach (var v in FolderViews) ApplyView(v);
             SetStatus($"{ViewName(tileSize)} for all folders.");
             return;
         }
@@ -95,15 +95,15 @@ public sealed partial class MainWindow
     {
         Settings.ResetAllFolderViews();
         Settings.Save();
-        foreach (var t in FolderTabs) ApplyView(t.View);
+        foreach (var v in FolderViews) ApplyView(v);
         SetStatus("All folders use the default view again.");
     }
 
     /// <summary>Re-applies the view in every tab showing this folder (other tabs are left alone; nothing navigates or reloads).</summary>
     private void ApplyViewTo(string key)
     {
-        foreach (var t in FolderTabs.Where(t => string.Equals(ViewKey(t.View), key, StringComparison.OrdinalIgnoreCase)))
-            ApplyView(t.View);
+        foreach (var v in FolderViews.Where(v => string.Equals(ViewKey(v), key, StringComparison.OrdinalIgnoreCase)))
+            ApplyView(v);
     }
 
     /// <summary>"Group by date modified" for the open folder (Details and thumbnails; remembered per folder).</summary>
@@ -119,8 +119,8 @@ public sealed partial class MainWindow
     {
         Settings.SetGroupedByDate(folder, on);
         Settings.Save();
-        foreach (var t in FolderTabs.Where(t => Core.AppSettings.SameFolder(t.View.CurrentPath, folder)))
-            t.View.RefreshGrouping();
+        foreach (var v in FolderViews.Where(v => Core.AppSettings.SameFolder(v.CurrentPath, folder)))
+            v.RefreshGrouping();
         SetStatus(on ? "Grouped by date modified (Today, Yesterday, Last week…)." : "No longer grouped by date.");
     }
 
@@ -131,8 +131,8 @@ public sealed partial class MainWindow
         view.SetViewMode(size == 0 ? ViewMode.Details : ViewMode.Tiles, size == 0 ? view.TileSize : size);
     }
 
-    internal void ReapplyViewsForTest() { foreach (var t in FolderTabs) ApplyView(t.View); }
-    internal IReadOnlyList<FolderView> TabViews => FolderTabs.Select(t => t.View).ToList();
+    internal void ReapplyViewsForTest() { foreach (var v in FolderViews) ApplyView(v); }
+    internal IReadOnlyList<FolderView> TabViews => FolderViews.ToList();
     internal void ActivateTabForTest(int index) => ActivateTab(_tabs[index]);
 
     /// <summary>Tests: the view (0 = Details, else the thumbnail size) a tab is showing.</summary>
@@ -161,12 +161,12 @@ public sealed partial class MainWindow
         ApplyView(view);
         view.TileSizeChanged += (_, size) => // Ctrl + mouse wheel: for this folder only
         {
-            if (!Settings.RememberFolderViews) { Settings.ViewTileSize = size; Settings.Save(); foreach (var t in FolderTabs.Where(t => t.View != view)) ApplyView(t.View); return; }
+            if (!Settings.RememberFolderViews) { Settings.ViewTileSize = size; Settings.Save(); foreach (var v in FolderViews.Where(v => v != view)) ApplyView(v); return; }
             var key = ViewKey(view);
             Settings.SetFolderView(key, size);
             Settings.Save();
-            foreach (var t in FolderTabs.Where(t => t.View != view && string.Equals(ViewKey(t.View), key, StringComparison.OrdinalIgnoreCase)))
-                ApplyView(t.View);
+            foreach (var v in FolderViews.Where(v => v != view && string.Equals(ViewKey(v), key, StringComparison.OrdinalIgnoreCase)))
+                ApplyView(v);
         };
     }
 

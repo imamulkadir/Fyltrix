@@ -27,6 +27,10 @@ public sealed class AppSettings
     public List<string> Favourites { get; set; } = new();
     public List<string> OpenTabs { get; set; } = new();
     public int ActiveTab { get; set; }
+    /// <summary>For each of <see cref="OpenTabs"/>, the folder on its right side, or null. Empty when no tab has two sides.</summary>
+    public List<string?> SecondFolders { get; set; } = new();
+    /// <summary>The left side's part of the width when a tab shows two folders.</summary>
+    public double SideSplit { get; set; } = 0.5;
     public double WindowLeft { get; set; } = double.NaN;
     public double WindowTop { get; set; } = double.NaN;
     public double WindowWidth { get; set; } = 1400;
@@ -383,13 +387,13 @@ public sealed class AppSettings
     /// <summary>Kept by each window for itself: another copy's are not taken over while this one is open.</summary>
     private static readonly HashSet<string> OfThisWindow = new()
     {
-        nameof(OpenTabs), nameof(ActiveTab), nameof(WindowLeft), nameof(WindowTop), nameof(WindowWidth), nameof(WindowHeight), nameof(WindowMaximized),
+        nameof(OpenTabs), nameof(ActiveTab), nameof(SecondFolders), nameof(SideSplit), nameof(WindowLeft), nameof(WindowTop), nameof(WindowWidth), nameof(WindowHeight), nameof(WindowMaximized),
         nameof(SidebarWidth), nameof(PreviewWidth), nameof(SidebarCollapsed), nameof(PreviewVisible),
     };
     /// <summary>Of those, what the window closed last leaves for the next start, together: tabs and the open one, position and size.</summary>
     private static readonly string[] LeftOnClosing =
     {
-        nameof(OpenTabs), nameof(ActiveTab), nameof(WindowLeft), nameof(WindowTop), nameof(WindowWidth), nameof(WindowHeight), nameof(WindowMaximized),
+        nameof(OpenTabs), nameof(ActiveTab), nameof(SecondFolders), nameof(SideSplit), nameof(WindowLeft), nameof(WindowTop), nameof(WindowWidth), nameof(WindowHeight), nameof(WindowMaximized),
         nameof(SidebarWidth), nameof(PreviewWidth),
     };
     private static readonly Dictionary<string, System.Reflection.PropertyInfo> Properties =

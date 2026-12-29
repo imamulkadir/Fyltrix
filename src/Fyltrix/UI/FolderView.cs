@@ -142,6 +142,7 @@ public sealed partial class FolderView : Grid, ILookChanged
             if (!IsSearchResults) _ = Refresh();
         };
 
+        List.SizeChanged += (_, _) => FitNameColumn();
         // ---------- columns ----------
         _grid.AllowsColumnReorder = true;
         _grid.Columns.Add(MakeColumn("Name", SortColumn.Name, Metrics.Now.NameColumnWidth, NameTemplate()));
@@ -387,7 +388,7 @@ public sealed partial class FolderView : Grid, ILookChanged
         widest = Math.Max(widest, Measure("Type  \u2191") + 10); // the header with its sort arrow
         _typeWidth = widest;
         double width = Math.Ceiling(widest + 22); // cell margins + a little air
-        if (Math.Abs(_typeColumn.Width - width) > 0.5) _typeColumn.Width = width;
+        if (Math.Abs(_typeColumn.Width - width) > 0.5) { _typeColumn.Width = width; FitNameColumn(); }
     }
 
     void ILookChanged.LookChanged()
@@ -741,11 +742,32 @@ public sealed partial class FolderView : Grid, ILookChanged
         _empty.Visibility = string.IsNullOrEmpty(_empty.Text) ? Visibility.Collapsed : Visibility.Visible;
     }
 
+    private double _fittedName = double.NaN;
+    private bool _besideAnother;
+    /// <summary>Two folders share the width: the Name column gives way so that date, type and size stay in view, unless the user
+    /// chose its width.</summary>
+    internal bool BesideAnother { get => _besideAnother; set { if (_besideAnother == value) return; _besideAnother = value; FitNameColumn(); } }
+
+    private void FitNameColumn()
+    {
+        var name = _grid.Columns.FirstOrDefault(c => (c.Header as GridViewColumnHeader)?.Tag is SortColumn.Name);
+        if (name == null || List.ActualWidth <= 0) return;
+        double usual = Metrics.Now.NameColumnWidth;
+        if (name.Width != usual && name.Width != _fittedName) return; // the user's own
+        double others = _grid.Columns.Where(c => c != name).Sum(c => double.IsNaN(c.Width) ? c.ActualWidth : c.Width);
+        double width = _besideAnother ? Math.Clamp(Math.Floor(List.ActualWidth - others - 32), 150, usual) : usual;
+        if (name.Width != width) name.Width = width;
+        _fittedName = width;
+    }
+
+    /// <summary>False while another folder beside this one has the focus.</summary>
+    internal Func<bool> MayTakeKeyboard { get; set; } = () => true;
+
     public void FocusItem(FileItem item)
     {
         Dispatcher.BeginInvoke(new Action(() =>
         {
-            if (IsRenaming) return; // started meanwhile: the name box has the keyboard
+            if (IsRenaming || !MayTakeKeyboard()) return; // started meanwhile: the name box has the keyboard
             if (List.ItemContainerGenerator.ContainerFromItem(item) is ListViewItem c) c.Focus();
         }), DispatcherPriority.Loaded);
     }
@@ -756,9 +778,10 @@ public sealed partial class FolderView : Grid, ILookChanged
         if (List.SelectedItem is FileItem f) FocusItem(f);
         else if (Items.Count > 0) Dispatcher.BeginInvoke(new Action(() =>
         {
+            if (!MayTakeKeyboard()) return;
             if (List.ItemContainerGenerator.ContainerFromIndex(0) is ListViewItem c) c.Focus(); else List.Focus();
         }), DispatcherPriority.Loaded);
-        else List.Focus();
+        else if (MayTakeKeyboard()) List.Focus();
     }
 
     public void SelectPaths(IEnumerable<string> paths)

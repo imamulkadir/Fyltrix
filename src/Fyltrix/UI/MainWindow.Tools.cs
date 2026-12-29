@@ -103,8 +103,8 @@ public sealed partial class MainWindow
     /// <summary>Re-reads labels and tags for everything on screen (after any change to the tag store).</summary>
     private void RefreshTags()
     {
-        foreach (var t in FolderTabs)
-            foreach (var i in t.View.Items) i.ApplyTags(TagStore.Shared.Get(i.FullPath));
+        foreach (var view in FolderViews)
+            foreach (var i in view.Items) i.ApplyTags(TagStore.Shared.Get(i.FullPath));
         RebuildSidebar();
     }
 

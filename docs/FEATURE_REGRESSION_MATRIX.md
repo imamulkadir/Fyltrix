@@ -52,6 +52,7 @@ Not run in Stage 0: `tests/installer/verify_*.py`, building or running Setup, an
 | Feature | Code | Tests | Gaps and manual checks |
 |---|---|---|---|
 | Tabs: new, close, duplicate, cycle, overflow | `MainWindow.cs`, `.TitleBar.cs` | Auto: `TitleBarUiTests`, `MainWindowUiTests` | Manual: middle-click, switch while dragging a file |
+| Two folders side by side | `.Sides.cs`, `.Address.cs`, `.Search.cs` | Auto: `TwoSidesTests` | Manual: mouse, keyboard focus and dragging on a screen |
 | Title bar, Snap Layouts, maximized edges | `.TitleBar.cs` | Auto: `TitleBarUiTests` | Manual: Snap flyout, second monitor |
 | Back, Forward, Up | `FolderView.cs` | Auto: `BreadcrumbTests` | Add: history limits before 2A |
 | Breadcrumbs, path typing, ▸ menus | `BreadcrumbBar.cs`, `.Address.cs` | Auto: `BreadcrumbTests`, `TextMenuTests` | Manual: menus on screen, DPI |

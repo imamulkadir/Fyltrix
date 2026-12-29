@@ -49,14 +49,14 @@ public sealed partial class MainWindow
     }
 
     /// <summary>Nothing may change under a dialog, an open menu, a selection being dragged, or a name being typed.</summary>
-    private bool BusyForOtherCopies() => ComponentDispatcher.IsThreadModal || Mouse.Captured != null || FolderTabs.Any(t => t.View.IsRenaming);
+    private bool BusyForOtherCopies() => ComponentDispatcher.IsThreadModal || Mouse.Captured != null || FolderViews.Any(v => v.IsRenaming);
 
     internal void ShowOtherCopies()
     {
         _otherCopiesTimer?.Stop();
         _shown = ShownSettings();
         var mode = Settings.UpdateMode;
-        var grouped = FolderTabs.Select(t => (t.View, On: Settings.IsGroupedByDate(t.View.CurrentPath))).ToList();
+        var grouped = FolderViews.Select(v => (View: v, On: Settings.IsGroupedByDate(v.CurrentPath))).ToList();
         if (Settings.TakeOver())
         {
             SettingsTab?.Sync();

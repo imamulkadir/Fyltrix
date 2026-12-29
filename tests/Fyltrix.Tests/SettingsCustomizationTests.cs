@@ -299,7 +299,7 @@ public class SettingsCustomizationTests
 
                 // Settings lists every button and the commands that can be added; defaults are tested separately.
                 var dlg = new SettingsPage(w, w.Settings, templates: new List<Core.Templates.FileTemplate>(), host: w.SettingsHostFor());
-                Assert.Equal(18, dlg.ToolbarChecks.Count);
+                Assert.Equal(19, dlg.ToolbarChecks.Count);
                 Assert.False(dlg.ToolbarChecks["cut"].IsChecked);
                 Assert.Contains("New tab", dlg.ToolbarCommandChoice!.Items.OfType<string>());
                 Assert.DoesNotContain(dlg.ToolbarCommandChoice.Items.OfType<string>(), c => c.StartsWith("Go to "));

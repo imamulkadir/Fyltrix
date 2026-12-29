@@ -1,5 +1,23 @@
 # Installation and update infrastructure progress
 
+## Two folders side by side (2026-12-29)
+
+Status: **Complete locally; owner review pending.** Based on `d6f0748`. Roadmap Stage 2A. The owner chose from three clickable mock-ups: an address bar on each side, set per tab, both folders back after a restart, and **no new buttons for copying or moving**: the existing commands act on the side with the focus.
+
+- **On and off:** the "Two folders side by side" button left of Settings, Ctrl+Shift+D, or the command palette. The side in use stays; the other folder is remembered for the next time.
+- **The side with the focus** has a frame in the accent colour. It is the window's current folder, so toolbar, menus, shortcuts, sidebar, status and preview act on it as they do for one folder. Copy on one side, click the other, Paste. A click or the keyboard changes sides; F6 does too.
+- **Each side has its own** folder, history, address, search and filter, selection, sorting, view and scroll position. A folder refreshing by itself never takes the focus from the other side.
+- **Dragging** between the sides works as between folders in File Explorer: moved on the same drive, copied to another, Ctrl and Shift choose. What arrives is selected.
+- **Width:** drag the line between them, double-click it for halves. The Name column gives way down to 150 px so that date, type and size stay in view, unless the user sized it. The preview gives way when there is no room.
+- **With one folder nothing moved**; the row above it is the same one.
+- **Settings:** two new, `SecondFolders` and `SideSplit`; none renamed or removed. An older version reads the file and opens the left folders. Each window keeps its own.
+- **Fixed on the way:** folders were refreshed as if every tab were one, which failed when a copy, move or undo ended while a Settings tab was open.
+- **Code:** `MainWindow.Sides.cs`; the address row and search box, which existed once, now exist per side.
+- **Tests:** `TwoSidesTests` (12). Application 836, updater 136, packaging 39, installer script 10 and release scripts 14 passed. 103 of the application tests also with windows limited to 1040 x 784. Pictures of the window with one and two folders were looked at.
+- **Time to open a window** with 200 files, two runs of 13 each: 186 and 206 ms before, 187 and 174 ms after.
+- **Not verified:** real mouse, keyboard focus and dragging on a screen; network folders; very large folders on both sides; a screen reader.
+- **Not done:** Compare still takes two files of one side.
+
 ## Several running copies no longer undo each other's changes (2026-12-29)
 
 Status: **Complete locally; owner review pending.** Based on `da69aae`. Finding R5 of the audit. The owner chose: other open windows show a change at once, and the copy closed last leaves its tabs and window for the next start.

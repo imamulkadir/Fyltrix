@@ -57,7 +57,7 @@ These are real Fyltrix windows with sample files.
 
 ### Main Interface
 
-Tabs, a compact toolbar, Favourites, tags, and a detailed file list.
+Tabs, a compact toolbar, Favourites, tags, and a detailed file list. Show two folders side by side in a tab with Ctrl+Shift+D.
 
 ![Fyltrix main window showing three folder tabs and the demo workspace in Details view](docs/screenshots/main-window.png)
 

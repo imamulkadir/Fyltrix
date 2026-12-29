@@ -92,7 +92,7 @@ public sealed partial class MainWindow
         if (now.Rail && !before.Rail && _sidebarCol.ActualWidth > Metrics.Now.RailWidth) Settings.SidebarWidth = _sidebarCol.ActualWidth; // to open it as wide again
         if (before.Look != now.Look) Theme.Change(System.Windows.Application.Current, Settings.Theme, Settings.Colour, Settings.Density, Settings.TextSize);
         ApplySettings(before.Hidden != now.Hidden || before.Extensions != now.Extensions, before.Finds != now.Finds, applied);
-        foreach (var t in FolderTabs) ApplyView(t.View);
+        foreach (var view in FolderViews) ApplyView(view);
         if (before.Rail != now.Rail) MoveSidebar();
     }
 
@@ -101,8 +101,8 @@ public sealed partial class MainWindow
     {
         if (applied) ReloadTemplates(); // New-menu visibility applies to the next menu
         FileItem.HideExtensions = !Settings.ShowExtensions;
-        if (relist) foreach (var t in FolderTabs) _ = t.View.Refresh(); // names with/without extensions, hidden files
-        if (refilter) foreach (var t in FolderTabs) if (!t.View.IsSearchResults) t.View.SetFilter(t.View.Filter);
+        if (relist) foreach (var view in FolderViews) _ = view.Refresh(); // names with/without extensions, hidden files
+        if (refilter) foreach (var view in FolderViews) if (!view.IsSearchResults) view.SetFilter(view.Filter);
         foreach (var t in _tabs) UpdateTabHeader(t);
         ApplyToolbar();
         RebuildSidebar();
@@ -148,6 +148,8 @@ public sealed partial class MainWindow
         foreach (var (name, size, keys) in ViewChoices) Cmd($"{name} (this folder)", "View", () => SetView(size), keys, available.View);
         Cmd("Reset this folder's view", "View", ResetFolderView, null, view != null && Settings.HasOwnView(ViewKey(view)));
         Cmd("Quick view", "View", () => ToggleQuickView(null), "Space", available.QuickView);
+        Cmd(TwoSides ? "Show one folder" : "Two folders side by side", "View", ToggleSides, "Ctrl+Shift+D", id: "Two folders side by side");
+        Cmd("Go to the other side", "Navigate", SwitchSide, "F6", TwoSides);
         Cmd("Focus address bar", "Navigate", EditAddress, "Ctrl+L");
         Cmd("Search this folder", "Search", () => { _search.Focus(); _search.SelectAll(); }, "Ctrl+F");
         Cmd("Advanced search…", "Search", AdvancedSearch, "Ctrl+Shift+F", canModify);

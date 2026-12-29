@@ -6,6 +6,10 @@ The release workflow uses that exact section as the GitHub release notes.
 
 ## [Unreleased]
 
+### Added
+
+- Two folders side by side in a tab: the new button left of Settings, or Ctrl+Shift+D. Each side has its own address bar, search and history. Copy, paste and all other commands act on the side you clicked last; F6 goes to the other one. Drag files from one side to the other.
+
 ### Changed
 
 - When Fyltrix is open more than once, a change to settings, favourites, folder views or tags in one window shows in the others at once. Each window keeps its own tabs, size, sidebar width and preview pane.
@@ -13,6 +17,7 @@ The release workflow uses that exact section as the GitHub release notes.
 ### Fixed
 
 - Closing one Fyltrix window no longer undoes settings, favourites, folder views, tags or labels changed in another.
+- Finishing a copy or move, or undoing one, while the Settings tab is open no longer fails to refresh the folders.
 
 ## [0.1.16] - 2026-12-29
 

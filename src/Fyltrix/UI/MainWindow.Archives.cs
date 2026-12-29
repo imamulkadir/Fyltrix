@@ -294,7 +294,7 @@ public sealed partial class MainWindow
         try { _clipboard.Write(data); RefreshClipboardState(); }
         catch (Exception ex) { SetStatus("Clipboard is busy: " + ex.Message); return; }
         _cutPaths.Clear();
-        foreach (var t in FolderTabs) MarkCut(t.View);
+        foreach (var v in FolderViews) MarkCut(v);
         SetStatus($"Copied {paths.Length} item{(paths.Length == 1 ? "" : "s")} from the archive. Paste them anywhere.");
     }
 

@@ -13,13 +13,9 @@ namespace Fyltrix.UI;
 /// </summary>
 public sealed partial class MainWindow
 {
-    private Border _searchBox = null!;
-    private Button _searchClear = null!;
-    private Button _searchScope = null!;
-
     private bool SearchesSubfolders => Settings.SearchScope != SearchScope.CurrentFolder;
 
-    private FrameworkElement BuildSearchBox()
+    private void BuildSearchBox(FolderBar bar, int side)
     {
         // the text box itself has no border or background: the surrounding Border is the visible field,
         // so the icon and the text sit together with even spacing at every DPI
@@ -30,39 +26,40 @@ public sealed partial class MainWindow
         host.SetValue(ScrollViewer.HorizontalScrollBarVisibilityProperty, ScrollBarVisibility.Hidden);
         host.SetValue(ScrollViewer.VerticalScrollBarVisibilityProperty, ScrollBarVisibility.Hidden);
         plain.VisualTree = host;
-        _search.Template = plain;
-        _search.Background = System.Windows.Media.Brushes.Transparent;
-        _search.BorderThickness = new Thickness(0);
-        _search.Padding = new Thickness(0);
-        _search.VerticalContentAlignment = VerticalAlignment.Center;
-        _search.Margin = new Thickness(6, 0, 2, 0);
-        AutomationPropertiesName(_search, "Search");
-        _search.TextChanged += (_, _) => OnSearchTextChanged();
-        _search.PreviewKeyDown += OnSearchKey;
+        bar.Search.Template = plain;
+        bar.Search.Background = System.Windows.Media.Brushes.Transparent;
+        bar.Search.BorderThickness = new Thickness(0);
+        bar.Search.Padding = new Thickness(0);
+        bar.Search.VerticalContentAlignment = VerticalAlignment.Center;
+        bar.Search.Margin = new Thickness(6, 0, 2, 0);
+        AutomationPropertiesName(bar.Search, "Search");
+        bar.Search.TextChanged += (_, _) => OnSearchTextChanged(bar);
+        bar.Search.PreviewKeyDown += OnSearchKey;
 
         var icon = Theme.Icon("", 13, "Fg3");
         icon.Margin = new Thickness(10, 0, 0, 0);
         icon.IsHitTestVisible = false;
 
-        _searchHint.Foreground = Theme.Brush("Fg3");
-        _searchHint.IsHitTestVisible = false;
-        _searchHint.VerticalAlignment = VerticalAlignment.Center;
-        _searchHint.Margin = new Thickness(8, 0, 2, 0); // 2 px more than the text box: matches where typed text starts
-        _searchHint.TextTrimming = TextTrimming.CharacterEllipsis;
+        bar.SearchHint.Foreground = Theme.Brush("Fg3");
+        bar.SearchHint.IsHitTestVisible = false;
+        bar.SearchHint.VerticalAlignment = VerticalAlignment.Center;
+        bar.SearchHint.Margin = new Thickness(8, 0, 2, 0); // 2 px more than the text box: matches where typed text starts
+        bar.SearchHint.TextTrimming = TextTrimming.CharacterEllipsis;
 
-        _searchClear = SearchBoxButton("", "Clear search (Esc)");
-        _searchClear.Visibility = Visibility.Collapsed;
-        _searchClear.Click += (_, _) =>
+        bar.SearchClear = SearchBoxButton("", "Clear search (Esc)");
+        bar.SearchClear.Visibility = Visibility.Collapsed;
+        bar.SearchClear.Click += (_, _) =>
         {
+            FocusSide(side);
             if (View is { IsSearching: true }) { View.CancelSearch(); SetStatus("Search stopped."); UpdateSearchChrome(); return; }
             ClearSearch();
         };
 
-        _searchScope = SearchBoxButton("", "Where to search");
-        _searchScope.Padding = new Thickness(8, 0, 11, 0);
-        if (_searchScope.Content is StackPanel sp)
+        bar.SearchScope = SearchBoxButton("", "Where to search");
+        bar.SearchScope.Padding = new Thickness(8, 0, 11, 0);
+        if (bar.SearchScope.Content is StackPanel sp)
             sp.Children.Add(new TextBlock { Margin = new Thickness(5, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center, Foreground = Theme.Brush("Fg2") }.TextSized(12));
-        _searchScope.Click += (_, _) => ShowSearchScopeMenu();
+        bar.SearchScope.Click += (_, _) => { FocusSide(side); ShowSearchScopeMenu(); };
 
         var grid = new Grid();
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
@@ -70,28 +67,27 @@ public sealed partial class MainWindow
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         grid.Children.Add(icon);
-        Grid.SetColumn(_search, 1);
-        Grid.SetColumn(_searchHint, 1);
-        Grid.SetColumn(_searchClear, 2);
-        Grid.SetColumn(_searchScope, 3);
-        grid.Children.Add(_search);
-        grid.Children.Add(_searchHint);
-        grid.Children.Add(_searchClear);
+        Grid.SetColumn(bar.Search, 1);
+        Grid.SetColumn(bar.SearchHint, 1);
+        Grid.SetColumn(bar.SearchClear, 2);
+        Grid.SetColumn(bar.SearchScope, 3);
+        grid.Children.Add(bar.Search);
+        grid.Children.Add(bar.SearchHint);
+        grid.Children.Add(bar.SearchClear);
         grid.Children.Add(new Border { Width = 1, Margin = new Thickness(0, 6, 0, 6), Background = Theme.Brush("Line"), HorizontalAlignment = HorizontalAlignment.Left });
         Grid.SetColumn(grid.Children[^1], 3);
-        grid.Children.Add(_searchScope);
+        grid.Children.Add(bar.SearchScope);
 
-        _searchBox = new Border
+        bar.SearchBox = new Border
         {
             Width = 330, Margin = new Thickness(8, 6, Metrics.Now.BarInset, 6), CornerRadius = Metrics.Now.RadiusField, BorderThickness = new Thickness(1),
             Background = Theme.Brush("Bg0"), BorderBrush = Theme.Brush("Line"), Child = grid, Cursor = Cursors.IBeam,
         };
-        Sized(() => _searchBox.MinHeight = Metrics.Now.FieldHeight);
+        Sized(() => bar.SearchBox.MinHeight = Metrics.Now.FieldHeight);
         // clicking anywhere in the field (padding, icon) puts the caret in the text box
-        _searchBox.MouseLeftButtonDown += (_, e) => { if (e.OriginalSource is not TextBox) { _search.Focus(); e.Handled = true; } };
-        _searchBox.IsKeyboardFocusWithinChanged += (_, _) => _searchBox.BorderBrush = Theme.Brush(_searchBox.IsKeyboardFocusWithin ? "Accent" : "Line");
-        UpdateSearchChrome();
-        return _searchBox;
+        bar.SearchBox.MouseLeftButtonDown += (_, e) => { if (e.OriginalSource is not TextBox) { bar.Search.Focus(); e.Handled = true; } };
+        bar.SearchBox.IsKeyboardFocusWithinChanged += (_, _) => bar.SearchBox.BorderBrush = Theme.Brush(bar.SearchBox.IsKeyboardFocusWithin ? "Accent" : "Line");
+        UpdateSearchChrome(bar, null);
     }
 
     private static void AutomationPropertiesName(DependencyObject d, string name) => System.Windows.Automation.AutomationProperties.SetName(d, name);
@@ -111,7 +107,7 @@ public sealed partial class MainWindow
 
     private void ShowSearchScopeMenu()
     {
-        var menu = new ContextMenu { PlacementTarget = _searchScope, Placement = PlacementMode.Bottom };
+        var menu = new ContextMenu { PlacementTarget = Bar.SearchScope, Placement = PlacementMode.Bottom };
         MenuItem Option(string text, SearchScope scope, string tip)
         {
             var mi = Theme.MenuItem(text, Settings.SearchScope == scope ? "" : null, () =>
@@ -134,34 +130,39 @@ public sealed partial class MainWindow
     /// <summary>Hint text, scope label and the clear/stop button follow the scope, the text and whether a search is running.</summary>
     private void UpdateSearchChrome()
     {
-        if (_searchBox == null) return;
+        foreach (var (bar, view) in ShownBars) UpdateSearchChrome(bar, view);
+    }
+
+    private static TextBlock? ScopeLabel(FolderBar bar) => (bar.SearchScope.Content as StackPanel)?.Children.OfType<TextBlock>().Skip(1).FirstOrDefault();
+
+    private void UpdateSearchChrome(FolderBar bar, FolderView? view)
+    {
         bool sub = SearchesSubfolders;
-        if (_searchScope.Content is StackPanel sp && sp.Children.Count > 1 && sp.Children[1] is TextBlock label)
-            label.Text = sub ? "Subfolders" : "This folder";
-        _searchScope.ToolTip = sub ? "Searching this folder and its subfolders (Enter). Click to change." : "Searching this folder only. Click to change.";
-        _search.ToolTip = sub
+        if (ScopeLabel(bar) is { } label) label.Text = sub ? "Subfolders" : "This folder";
+        bar.SearchScope.ToolTip = sub ? "Searching this folder and its subfolders (Enter). Click to change." : "Searching this folder only. Click to change.";
+        bar.Search.ToolTip = sub
             ? "Type to filter this folder; press Enter to search all subfolders too (wildcards * ? allowed). Ctrl+Enter: results in a new tab. Esc clears."
             : "Type to filter this folder. Esc clears.";
 
-        bool searching = View is { IsSearching: true };
-        _searchClear.Visibility = _search.Text.Length > 0 || View is { IsSearchResults: true } ? Visibility.Visible : Visibility.Collapsed;
-        if (_searchClear.Content is StackPanel cp && cp.Children[0] is TextBlock glyph) glyph.Text = searching ? "" : "";
-        _searchClear.ToolTip = searching ? "Stop searching" : "Clear search (Esc)";
+        bool searching = view is { IsSearching: true };
+        bar.SearchClear.Visibility = bar.Search.Text.Length > 0 || view is { IsSearchResults: true } ? Visibility.Visible : Visibility.Collapsed;
+        if (bar.SearchClear.Content is StackPanel cp && cp.Children[0] is TextBlock glyph) glyph.Text = searching ? "" : "";
+        bar.SearchClear.ToolTip = searching ? "Stop searching" : "Clear search (Esc)";
 
-        if (_search.Text.Length > 0) { _searchHint.Text = ""; return; }
-        var name = View == null || View.IsThisPC ? null : View.IsSearchResults ? Path.GetFileName(View.CurrentPath.TrimEnd('\\')) : View.Title;
-        if (string.IsNullOrEmpty(name)) name = View?.CurrentPath;
-        _searchHint.Text = name == null ? "Search" : sub ? $"Search {name} and subfolders" : $"Filter {name}";
+        if (bar.Search.Text.Length > 0) { bar.SearchHint.Text = ""; return; }
+        var name = view == null || view.IsThisPC ? null : view.IsSearchResults ? Path.GetFileName(view.CurrentPath.TrimEnd('\\')) : view.Title;
+        if (string.IsNullOrEmpty(name)) name = view?.CurrentPath;
+        bar.SearchHint.Text = name == null ? "Search" : sub ? $"Search {name} and subfolders" : $"Filter {name}";
     }
 
     // ---- for tests: what typing + Enter / clicking does ----
-    internal FrameworkElement SearchBoxElement => _searchBox;
-    internal string SearchHintText => _searchHint.Text;
-    internal string SearchScopeLabel => (_searchScope.Content as StackPanel)?.Children.OfType<TextBlock>().LastOrDefault()?.Text ?? "";
+    internal FrameworkElement SearchBoxElement => Bar.SearchBox;
+    internal string SearchHintText => Bar.SearchHint.Text;
+    internal string SearchScopeLabel => (Bar.SearchScope.Content as StackPanel)?.Children.OfType<TextBlock>().LastOrDefault()?.Text ?? "";
     internal void TypeSearch(string text) => _search.Text = text;
     internal void PressEnterInSearch(bool ctrl = false) => RunSearch(ctrl);
-    internal void ClickSearchClearOrStop() => _searchClear.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
-    internal bool SearchStopVisible => _searchClear.IsVisible && Equals(_searchClear.ToolTip, "Stop searching");
+    internal void ClickSearchClearOrStop() => Bar.SearchClear.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
+    internal bool SearchStopVisible => Bar.SearchClear.IsVisible && Equals(Bar.SearchClear.ToolTip, "Stop searching");
 
     private void RunSearch(bool newTab)
     {

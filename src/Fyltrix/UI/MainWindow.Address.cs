@@ -10,62 +10,58 @@ namespace Fyltrix.UI;
 /// Back/Forward history works as for any other navigation.</summary>
 public sealed partial class MainWindow
 {
-    private readonly BreadcrumbBar _crumbs = new();
-    private bool _addressEditing;
-    private ContextMenu? _addressMenu; // the right-click menu of the address box, while it is open
-    private FolderView? _addressEditView;
-    private string? _crumbKey;
     private CancellationTokenSource? _crumbListing;
 
     internal BreadcrumbBar AddressCrumbs => _crumbs;
     internal TextBox AddressBox => _address;
-    internal bool AddressEditing => _addressEditing;
+    internal bool AddressEditing => Bar.AddressEditing;
     /// <summary>Tests: the modifier keys the window's shortcuts see (no input is sent to the desktop).</summary>
     internal static ModifierKeys? KeyModifiersForTest;
     /// <summary>Tests: replaces the subfolder listing behind a ▸ (path → folders).</summary>
     internal Func<string, CancellationToken, Task<List<FolderEntry>>>? ListFoldersForTest { get; set; }
 
-    private UIElement BuildAddressBar()
+    private UIElement BuildAddressBar(FolderBar bar, int side)
     {
         var host = new Grid { Margin = new Thickness(4, 6, 0, 6) };
         Sized(() => host.Height = Metrics.Now.FieldHeight);
-        _address.Background = Theme.Brush("Bg0");
-        _address.Padding = new Thickness(8, 4, 8, 4);
-        _address.Visibility = Visibility.Hidden; // keeps the bar's height; the breadcrumbs are shown over it
-        System.Windows.Automation.AutomationProperties.SetName(_address, "Address");
-        _address.KeyDown += OnAddressKey;
-        _address.GotKeyboardFocus += (_, _) =>
+        bar.Address.Background = Theme.Brush("Bg0");
+        bar.Address.Padding = new Thickness(8, 4, 8, 4);
+        bar.Address.Visibility = Visibility.Hidden; // keeps the bar's height; the breadcrumbs are shown over it
+        System.Windows.Automation.AutomationProperties.SetName(bar.Address, "Address");
+        bar.Address.KeyDown += OnAddressKey;
+        bar.Address.GotKeyboardFocus += (_, _) =>
         {
-            if (_addressMenu != null) return; // back from its own menu: the selection and the caret stay
-            _address.Dispatcher.BeginInvoke(new Action(_address.SelectAll), System.Windows.Threading.DispatcherPriority.Input);
+            if (bar.AddressMenu != null) return; // back from its own menu: the selection and the caret stay
+            bar.Address.Dispatcher.BeginInvoke(new Action(bar.Address.SelectAll), System.Windows.Threading.DispatcherPriority.Input);
         };
         // Focus moved elsewhere in Fyltrix: the edit is abandoned (never navigated). Switching to another window keeps it.
-        _address.LostKeyboardFocus += (_, e) =>
+        bar.Address.LostKeyboardFocus += (_, e) =>
         {
-            if (TextMenu.Of(_address, e.NewFocus) is { } menu)
+            if (TextMenu.Of(bar.Address, e.NewFocus) is { } menu)
             {
                 // its own Cut/Copy/Paste menu is still editing; ending here hid the box and left the menu nothing to work on
-                _addressMenu = menu;
+                bar.AddressMenu = menu;
                 TextMenu.AfterClosing(menu, () =>
                 {
-                    if (_addressMenu != menu) return; // a second right-click has opened the next one
-                    _addressMenu = null;
-                    if (!_address.IsKeyboardFocusWithin && Keyboard.FocusedElement != null) EndAddressEdit();
+                    if (bar.AddressMenu != menu) return; // a second right-click has opened the next one
+                    bar.AddressMenu = null;
+                    if (!bar.Address.IsKeyboardFocusWithin && Keyboard.FocusedElement != null) EndAddressEdit(bar);
                 });
                 return;
             }
-            if (e.NewFocus != null && !_address.IsKeyboardFocusWithin) EndAddressEdit();
+            if (e.NewFocus != null && !bar.Address.IsKeyboardFocusWithin) EndAddressEdit(bar);
         };
-        _crumbs.NavigateRequested += path =>
+        bar.Crumbs.NavigateRequested += path =>
         {
-            if (View == null) return;
-            View.Navigate(path);
-            View.FocusList();
+            FocusSide(side);
+            if (ViewOf(bar) is not { } view) return;
+            view.Navigate(path);
+            view.FocusList();
         };
-        _crumbs.EditRequested += EditAddress;
-        _crumbs.FillMenu = FillCrumbMenu;
-        host.Children.Add(_address);
-        host.Children.Add(_crumbs);
+        bar.Crumbs.EditRequested += () => { FocusSide(side); EditAddress(); };
+        bar.Crumbs.FillMenu = FillCrumbMenu;
+        host.Children.Add(bar.Address);
+        host.Children.Add(bar.Crumbs);
         return host;
     }
 
@@ -76,8 +72,8 @@ public sealed partial class MainWindow
     internal void EditAddress()
     {
         if (View == null) return;
-        _addressEditing = true;
-        _addressEditView = View;
+        Bar.AddressEditing = true;
+        Bar.AddressEditView = View;
         _address.Text = View.IsSearchResults || View.CurrentPath == FolderView.ThisPC ? AddressText(View) : View.CurrentPath;
         _crumbs.Visibility = Visibility.Collapsed;
         _address.Visibility = Visibility.Visible;
@@ -86,26 +82,32 @@ public sealed partial class MainWindow
     }
 
     /// <summary>Back to breadcrumbs, showing where the active tab is (an unconfirmed edit is dropped).</summary>
-    private void EndAddressEdit()
+    private void EndAddressEdit() => EndAddressEdit(Bar);
+
+    private void EndAddressEdit(FolderBar bar)
     {
-        if (!_addressEditing) return;
-        _addressEditing = false;
-        _addressEditView = null;
-        _address.Visibility = Visibility.Hidden;
-        _crumbs.Visibility = Visibility.Visible;
-        UpdateAddress();
+        if (!bar.AddressEditing) return;
+        bar.AddressEditing = false;
+        bar.AddressEditView = null;
+        bar.Address.Visibility = Visibility.Hidden;
+        bar.Crumbs.Visibility = Visibility.Visible;
+        if (bar == Bar) UpdateAddress();
+        else if (ViewOf(bar) is { } view) RefreshCrumbs(bar, view);
     }
 
     /// <summary>Rebuilds the breadcrumbs when the location (or a drive's name) changed.</summary>
     private void RefreshCrumbs()
     {
-        var view = View;
-        if (view == null) return;
+        foreach (var (bar, view) in ShownBars) RefreshCrumbs(bar, view);
+    }
+
+    private void RefreshCrumbs(FolderBar bar, FolderView view)
+    {
         var crumbs = CrumbsFor(view.CurrentPath, DriveName, view.ArchiveFile);
         string key = string.Join("|", crumbs.Select(c => c.Name + ">" + c.Path + (c.CanList ? "+" : ""))) + "|" + view.IsSearchResults + "|" + view.SearchQuery;
-        if (key == _crumbKey) return;
-        _crumbKey = key;
-        _crumbs.Show(crumbs, view.IsSearchResults ? $"Search results for '{view.SearchQuery}'" : null);
+        if (key == bar.CrumbKey) return;
+        bar.CrumbKey = key;
+        bar.Crumbs.Show(crumbs, view.IsSearchResults ? $"Search results for '{view.SearchQuery}'" : null);
     }
 
     /// <summary>The name This PC shows for a drive ("Local Disk (C:)", "Data (D:)"), from the list the sidebar already has.</summary>
