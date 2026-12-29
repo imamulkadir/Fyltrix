@@ -199,8 +199,18 @@ public class SettingsApplyTests(ITestOutputHelper output)
         });
     }
 
-    private static int[] Pixels(FrameworkElement e)
+    /// <summary>The window without what depends on whether it happens to be the active one: the focused row, and the window buttons,
+    /// whose colour is checked on its own.</summary>
+    private static int[] Pixels(MainWindow e)
     {
+        foreach (var button in VisualTree.FindDescendants<Button>(e).Where(b => System.Windows.Automation.AutomationProperties.GetName(b) is "Minimize" or "Maximize" or "Close"))
+        {
+            var icon = VisualTree.FindDescendants<TextBlock>(button).First();
+            Assert.Contains(((SolidColorBrush)icon.Foreground).Color, new[] { Theme.Brush("Fg1").Color, Theme.Brush("Fg3").Color });
+            button.Visibility = Visibility.Hidden;
+        }
+        System.Windows.Input.Keyboard.ClearFocus();
+        Sta.DoEvents(50);
         e.UpdateLayout();
         int w = (int)e.ActualWidth, h = (int)e.ActualHeight;
         var picture = new RenderTargetBitmap(w, h, 96, 96, PixelFormats.Pbgra32);

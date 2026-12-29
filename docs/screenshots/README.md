@@ -1,22 +1,30 @@
 # README screenshots
 
-Captured on 2026-11-03 from a Release build of the actual Fyltrix 0.1.8 WPF components on Windows, using the existing `Fyltrix.PlacementProbe` friend-assembly interface. Current checkout `80079b6` carries the released application source plus documentation updates; no application source was modified for these images.
+Taken on 2026-12-29 from a Release build of the code for 0.1.15 (new window design, Settings in a tab, new logo), before the version number was raised.
 
-All six PNG files are lossless. The main, file-view and preview captures are 1440 x 900. Dialog captures contain their real client UI rather than native window title bars. The demo workspace is `D:\Fyltrix-Demo`; its files were created specifically for these screenshots. No example rename was applied.
+They show the real windows of Fyltrix, with sample files made only for this. `Fyltrix.PlacementProbe readme` opens the windows invisibly
+and without activating them, with settings, preview engine and thumbnails in a separate folder. WPF draws the windows into the pictures; the
+Markdown page comes from the browser engine (`CapturePreviewAsync`) and is placed where the window shows it. Nothing in the windows is drawn by hand.
+"This PC" is folded up, so no drives are listed; the address bar does show the name of the drive with the samples.
 
-The temporary capture harness uses cloaked, offscreen windows with activation/taskbar visibility disabled, a disposable settings/WebView2/thumbnail profile, a stub clipboard and suppressed automatic update checks. The final run confirmed that the foreground window was unchanged. The This PC sidebar section is collapsed using the existing setting to keep machine-specific drive details out of the exported images.
-
-WPF is captured with `RenderTargetBitmap`. Since WPF capture excludes native WebView2 surfaces, the preview browser is captured with its real `CoreWebView2.CapturePreviewAsync` and placed at the browser's measured rectangle in the same window. No UI text, controls, results or decorations are fabricated. There are no generated mockups or stock application images.
-
-| File | Actual screen |
+| File | What it shows |
 | --- | --- |
-| `main-window.png` | Main window, three tabs, demo folder in Details view |
-| `file-views.png` | Same folder in large-icon view |
-| `preview.png` | Selected Markdown file and actual rendered preview |
-| `advanced-search.png` | Advanced search with illustrative filters; search not executed |
-| `file-tools.png` | Batch-rename plan for four demo documents; rename not executed |
-| `settings.png` | Toolbar settings with the real main-window toolbar catalog |
+| `main-window.png` | Main window, three tabs, Details view (1440 x 900) |
+| `file-views.png` | A folder of pictures with large icons |
+| `preview.png` | A Markdown file selected, with its preview |
+| `themes.png` | The same window in four of the six looks: light blue, dark green, dark amber, light green. Four pictures, made smaller and put side by side |
+| `advanced-search.png` | Advanced search with example filters; not run |
+| `file-tools.png` | Batch rename plan for five sample documents; not carried out |
+| `settings.png` | The Settings tab, Toolbar category |
+| `Fyltrix-Thumbnail-1920x1080.png` | Title picture: logo, slogan, and `preview.png` made smaller |
 
-To refresh, use isolated sample data and profiles with the existing offscreen/cloaked capture patterns documented in `AGENTS.md`. Inspect every exported image for private paths/content and complete controls before replacing these files. Never capture the owner's live workspace, clipboard or preferences.
+Dialogs are shown without the title bar, which Windows draws.
 
-The demo directory remains at `D:\Fyltrix-Demo` because automatic approval review blocked its cleanup. Temporary capture code/evidence is outside the repository under the current Windows user's Temp folder.
+## Taking them again
+
+1. Make a folder with sample files: `Documents` (some `.txt`), `Images`, `Projects`, `Reports`, `Welcome.md`, `Release checklist.md`.
+2. Build `tests/Fyltrix.PlacementProbe`, then run
+   `Fyltrix.PlacementProbe.exe readme <sample folder> <output folder> <empty profile folder>`.
+3. Look at every picture for private names or paths before replacing these files. `look-1` to `look-4` are the parts of `themes.png`.
+
+Never use the owner's own files, settings or clipboard.

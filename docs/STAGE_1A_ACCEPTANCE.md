@@ -2,7 +2,7 @@
 
 **Points 1 to 14 were checked on 2026-12-29** on the owner's PC (one 1920 x 1080 screen, 100 %), with the owner's permission:
 a separate copy of Fyltrix with its own settings and files, real mouse and keyboard input, and screenshots.
-Open: 15, 16, and whether it looks and feels right, which only the owner can say.
+Point 15 followed the same day. Open: 16, and whether it looks and feels right, which only the owner can say.
 
 ## 1. Start (2 min)
 
@@ -42,7 +42,7 @@ Open: 15, 16, and whether it looks and feels right, which only the owner can say
 
 | # | Do this | Expect | Result |
 |---|---|---|---|
-| 15 | Windows Settings > Display: set the scale to 125 %, then 150 % | Text and icons are sharp, nothing is cut off | Open: changes the scale of all of Windows |
+| 15 | Windows Settings > Display: set the scale to 125 %, then 150 % | Text and icons are sharp, nothing is cut off | OK at 125 % and 150 %, and when the scale changes while Fyltrix is open (2026-12-29) |
 | 16 | Move the window to a screen with another scale; open Settings and Ctrl+Shift+P there | Both open over the window, at the right size | Open: needs a second screen |
 
 ## Already checked without a screen

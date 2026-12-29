@@ -6,6 +6,10 @@ The release workflow uses that exact section as the GitHub release notes.
 
 ## [Unreleased]
 
+## [0.1.15] - 2026-12-29
+
+A new look, Settings in a tab, and a new logo.
+
 ### Added
 
 - The sidebar can be collapsed to a narrow bar of icons with the button at its top, leaving more room for files. Point at an icon to see its name, or a drive's free space. Fyltrix remembers the state.
@@ -33,6 +37,7 @@ The release workflow uses that exact section as the GitHub release notes.
 - The window can be resized from its top-right corner, and no longer shrinks to an unusable size.
 - Leaving full screen with Esc keeps the file selected.
 - A sidebar folder is marked while you drag files over it.
+- Files you select while a folder refreshes in the background stay selected.
 - Selecting thousands of files, or refreshing a folder with many files selected, no longer freezes the window.
 - An undo that fails, for example because a file is in use, is no longer lost. You can try again, or skip that step.
 - If the settings file can't be read, Fyltrix keeps a copy and tells you, instead of silently starting over with default settings. It also tells you when settings can't be saved.

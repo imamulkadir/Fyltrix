@@ -550,8 +550,7 @@ public sealed partial class FolderView : Grid, ILookChanged
         CancelMarquee();
         if (IsSearchResults) return Task.CompletedTask;
         bool explicitSelect = select != null;
-        var keep = select?.ToList() ?? SelectedItems.Select(i => i.FullPath).ToList();
-        return LoadAsync(keep, resetScroll: false, keepScroll: !explicitSelect);
+        return LoadAsync(select?.ToList(), resetScroll: false, keepScroll: !explicitSelect);
     }
 
     private int _publishedLoadVersion = -1;
@@ -594,6 +593,8 @@ public sealed partial class FolderView : Grid, ILookChanged
 
         var scroller = keepScroll ? VisualTree.FindDescendant<ScrollViewer>(List) : null;
         double offset = scroller?.VerticalOffset ?? 0;
+        // a refresh keeps what is selected now, not what was when it began: the user goes on meanwhile
+        if (keepScroll) select = SelectedItems.Select(i => i.FullPath).ToList();
         SetItems(SortItems(items), select, scrollToSelection: !keepScroll);
         _publishedLoadVersion = v;
         if (scroller != null && offset > 0)

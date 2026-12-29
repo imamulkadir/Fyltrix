@@ -299,5 +299,32 @@ public class ReliabilityTests
         });
     }
 
+    [Fact]
+    public void A_selection_made_while_the_folder_refreshes_is_kept()
+    {
+        using var t = new TempDir();
+        for (int i = 0; i < 20; i++) t.File($"many/{i:00}.txt");
+        Sta.Run(() =>
+        {
+            var w = MainWindowUiTests.OpenWindow(t, t["many"]);
+            try
+            {
+                var view = w.View!;
+                view.SelectPaths(new[] { t["many/03.txt"] });
+                var refresh = view.Refresh(); // as the folder watcher does; the listing runs in the background
+                Assert.False(refresh.IsCompleted);
+                view.SelectPaths(new[] { t["many/03.txt"], t["many/04.txt"], t["many/05.txt"] });
+                Sta.WaitUntil(() => refresh.IsCompleted, "refresh");
+                Assert.Equal(new[] { "03.txt", "04.txt", "05.txt" }, view.SelectedItems.Select(i => i.Name).Order());
+
+                refresh = view.Refresh(new[] { t["many/07.txt"] }); // a command that chooses what is selected still does
+                view.SelectPaths(new[] { t["many/01.txt"] });
+                Sta.WaitUntil(() => refresh.IsCompleted, "refresh");
+                Assert.Equal("07.txt", Assert.Single(view.SelectedItems).Name);
+            }
+            finally { w.Close(); }
+        });
+    }
+
     private static IEnumerable<string> VisualTree_Texts(SettingsPage page) => page.Texts;
 }

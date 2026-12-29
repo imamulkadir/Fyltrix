@@ -265,7 +265,7 @@ public sealed partial class SettingsPage : Grid, ITabContent
         var actionsPanel = new WrapPanel();
         foreach (var a in ContextMenuActions.All)
         {
-            var cb = new CheckBox { Content = a.Name, IsChecked = !s.HiddenMenuActions.Contains(a.Id, StringComparer.OrdinalIgnoreCase), Margin = new Thickness(0, 3, 12, 3), Width = 230 };
+            var cb = new CheckBox { Content = a.Name, IsChecked = !s.HiddenMenuActions.Contains(a.Id, StringComparer.OrdinalIgnoreCase), Margin = new Thickness(0, 3, 6, 3), Width = 246 };
             actionChecks.Add((a.Id, cb));
             Track("Menu action: " + a.Name, cb, s => !s.HiddenMenuActions.Contains(a.Id, StringComparer.OrdinalIgnoreCase));
             actionsPanel.Children.Add(cb);

@@ -1,5 +1,24 @@
 # Installation and update infrastructure progress
 
+## Release 0.1.15 prepared; display scaling checked (2026-12-29)
+
+Status: **Prepared locally. The owner commits, runs the Release workflow, tags, uploads and publishes** ([RELEASING.md](RELEASING.md)). Based on `cac279f`.
+
+- **Contents:** everything since 0.1.14: .NET 10, reliability fixes, the new window design with colours and sizes, Settings in a tab, the new logo. Notes: `CHANGELOG.md`, 0.1.15. `Set-ReleaseVersion.ps1` and `Test-Release.ps1` passed.
+- **Display scaling:** with the owner's permission Windows was set to 125 % and 150 % and back to 100 %. Main window, menus, command palette, Settings, resizing, maximizing and full-screen video were checked on a separate copy with real input, and the scale was changed while Fyltrix was open. All passed. One label in Settings was cut off by a character; fixed.
+- **Found while testing, and fixed:** files selected while a folder refreshed in the background were deselected again, because the refresh restored the selection from when it began (`LoadAsync`).
+- **Test corrected:** `An_open_window_looks_the_same_as_one_opened_in_that_look` depended on whether its window was the active one.
+- **Not checked here:** the native launcher, the package and Setup (no C++ tools or Inno Setup on this PC; the workflow builds them), a real update from 0.1.14, and a second screen.
+
+## New README screenshots (2026-12-29)
+
+Status: **Complete locally; owner review pending.** Based on `cac279f`.
+
+- All six screenshots were taken again with sample files, `themes.png` is new, and the title picture shows the present window. How: [docs/screenshots/README.md](screenshots/README.md).
+- New `readme` mode in `Fyltrix.PlacementProbe` (test tool, not shipped), so they can be taken again for a release. The application did not change.
+- The README names 0.1.15 as the version they show.
+- The sample files are still in `D:\Demo`: a safety check blocked their removal. They can be deleted.
+
 ## Stage 1C — new logo (2026-12-29)
 
 Status: **Complete locally; owner review pending.** Based on `77b1e0d`.

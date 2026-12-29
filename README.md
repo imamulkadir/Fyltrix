@@ -53,25 +53,31 @@ Whether you're a developer, power user, content creator, or simply someone who w
 
 ## Screenshots
 
-Explore the actual Fyltrix interface in dark mode. These captures use a separate demo workspace and disposable settings; the files and rename previews shown are examples.
+These are real Fyltrix windows with sample files.
 
 ### Main Interface
 
-Tabbed navigation, the compact toolbar, Favourites, and a detailed file list.
+Tabs, a compact toolbar, Favourites, tags, and a detailed file list.
 
 ![Fyltrix main window showing three folder tabs and the demo workspace in Details view](docs/screenshots/main-window.png)
 
 ### Customizable File Views
 
-Switch from Details to large icons, with folder and file thumbnails.
+Switch from Details to large icons, with thumbnails of your pictures.
 
-![Fyltrix demo workspace displayed with large folder and file icons](docs/screenshots/file-views.png)
+![Fyltrix showing a folder of pictures as large thumbnails](docs/screenshots/file-views.png)
 
 ### Rich File Previews
 
 Read Markdown with headings, checklists, tables, and highlighted code beside the file list.
 
 ![Fyltrix preview pane rendering the selected Welcome.md document](docs/screenshots/preview.png)
+
+### Themes and Colors
+
+Blue, green, or amber, each in light and dark. Changes show right away.
+
+![The Fyltrix window in four looks: light blue, dark green, dark amber, and light green](docs/screenshots/themes.png)
 
 ### Advanced Search
 
@@ -87,11 +93,11 @@ Batch rename shows each proposed filename before applying changes.
 
 ### Personalization and Settings
 
-Customize toolbar buttons and choose which labels to display.
+Settings opens in a tab. Search all settings, choose toolbar buttons and labels, and apply changes when you are ready.
 
-![Fyltrix Toolbar settings showing button visibility and label customization](docs/screenshots/settings.png)
+![The Fyltrix Settings tab with the Toolbar category: buttons and labels to choose from](docs/screenshots/settings.png)
 
-_Captured from the real 0.1.8 application UI on Windows. Dialog images show their client content; the preview includes the actual WebView2-rendered document._
+_Taken from version 0.1.15._
 
 ---
 

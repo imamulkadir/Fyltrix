@@ -197,6 +197,19 @@ public class SettingsTabTests
     });
 
     [Fact]
+    public void No_menu_action_is_cut_off_in_the_list() => WithWindow((t, w) =>
+    {
+        var page = w.OpenSettings("Context menu");
+        Sta.DoEvents(150);
+        foreach (var box in page.MenuActionChecks.Values)
+        {
+            var text = VisualTree.FindDescendants<TextBlock>(box).First();
+            text.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+            Assert.True(24 + text.DesiredSize.Width <= box.Width, $"{text.Text} needs {24 + text.DesiredSize.Width}");
+        }
+    });
+
+    [Fact]
     public void Reset_shows_a_category_s_defaults_and_keeps_them_only_when_applied() => WithWindow((t, w) =>
     {
         var page = w.OpenSettings("Advanced");
