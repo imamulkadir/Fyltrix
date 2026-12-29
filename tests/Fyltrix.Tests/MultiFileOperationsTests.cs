@@ -256,6 +256,7 @@ public class MultiFileOperationsTests
                         Assert.Contains("1 item remains cut", window.OperationStatusForTest);
                     }
                     Click(Button(window, "undo"));
+                    Sta.WaitUntil(() => window.UndoTask.IsCompleted, "undo");
                     Assert.Equal("move", File.ReadAllText(moved));
                     Assert.Equal("existing", File.ReadAllText(temp["target/b.txt"]));
                 }
@@ -295,6 +296,7 @@ public class MultiFileOperationsTests
                     Assert.Equal("child", File.ReadAllText(temp["target/folder/child.txt"]));
                     Assert.Null(clipboard.Data);
                     Click(Button(window, "undo"));
+                    Sta.WaitUntil(() => window.UndoTask.IsCompleted, "undo");
                     Assert.All(paths, path => Assert.True(FileOps.Exists(path)));
                     Assert.Equal("child", File.ReadAllText(temp["data/folder/child.txt"]));
                 }

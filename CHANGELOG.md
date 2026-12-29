@@ -15,6 +15,10 @@ The release workflow uses that exact section as the GitHub release notes.
 - Choose your own shortcuts in Settings > Shortcuts, also for commands that had none. The usual Windows shortcuts stay as they are.
 - While you drag files, the folder they would go into is highlighted.
 
+### Changed
+
+- Deleting files, removing duplicates and undoing no longer block the window. Undo right after a delete waits for it and brings those files back.
+
 ### Fixed
 
 - With Fyltrix open more than once, automation rules run in one window only, and closing one window no longer affects shares of another.

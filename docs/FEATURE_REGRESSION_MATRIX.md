@@ -55,6 +55,7 @@ Not run in Stage 0: `tests/installer/verify_*.py`, building or running Setup, an
 | Tab order, pinned tabs, reopening; highlighted drop target | `.Tabs.cs`, `FolderView.cs` | Auto: `TabManagementTests` | Dragging checked on a screen 2026-12-29. Manual: from another program |
 | A tab in its own window; one copy runs automation; shares per copy | `.MoveOut.cs`, `MovedTab.cs`, `.Automation.cs`, `ShareHost.cs` | Auto: `MoveTabTests`, `OtherCopiesTests` | Two windows checked on a screen 2026-12-29. Manual: second monitor |
 | Keyboard: defaults, chosen shortcuts, Windows shortcuts fixed | `Shortcuts.cs`, `.Shortcuts.cs`, `SettingsPage.Shortcuts.cs` | Auto: `ShortcutTests` (every key and modifier against the earlier rules) | Manual: other keyboard layouts |
+| Delete and undo in the background | `MainWindow.cs`, `UndoManager.cs`, `DuplicatesWindow.cs` | Auto: `BackgroundDeleteTests`, `MultiFileOperationsTests` (**not run yet**) | Manual: Windows' progress and questions |
 | Two folders side by side | `.Sides.cs`, `.Address.cs`, `.Search.cs` | Auto: `TwoSidesTests` | Mouse, keyboard and dragging checked on a screen 2026-12-29. Manual: network folders, screen reader |
 | Title bar, Snap Layouts, maximized edges | `.TitleBar.cs` | Auto: `TitleBarUiTests` | Manual: Snap flyout, second monitor |
 | Back, Forward, Up | `FolderView.cs` | Auto: `BreadcrumbTests` | Add: history limits before 2A |

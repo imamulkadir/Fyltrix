@@ -134,14 +134,14 @@ public sealed partial class MainWindow : Window, IFolderHost, ILookChanged
         Activated += (_, _) => View?.ResumeRename();
         Closing += (_, e) =>
         {
-            // Copies/moves run in the background; closing must not cut one off half-way. They can be cancelled in
-            // Windows' progress window.
+            // Copies, moves, deletes and undo run in the background; closing must not cut one off half-way. They can be
+            // cancelled in Windows' progress window.
             if (_activeTransfers > 0)
             {
                 e.Cancel = true;
                 var n = _activeTransfers;
                 if (TransferCloseBlockedForTest is { } blocked) { blocked(n); return; }
-                Dialogs.Message(this, $"{(n == 1 ? "A copy or move is" : $"{n} copies or moves are")} still running.\n\n" +
+                Dialogs.Message(this, $"{(n == 1 ? "A file operation is" : $"{n} file operations are")} still running.\n\n" +
                     "Wait for it to finish, or cancel it in its progress window, then close Fyltrix.",
                     ProductBranding.Name, MessageBoxButton.OK, MessageBoxImage.Information);
                 return;
@@ -739,6 +739,7 @@ public sealed partial class MainWindow : Window, IFolderHost, ILookChanged
         }
         ++_virtualPreviewVersion;
         string? path = focused?.FullPath;
+        if (path != null && _deleting.Contains(path)) path = null; // the list refreshes during a long delete: an open preview would keep the file from going
         if (Settings.PreviewVisible) _preview.Show(path);
         if (_quickView != null && path != null && File.Exists(path)) _quickView.ShowPath(path);
     }
@@ -1162,7 +1163,7 @@ public sealed partial class MainWindow : Window, IFolderHost, ILookChanged
     }
 
     internal Func<string, (ConflictChoice choice, bool applyToAll)>? ConflictForTest { get; set; }
-    /// <summary>Copies/moves in progress (each on its own shell thread). Closing Fyltrix waits for them.</summary>
+    /// <summary>Copies, moves, deletes and undo in progress (each on its own shell thread). Closing Fyltrix waits for them.</summary>
     private int _activeTransfers;
     internal int ActiveTransferCount => _activeTransfers;
     /// <summary>Tests: runs on the shell thread at the start of each transfer (e.g. to hold it open while the UI is used).</summary>
@@ -1245,12 +1246,52 @@ public sealed partial class MainWindow : Window, IFolderHost, ILookChanged
     internal Func<int, bool>? ConfirmPermanentDeleteForTest { get; set; }
     internal string OperationStatusForTest => _statusRight.Text;
 
+    /// <summary>Tests: deletes on the background thread instead of the real Recycle Bin (<see cref="DeleteFilesForTest"/> answers at once).</summary>
+    internal Func<IList<string>, bool, bool>? DeleteInBackgroundForTest { get; set; }
+    internal Task DeleteTask { get; private set; } = Task.CompletedTask;
+    internal Task UndoTask { get; private set; } = Task.CompletedTask;
+    private readonly List<Task> _deletes = new();
+    private readonly HashSet<string> _deleting = new(StringComparer.OrdinalIgnoreCase);
+    private bool _undoWaits;
+
     private void DeleteSelection(bool permanent)
+    {
+        var delete = DeleteTask = DeleteSelectionAsync(permanent);
+        if (delete.IsCompleted) { delete.GetAwaiter().GetResult(); return; }
+        _deletes.Add(delete);
+        _ = Report(delete, "Delete", () => _deletes.Remove(delete));
+    }
+
+    /// <summary>Nobody waits for work in the background, so an unexpected error is told here.</summary>
+    private async Task Report(Task work, string what, Action? done = null)
+    {
+        try { await work; }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            Diagnostics.Log(what, ex);
+            SetStatus($"{what} stopped: {ex.Message}");
+        }
+        done?.Invoke();
+    }
+
+    /// <summary>What Windows deleted, and whether it did everything.</summary>
+    private static (bool Ok, List<string> Gone) DeleteNow(IList<string> paths, Func<bool> delete)
+    {
+        bool ok;
+        try { ok = delete(); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Runtime.InteropServices.ExternalException) { Diagnostics.Log("Delete", ex); ok = false; }
+        return (ok, paths.Where(p => !FileOps.Exists(p)).ToList()); // what is really gone, whatever was reported
+    }
+
+    /// <summary>Deletes the selection on a thread of its own, so the window stays usable. Everything the user decides comes first;
+    /// afterwards the window may show something else.</summary>
+    private async Task DeleteSelectionAsync(bool permanent)
     {
         using var updateWork = TrackUpdateWork();
         var view = View;
         if (view == null) return;
         var sel = view.SelectedItems.ToList();
+        if (_deleting.Count > 0 && sel.Any(i => _deleting.Contains(i.FullPath))) { SetStatus("These items are already being deleted."); return; }
         if (!Availability(view, sel, executing: true).Delete) return;
         if (permanent)
         {
@@ -1272,14 +1313,39 @@ public sealed partial class MainWindow : Window, IFolderHost, ILookChanged
         string? next = remaining.Count == 0 ? null : remaining[Math.Clamp(firstIndex, 0, remaining.Count - 1)].FullPath;
 
         var paths = sel.Select(s => s.FullPath).ToList();
+        var folder = view.CurrentPath;
         ReleasePreviews(paths);
         var when = DateTime.UtcNow;
-        bool ok = DeleteFilesForTest?.Invoke(paths, permanent, Hwnd) ?? FileOps.Delete(paths, permanent, Hwnd);
+        (bool Ok, List<string> Gone) result;
+        _deleting.UnionWith(paths);
+        _activeTransfers++; // closing waits for it, as for a copy
+        try
+        {
+            if (DeleteFilesForTest is { } test) result = DeleteNow(paths, () => test(paths, permanent, Hwnd));
+            else
+            {
+                SetStatus($"Deleting {paths.Count} item{(paths.Count == 1 ? "" : "s")}…");
+                // no owner window, as for a copy: Windows would block the owner while its own window is open
+                var delete = DeleteInBackgroundForTest ?? ((p, forGood) => FileOps.Delete(p, forGood, IntPtr.Zero));
+                result = await FileOps.RunOnShellThreadAsync(() => DeleteNow(paths, () => delete(paths, permanent)));
+            }
+        }
+        finally
+        {
+            _activeTransfers--;
+            _deleting.ExceptWith(paths);
+        }
+        var (ok, gone) = result;
         RequestDriveRefresh(immediate: true);
-        var gone = paths.Where(p => !FileOps.Exists(p)).ToList();
         if (!permanent && gone.Count > 0) _undo.Push(new DeleteUndo(gone, when, RestoreDeletedForTest ?? RecycleBin.Restore));
-        if (FolderViews.Contains(view)) _ = view.Refresh(next != null ? new[] { next } : Array.Empty<string>());
-        RefreshOtherViews(view, view.CurrentPath);
+        if (FolderViews.Contains(view) && AppSettings.SameFolder(view.CurrentPath, folder))
+        {
+            // the next item, unless the user has gone on meanwhile: chose something else, or is typing
+            var deleted = paths.ToHashSet(StringComparer.OrdinalIgnoreCase);
+            bool untouched = view.SelectedItems.All(i => deleted.Contains(i.FullPath)) && !view.IsRenaming && Keyboard.FocusedElement is not TextBox;
+            _ = view.Refresh(!untouched ? null : next != null ? new[] { next } : Array.Empty<string>());
+        }
+        RefreshOtherViews(view, folder);
         SetStatus(ok && gone.Count == paths.Count
             ? $"{(permanent ? "Permanently deleted" : "Moved to Recycle Bin:")} {gone.Count} item{(gone.Count == 1 ? "" : "s")}.{(permanent ? "" : UndoHint)}"
             : $"Delete stopped. {gone.Count} item{(gone.Count == 1 ? "" : "s")} deleted; {paths.Count - gone.Count} remaining.");
@@ -1287,13 +1353,43 @@ public sealed partial class MainWindow : Window, IFolderHost, ILookChanged
 
     private void Undo()
     {
+        var undo = UndoTask = UndoAsync();
+        if (undo.IsCompleted) undo.GetAwaiter().GetResult();
+        else _ = Report(undo, "Undo");
+    }
+
+    /// <summary>A rename is undone at once, everything else on a thread of its own, one step after the other.</summary>
+    private static Task<string?> RunUndo(IUndoAction action, Func<string?> undo) =>
+        action.IsQuick ? Task.FromResult(undo()) : FileOps.RunOnShellThreadAsync(undo);
+
+    private async Task UndoAsync()
+    {
         using var updateWork = TrackUpdateWork();
+        if (_undo.Running) { SetStatus("An undo is still running."); return; }
+        if (_undoWaits) return;
+        if (_deletes.Count > 0)
+        {
+            // Ctrl+Z right after Del means that delete. Its step exists only when it is done; until then the newest is an older one.
+            var before = _undo.Newest;
+            SetStatus("The undo follows when the delete is done…");
+            _undoWaits = true;
+            try { await Task.WhenAll(_deletes.ToList()); }
+            catch (Exception) { } // reported where it happened
+            finally { _undoWaits = false; }
+            if (ReferenceEquals(before, _undo.Newest)) { SetStatus("Nothing went to the Recycle Bin, so nothing was undone."); return; }
+        }
         if (!_undo.CanUndo) { SetStatus("Nothing to undo."); return; }
         _preview.Clear();
         _quickView?.Close();
+        IUndoAction? again = null;
         while (true)
         {
-            var (action, error) = _undo.Undo(Hwnd);
+            if ((again ?? _undo.Newest) is { IsQuick: false } next) SetStatus($"Undoing: {next.Description}…");
+            IUndoAction? action;
+            string? error;
+            _activeTransfers++;
+            try { (action, error) = await _undo.UndoAsync(IntPtr.Zero, RunUndo, again); }
+            finally { _activeTransfers--; }
             if (action == null) return;
             RequestDriveRefresh(immediate: true); // an undone copy, move or delete changes free space
             RefreshFolders(action.AffectedFolders);
@@ -1302,7 +1398,7 @@ public sealed partial class MainWindow : Window, IFolderHost, ILookChanged
             // The step is still there. Skipping it is the way to the older steps when it can never work.
             var choice = UndoFailedForTest?.Invoke(error) ?? (UndoFailedChoice)Dialogs.Choose(this, "Undo",
                 $"This could not be undone completely:\n\n{error}", "Try again", "Skip this step", "Close");
-            if (choice == UndoFailedChoice.TryAgain) continue;
+            if (choice == UndoFailedChoice.TryAgain) { again = action; continue; }
             if (choice == UndoFailedChoice.Skip) { _undo.Skip(action); SetStatus("Skipped: " + action.Description); }
             else SetStatus("Not undone. Undo tries again.");
             return;

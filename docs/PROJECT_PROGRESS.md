@@ -1,5 +1,20 @@
 # Installation and update infrastructure progress
 
+## Deleting and undoing in the background (2026-12-29)
+
+Status: **Implemented and compiled. No test was run: the owner asked for that.** Owner review pending. Based on `e3158c0`. The small part of roadmap Stage 3A that the owner chose; a separate process that goes on after Fyltrix closes, and a list of jobs, are not part of it.
+
+- **Copying and moving** already ran in the background. Now deleting (Recycle Bin and permanently), undoing, and removing duplicates do too, on a thread of their own as before for copies. Windows' own progress and questions stay. They have no owner window any more, as for copies: Windows would block the owner while they are open.
+- **What the user decides comes first:** the question before a permanent delete and all checks are as before.
+- **Undo right after a delete** waits for that delete and undoes it, never an older step. If nothing went to the Recycle Bin, nothing is undone.
+- **Undo is strictly one step at a time.** A step that fails stays, and is the one tried again, even if something newer was added meanwhile. Undoing a rename is immediate, as before.
+- **The same files are not deleted twice** while they are on their way out; others can be.
+- **When a delete is done** the next item is selected as before, unless the user has selected something else, is typing or renaming, or shows another folder.
+- **During a long delete** the preview doesn't open a file that is about to go; it would keep it from being deleted.
+- **Closing** waits for deletes and undo as it does for copies; so does an update.
+- **Tests written, not run:** `BackgroundDeleteTests` (7) with a folder of the test instead of the Recycle Bin; two tests of `MultiFileOperationsTests` now wait for the undo of a move. The test project compiles.
+- **To do before a release:** run all suites, and check on a screen that Windows' progress window and its questions come to the front and give the keyboard back.
+
 ## Shortcuts of your own (2026-12-29)
 
 Status: **Complete locally; owner review pending.** Based on `7052697`. Roadmap Stage 2C.

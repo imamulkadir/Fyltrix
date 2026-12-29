@@ -8,27 +8,27 @@ public interface IUndoAction
     string? Undo(IntPtr owner);
     /// <summary>Paths touched by the undo, so the views can refresh.</summary>
     IEnumerable<string> AffectedFolders { get; }
+    /// <summary>Done at once, like a rename: needs no thread of its own.</summary>
+    bool IsQuick => false;
 }
 
 public sealed class UndoManager
 {
-    private readonly Stack<IUndoAction> _stack = new();
+    private readonly List<IUndoAction> _steps = new(); // the newest last
     private const int Limit = 100;
 
     public event EventHandler? Changed;
 
-    public bool CanUndo => _stack.Count > 0;
-    public string? NextDescription => _stack.Count > 0 ? _stack.Peek().Description : null;
+    /// <summary>A step is being undone. The next one waits for it: steps build on each other.</summary>
+    public bool Running { get; private set; }
+    public bool CanUndo => !Running && _steps.Count > 0;
+    public IUndoAction? Newest => _steps.Count > 0 ? _steps[^1] : null;
+    public string? NextDescription => Newest?.Description;
 
     public void Push(IUndoAction action)
     {
-        _stack.Push(action);
-        if (_stack.Count > Limit)
-        {
-            var keep = _stack.Take(Limit).Reverse().ToList();
-            _stack.Clear();
-            foreach (var a in keep) _stack.Push(a);
-        }
+        _steps.Add(action);
+        if (_steps.Count > Limit) _steps.RemoveAt(0);
         Changed?.Invoke(this, EventArgs.Empty);
     }
 
@@ -37,14 +37,23 @@ public sealed class UndoManager
 
     /// <summary>Undoes the newest step. A step that fails stays available, so a briefly locked file doesn't cost the user
     /// the undo; <see cref="Skip"/> gives it up.</summary>
-    public (IUndoAction? action, string? error) Undo(IntPtr owner)
+    public (IUndoAction? action, string? error) Undo(IntPtr owner) =>
+        UndoAsync(owner, (_, undo) => Task.FromResult(undo())).GetAwaiter().GetResult();
+
+    /// <summary>The same, with the work done wherever <paramref name="run"/> does it. New steps may be added meanwhile; they stay above
+    /// this one.</summary>
+    /// <param name="again">A step that failed, to be tried once more, whatever came after it.</param>
+    public async Task<(IUndoAction? action, string? error)> UndoAsync(IntPtr owner, Func<IUndoAction, Func<string?>, Task<string?>> run, IUndoAction? again = null)
     {
-        if (_stack.Count == 0) return (null, null);
-        var action = _stack.Pop();
+        var action = again != null && _steps.Contains(again) ? again : Newest;
+        if (Running || action == null) return (null, null);
+        Running = true;
+        Changed?.Invoke(this, EventArgs.Empty);
         string? error;
-        try { error = action.Undo(owner); }
+        try { error = await run(action, () => action.Undo(owner)); }
         catch (Exception ex) { error = ex.Message; }
-        if (error != null) _stack.Push(action);
+        Running = false;
+        if (error == null) _steps.Remove(action);
         Changed?.Invoke(this, EventArgs.Empty);
         return (action, error);
     }
@@ -52,9 +61,7 @@ public sealed class UndoManager
     /// <summary>Gives up a step that can't be undone, so the steps before it can be reached.</summary>
     public void Skip(IUndoAction action)
     {
-        if (_stack.Count == 0 || !ReferenceEquals(_stack.Peek(), action)) return;
-        _stack.Pop();
-        Changed?.Invoke(this, EventArgs.Empty);
+        if (!Running && _steps.Remove(action)) Changed?.Invoke(this, EventArgs.Empty);
     }
 }
 
@@ -137,6 +144,7 @@ public sealed class RenameUndo : IUndoAction
     }
 
     public IEnumerable<string> AffectedFolders => new[] { Path.GetDirectoryName(_oldPath) ?? _oldPath };
+    public bool IsQuick => true;
 
     public string? Undo(IntPtr owner)
     {
@@ -158,6 +166,7 @@ public sealed class BatchRenameUndo : IUndoAction
     }
 
     public IEnumerable<string> AffectedFolders => _renamed.Select(r => Path.GetDirectoryName(r.from) ?? r.from).Distinct();
+    public bool IsQuick => true;
 
     public string? Undo(IntPtr owner)
     {
@@ -187,6 +196,9 @@ public sealed class DeleteUndo : IUndoAction
     }
 
     public IEnumerable<string> AffectedFolders { get; }
+
+    /// <summary>Only with a store of a test, which is a folder.</summary>
+    public bool IsQuick => _restore != (Func<string, DateTime, string?>)RecycleBin.Restore;
 
     public string? Undo(IntPtr owner) => UndoSteps.Run(_paths, p => _restore(p, _whenUtc));
 }

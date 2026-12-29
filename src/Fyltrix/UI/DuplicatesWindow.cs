@@ -214,8 +214,12 @@ public sealed class DuplicatesWindow : ToolWindow
         _remove.IsEnabled = sel.Count > 0;
     }
 
-    internal void RemoveSelected(bool confirm = true)
+    internal Task RemoveTask { get; private set; } = Task.CompletedTask;
+    internal void RemoveSelected(bool confirm = true) => RemoveTask = RemoveSelectedAsync(confirm);
+
+    private async Task RemoveSelectedAsync(bool confirm)
     {
+        if (!RemoveTask.IsCompleted) return;
         var sel = _rows.Where(r => r.Checked && r.File != null).ToList();
         if (sel.Count == 0) return;
         var wholeGroups = sel.GroupBy(r => r.Group).Where(g => g.Count() >= g.Key.Files.Count).ToList();
@@ -230,9 +234,30 @@ public sealed class DuplicatesWindow : ToolWindow
         var paths = sel.Select(r => r.File!.Path).ToList();
         _preview.Clear();
         var when = DateTime.UtcNow;
-        FileOps.Delete(paths, permanent: false, new System.Windows.Interop.WindowInteropHelper(this).Handle);
-        var gone = paths.Where(p => !File.Exists(p)).ToList();
-        if (gone.Count > 0) Recycled?.Invoke(this, (gone, when));
+        // on a thread of its own: thousands of files would otherwise block Fyltrix
+        List<string> gone;
+        using (UpdateWork.Track())
+        {
+            _status.Text = $"Moving {paths.Count} file(s) to the Recycle Bin…";
+            var content = Content as UIElement;
+            if (content != null) content.IsEnabled = false; // the list is about to change
+            try
+            {
+                gone = await FileOps.RunOnShellThreadAsync(() =>
+                {
+                    FileOps.Delete(paths, permanent: false, IntPtr.Zero);
+                    return paths.Where(p => !File.Exists(p)).ToList();
+                });
+            }
+            catch (Exception ex) when (ex is not OutOfMemoryException)
+            {
+                Diagnostics.Log("Duplicates", ex, "delete");
+                gone = paths.Where(p => !File.Exists(p)).ToList();
+            }
+            finally { if (content != null) content.IsEnabled = true; }
+        }
+        if (gone.Count > 0) Recycled?.Invoke(this, (gone, when)); // also when this window was closed meanwhile: they can be undone
+        if (!IsLoaded) return;
         var goneSet = new HashSet<string>(gone, StringComparer.OrdinalIgnoreCase);
         // rebuild the view without removed files; drop sets that no longer have duplicates
         var groups = _rows.Where(r => r.IsHeader).Select(r => r.Group)

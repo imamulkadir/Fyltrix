@@ -2,7 +2,7 @@
 
 Tracks the stages in the [roadmap](FYLTRIX_AGENT_IMPLEMENTATION_ROADMAP.md). The roadmap defines the scope; this file only records progress. A stage may start only when the owner approves **that** stage.
 
-**Current position (2026-12-29):** Stages 0 to 1C are complete, committed by the owner and released in 0.1.15. A few manual checks are open, see below. 2A, two folders side by side, is complete, committed and checked on the owner's screen; it is released in 0.1.17. 2B, advanced tabs, is complete. 2C, custom shortcuts, is complete locally. 3A, background copying and deleting, was approved by the owner as the next one. **No later stage is authorized.**
+**Current position (2026-12-29):** Stages 0 to 1C are complete, committed by the owner and released in 0.1.15. A few manual checks are open, see below. 2A, two folders side by side, is complete, committed and checked on the owner's screen; it is released in 0.1.17. 2B, advanced tabs, is complete. 2C, custom shortcuts, is complete. Of 3A, deleting and undoing in the background is implemented; its tests have not been run yet. **No later stage is authorized.**
 
 | Stage | Title | Status | Date | Source |
 |---|---|---|---|---|
@@ -14,8 +14,8 @@ Tracks the stages in the [roadmap](FYLTRIX_AGENT_IMPLEMENTATION_ROADMAP.md). The
 | 1C | Logo | Complete; released in 0.1.15 | 2026-12-29 | "White folder, green branch" |
 | 2A | Dual panes | Complete; committed by the owner, checked on the owner's screen; released in 0.1.17 | 2026-12-29 | `df60b91` |
 | 2B | Advanced tabs, without renaming (owner's choice) | Order, pinning, reopening complete (`05f118b`); a tab in its own window complete (`0cf520f`) and checked on the owner's screen | 2026-12-29 | `05f118b`, `0cf520f`, `7052697` |
-| 2C | Custom shortcuts; those of Windows stay fixed (owner's choice) | Complete locally; owner review pending | 2026-12-29 | based on `7052697` |
-| 3A | Transfer worker | Not authorized | – | – |
+| 2C | Custom shortcuts; those of Windows stay fixed (owner's choice) | Complete; committed by the owner | 2026-12-29 | `e3158c0` |
+| 3A | Transfer worker | Owner chose a small part: deleting and undoing in the background. Implemented, **tests not run yet**. The separate worker process is not authorized | 2026-12-29 | based on `e3158c0` |
 | 3B | Transfer center | Not authorized | – | – |
 | 3C | Unified updates | Not authorized | – | – |
 | 4A | Indexed search | Not authorized | – | – |
@@ -50,7 +50,7 @@ Six steps, each approved on its own. All are complete and released in 0.1.16. De
 | Finding | Short | Belongs to |
 |---|---|---|
 | R4 | A setting must never be renamed or removed | A rule for every stage; a test guards it |
-| R6 | Delete and Undo block the window | 3A |
+| R6 | Delete and Undo block the window | Implemented 2026-12-29; to be tested |
 | R7 | The updater finds running copies by name | 3A |
 | R9 | Folders with 100,000 files pause for 0.7 to 0.8 s | 4B |
 | R10 | Tabs and sidebar rows can't be reached with the keyboard; no high contrast | Open |
