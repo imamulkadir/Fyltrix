@@ -4,6 +4,17 @@ Keep this file current. An agent resuming after context compaction should read i
 
 ## Current state (read first)
 
+### Release 0.1.16 prepared (2026-12-29)
+
+Status: **Prepared locally. The owner commits, runs the Release workflow, tags, uploads and publishes** ([RELEASING.md](RELEASING.md)). Based on `4ece15b`.
+
+- **Contents:** the owner's six steps since 0.1.15: inline rename, copying from previews, the text menu, Settings with cards and a text size, the grouped file menu, and the logo of shortcuts and pins. Notes: `CHANGELOG.md`, 0.1.16. `Set-ReleaseVersion.ps1` and `Test-Release.ps1` passed. 0.1.16 is unused online; the latest release is 0.1.15.
+- **Tests with version 0.1.16 and windows limited to 1040 x 784**, as on GitHub's computers: application 803 of 804, updater 136, packaging 39, installer script 10, release scripts 14. `PdfCommentSyncTests`, known to fail at random, failed once and was run again alone. The self-contained application was published and reports 0.1.16.
+- **First time in this release:** Setup's shortcuts have an `IconFilename`. Only the Release workflow can compile it; Inno Setup and the C++ tools are not on this PC.
+- **Settings:** one new, `TextSize`. None renamed or removed.
+- **To check after publishing, on the owner's 0.1.15:** pin Fyltrix, update from inside Fyltrix, then look at the logo of the pin, the Start menu and the desktop. This is also the first real update to a .NET 10 version from another one.
+- **Status page corrected:** [ROADMAP_EXECUTION_STATUS.md](ROADMAP_EXECUTION_STATUS.md) still said that the main window was in progress.
+
 ### Shortcuts and pins keep the current logo (2026-12-29)
 
 Status: **Complete locally; owner review pending. Takes effect with the next release.** Based on `710eed8`. Last of the owner's six steps. The owner chose this fix and wanted pinned icons corrected too.

@@ -6,6 +6,10 @@ The release workflow uses that exact section as the GitHub release notes.
 
 ## [Unreleased]
 
+## [0.1.16] - 2026-12-29
+
+Copy text from previews, a shorter right-click menu, and Settings you can see before you choose.
+
 ### Added
 
 - PowerPoint previews have a Text button that shows the text of the slides, to select and copy it. Without PowerPoint installed, the text is shown right away.
@@ -24,11 +28,11 @@ The release workflow uses that exact section as the GitHub release notes.
 
 ### Fixed
 
+- Delete, F2 and Ctrl+X pressed while reading a preview no longer act on the file.
+- Ctrl+C copies the text highlighted in a preview (PDF, text, code, Word, Excel and others) instead of the file.
 - Right-clicking in the name box to cut, copy or paste no longer ends the rename.
 - Clicking another file while renaming keeps that file selected.
 - Sorting or refreshing the list while renaming no longer ends the rename.
-- Ctrl+C copies the text highlighted in a preview (PDF, text, code, Word, Excel and others) instead of the file.
-- Delete, F2 and Ctrl+X pressed while reading a preview no longer act on the file.
 - Start menu, desktop and pinned taskbar icons show the current logo soon after an update, also after an update from inside Fyltrix. An icon you chose yourself is kept.
 - A right-click menu that is higher than the screen can be scrolled.
 - Cut, Copy and Paste are no longer grey when you right-click in the address bar.

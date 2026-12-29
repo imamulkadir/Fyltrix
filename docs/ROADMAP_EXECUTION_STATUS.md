@@ -2,16 +2,16 @@
 
 Tracks the stages in the [roadmap](FYLTRIX_AGENT_IMPLEMENTATION_ROADMAP.md). The roadmap defines the scope; this file only records progress. A stage may start only when the owner approves **that** stage.
 
-**Current position:** Stage 1A is in progress: steps 1 to 4 are complete locally and waiting for owner review. **No later stage is authorized.**
+**Current position (2026-12-29):** Stages 0 to 1C are complete, committed by the owner and released in 0.1.15. A few manual checks are open, see below. Next in order is 2A, dual panes. **No later stage is authorized.**
 
 | Stage | Title | Status | Date | Source |
 |---|---|---|---|---|
 | 0 | Audit, baseline, architecture | Complete; owner committed it as `a67d355` | 2026-12-28 | `90155679` |
-| 0.5 | .NET 10 upgrade | Complete; CI passed, owner acceptance pending | 2026-12-28 | `9193a18` |
-| 0.6 | Reliability fixes (R1, R2, R3, test dialogs) | Complete; owner committed it as `6cee63d` | 2026-12-29 | `6cee63d` |
-| 1A | Design system and main window | In progress (direction A approved); steps 1–4 done | 2026-12-29 | based on `6cee63d` |
-| 1B | Settings as a tab | Complete locally, owner review pending | 2026-12-29 | [Comparison](SETTINGS_PARITY.md) |
-| 1C | Logo | Complete locally, owner review pending | 2026-12-29 | "White folder, green branch" |
+| 0.5 | .NET 10 upgrade | Complete; released in 0.1.15 | 2026-12-28 | `9193a18` |
+| 0.6 | Reliability fixes (R1, R2, R3, test dialogs) | Complete; released in 0.1.15 | 2026-12-29 | `6cee63d` |
+| 1A | Design system and main window | Complete; released in 0.1.15. Open: a second monitor | 2026-12-29 | based on `6cee63d` |
+| 1B | Settings as a tab | Complete; released in 0.1.15 | 2026-12-29 | [Comparison](SETTINGS_PARITY.md) |
+| 1C | Logo | Complete; released in 0.1.15 | 2026-12-29 | "White folder, green branch" |
 | 2A | Dual panes | Not authorized | – | – |
 | 2B | Advanced tabs | Not authorized | – | – |
 | 2C | Custom shortcuts | Not authorized | – | – |
@@ -23,6 +23,41 @@ Tracks the stages in the [roadmap](FYLTRIX_AGENT_IMPLEMENTATION_ROADMAP.md). The
 | 5A | FTP / SFTP | Not authorized | – | – |
 | 5B | Cloud storage | Not authorized | – | – |
 | 6 | Default file manager | Not authorized | – | – |
+
+## Outside the roadmap: the owner's work order of 2026-12-29
+
+Six steps, each approved on its own. All are complete and committed; they are prepared for 0.1.16. Details: [PROJECT_PROGRESS.md](PROJECT_PROGRESS.md).
+
+| Step | Content | Checked on the screen |
+|---|---|---|
+| A | Inline rename ends as in File Explorer | 26 of 26 |
+| B | Copy text and pictures from previews | 11 file types and a picture |
+| C | Themed right-click menu in text boxes | 18 of 18 |
+| D | Settings with cards, text size | 14 of 14 |
+| E | Grouped file menu | 33 of 33 |
+| F | Logo of shortcuts and pins | Needs a published release |
+
+## Open manual checks
+
+- Fyltrix on a second monitor
+- A real update from inside the installed application, with a pinned icon
+- Large text with Windows display scaling
+- A screen reader
+
+## Open findings of the audit
+
+[ARCHITECTURE_AUDIT.md](ARCHITECTURE_AUDIT.md) describes them. Fixed: R1, R2, R3, R8, R13.
+
+| Finding | Short | Belongs to |
+|---|---|---|
+| R4 | A setting must never be renamed or removed | A rule for every stage; a test guards it |
+| R5 | Two running copies overwrite each other's settings and tags | Before 2B |
+| R6 | Delete and Undo block the window | 3A |
+| R7 | The updater finds running copies by name | 3A |
+| R9 | Folders with 100,000 files pause for 0.7 to 0.8 s | 4B |
+| R10 | Tabs and sidebar rows can't be reached with the keyboard; no high contrast | Open |
+| R11 | An unreachable network folder could freeze the window (not measured) | Open |
+| R12 | A few PDF and media tests fail at random | Open; see the [matrix](FEATURE_REGRESSION_MATRIX.md) |
 
 ## Stage 1A steps
 
