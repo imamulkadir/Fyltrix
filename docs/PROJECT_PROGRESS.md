@@ -1,5 +1,18 @@
 # Installation and update infrastructure progress
 
+## Stage 1B — Settings tab checked on a real screen (2026-12-29)
+
+Status: **Complete locally; owner review pending.** With the owner's permission, real mouse and keyboard input on a separate copy with its own settings. Based on `2e1cc79`.
+
+- **Checked:** every category, arrow keys, search, mouse wheel, live preview, working in other tabs meanwhile, Ctrl+H, Enter in the file list, closing with changes (tab button, Esc, Discard, Keep editing, closing Fyltrix), Apply, Save, reset, an invalid value, Ctrl+W, middle click, moving the window, a 540 x 420 window, and the light theme.
+- **Found and fixed. The first two are older than the redesign:**
+  - "Start in" was always blank and could not be typed into: the style for lists had no text box.
+  - Tick marks were white, so in the light theme they could not be seen.
+  - In a very narrow window, lists were cut off on the right.
+  - An error message stayed after the value had been corrected.
+- **Tests:** new `The_start_folder_can_be_seen_and_typed`. `Fyltrix.Tests` 753 of 753 in one run, in four parallel parts; after the fix for the error message, the Settings tests were run again.
+- **Open:** 125 % and 150 % scaling, and a second screen.
+
 ## Stage 1B — Settings as a tab (2026-12-29)
 
 Status: **Complete locally; owner review and a check on a real screen are pending.** Based on `bff0753`. The scaling and second-screen checks of Stage 1A stay open.

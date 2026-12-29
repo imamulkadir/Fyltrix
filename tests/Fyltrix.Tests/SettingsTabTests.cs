@@ -177,6 +177,26 @@ public class SettingsTabTests
     });
 
     [Fact]
+    public void The_start_folder_can_be_seen_and_typed() => WithWindow((t, w) =>
+    {
+        var page = w.OpenSettings("Navigation");
+        Sta.DoEvents(150);
+        var typed = (TextBox)page.StartupFolderBox.Template.FindName("PART_EditableTextBox", page.StartupFolderBox);
+        Assert.True(typed.IsVisible);
+        Assert.Equal("Desktop", typed.Text);
+        typed.Text = "nowhere";
+        Assert.False(page.TrySave());
+        Assert.Contains("nowhere", page.Texts.First());
+        page.SelectTab("Search"); // looking around keeps the message
+        Sta.DoEvents(50);
+        Assert.Contains("nowhere", page.Texts.First());
+        typed.Text = t["Work"];
+        Assert.Equal("", page.Texts.First());
+        Assert.True(page.TrySave());
+        Assert.Equal(t["Work"], AppSettings.Load().StartupFolder);
+    });
+
+    [Fact]
     public void Reset_shows_a_category_s_defaults_and_keeps_them_only_when_applied() => WithWindow((t, w) =>
     {
         var page = w.OpenSettings("Advanced");
@@ -204,6 +224,8 @@ public class SettingsTabTests
             var end = e.TranslatePoint(new Point(e.ActualWidth, e.ActualHeight), content);
             Assert.True(end.X <= content.ActualWidth && end.Y <= content.ActualHeight, $"{e} ends at {end}");
         }
+        foreach (var list in VisualTree.FindDescendants<ComboBox>(page).Where(c => c.IsVisible))
+            Assert.True(list.TranslatePoint(new Point(list.ActualWidth, 0), page).X <= page.ActualWidth, $"a list {list.ActualWidth} wide is cut off");
         // room for the settings themselves, and the category names can be reached
         Assert.True(VisualTree.FindDescendants<ScrollViewer>(page).Max(s => s.ActualHeight) > 60, "no room for the settings");
         page.SelectTab("Updates");

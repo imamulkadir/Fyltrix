@@ -25,6 +25,8 @@ The release workflow uses that exact section as the GitHub release notes.
 
 ### Fixed
 
+- Settings > Navigation shows the start folder, and you can type one.
+- Tick marks are visible in the light theme.
 - After a start with several tabs, some folders no longer show a different icon.
 - In a narrow window, the preview and the Settings button no longer end up outside the window.
 - The window can be resized from its top-right corner, and no longer shrinks to an unusable size.

@@ -603,8 +603,11 @@ public static class Theme
         <Grid>
           <ToggleButton Style=""{{StaticResource FlComboToggle}}"" ClickMode=""Press""
                         IsChecked=""{{Binding IsDropDownOpen, Mode=TwoWay, RelativeSource={{RelativeSource TemplatedParent}}}}""/>
-          <ContentPresenter IsHitTestVisible=""False"" Margin=""{{TemplateBinding Padding}}"" VerticalAlignment=""Center"" HorizontalAlignment=""Left""
+          <ContentPresenter x:Name=""Shown"" IsHitTestVisible=""False"" Margin=""{{TemplateBinding Padding}}"" VerticalAlignment=""Center"" HorizontalAlignment=""Left""
                             Content=""{{TemplateBinding SelectionBoxItem}}"" ContentTemplate=""{{TemplateBinding SelectionBoxItemTemplate}}""/>
+          <TextBox x:Name=""PART_EditableTextBox"" Style=""{{x:Null}}"" Visibility=""Collapsed"" Margin=""6,1,28,1"" Padding=""0"" VerticalContentAlignment=""Center""
+                   Background=""{C("Bg3")}"" BorderThickness=""0"" Foreground=""{{TemplateBinding Foreground}}"" CaretBrush=""{C("Fg1")}"" SelectionBrush=""{C("Accent")}""
+                   IsReadOnly=""{{TemplateBinding IsReadOnly}}""/>
           <Popup x:Name=""PART_Popup"" Placement=""Bottom"" IsOpen=""{{TemplateBinding IsDropDownOpen}}"" AllowsTransparency=""True"" Focusable=""False"">
             <Border Background=""{C("Bg2")}"" BorderBrush=""{C("Line")}"" BorderThickness=""1"" CornerRadius=""4"" Padding=""3""
                     MinWidth=""{{Binding ActualWidth, RelativeSource={{RelativeSource TemplatedParent}}}}"" MaxHeight=""{{TemplateBinding MaxDropDownHeight}}"">
@@ -615,6 +618,11 @@ public static class Theme
         <ControlTemplate.Triggers>
           <Trigger Property=""IsEnabled"" Value=""False""><Setter Property=""Opacity"" Value=""0.45""/></Trigger>
           <Trigger Property=""IsKeyboardFocusWithin"" Value=""True""><Setter Property=""Foreground"" Value=""{C("Fg1")}""/></Trigger>
+          <Trigger Property=""IsEditable"" Value=""True"">
+            <Setter Property=""IsTabStop"" Value=""False""/>
+            <Setter TargetName=""PART_EditableTextBox"" Property=""Visibility"" Value=""Visible""/>
+            <Setter TargetName=""Shown"" Property=""Visibility"" Value=""Collapsed""/>
+          </Trigger>
         </ControlTemplate.Triggers>
       </ControlTemplate>
     </Setter.Value>
@@ -646,7 +654,7 @@ public static class Theme
       <ControlTemplate TargetType=""CheckBox"">
         <StackPanel Orientation=""Horizontal"" Background=""Transparent"">
           <Border x:Name=""Box"" Width=""16"" Height=""16"" CornerRadius=""3"" Background=""{C("Bg3")}"" BorderBrush=""{C("Fg3")}"" BorderThickness=""1"" VerticalAlignment=""Center"">
-            <Path x:Name=""Mark"" Data=""M3,8 L6.5,11.5 L13,4.5"" Stroke=""White"" StrokeThickness=""1.8"" Visibility=""Collapsed""/>
+            <Path x:Name=""Mark"" Data=""M3,8 L6.5,11.5 L13,4.5"" Stroke=""{C("Fg1")}"" StrokeThickness=""1.8"" Visibility=""Collapsed""/>
           </Border>
           <ContentPresenter Margin=""8,0,0,0"" VerticalAlignment=""Center""/>
         </StackPanel>

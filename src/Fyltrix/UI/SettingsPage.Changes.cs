@@ -41,6 +41,7 @@ public sealed partial class SettingsPage
     private readonly TextBlock _changesText = new() { Foreground = Theme.Brush("Fg2"), TextTrimming = TextTrimming.CharacterEllipsis, Margin = new Thickness(0, 8, 0, 0) };
     /// <summary>The applied values of what is previewed (<see cref="AppSettings.AppliedValues"/>).</summary>
     private readonly Dictionary<string, object?> _held = new();
+    private TextBlock? _problem;
     private bool _tracking, _previewWaiting, _keeping, _syncing;
 
     internal Button ApplyButton { get; }
@@ -129,8 +130,10 @@ public sealed partial class SettingsPage
     {
         var (unsaved, applied) = (UnsavedChanges, AppliedChanges);
         ApplyButton.IsEnabled = unsaved.Count > 0;
+        var before = _changesText.Text;
         _changesText.Text = unsaved.Count > 0 ? $"Not applied yet ({unsaved.Count}): {string.Join("; ", unsaved)}"
             : applied.Count > 0 ? $"Applied: {string.Join("; ", applied)}" : "No changes.";
+        if (_problem != null && _changesText.Text != before) _problem.Text = ""; // it was about the value before
         _changesText.ToolTip = unsaved.Count > 0 ? string.Join("\n", unsaved) : applied.Count > 0 ? string.Join("\n", applied) : null;
     }
 

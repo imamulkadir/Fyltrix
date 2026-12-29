@@ -33,6 +33,7 @@ public sealed partial class SettingsPage
 
     private void BuildLayout(TextBlock problem)
     {
+        _problem = problem;
         SetResourceReference(BackgroundProperty, "Bg1Brush");
         RowDefinitions.Add(new RowDefinition());
         RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
@@ -45,6 +46,10 @@ public sealed partial class SettingsPage
 
         foreach (var (name, _, panel) in _pages)
         {
+            foreach (var b in panel.Children.OfType<Button>()) b.Margin = new Thickness(0, b.Margin.Top, 0, Math.Max(b.Margin.Bottom, 6)); // in line with the text
+            // lists and boxes have a fixed width; in a narrow window they give way
+            var fields = Fields(panel).Where(f => f.Width > 0).ToList();
+            panel.SizeChanged += (_, e) => { if (e.WidthChanged) foreach (var f in fields) f.MaxWidth = Math.Max(60, e.NewSize.Width); };
             if (name is "Context menu" or "Toolbar") continue; // they have a button of their own
             var reset = Dialogs.Button("Reset this category");
             reset.HorizontalAlignment = HorizontalAlignment.Left;
@@ -101,6 +106,9 @@ public sealed partial class SettingsPage
             else if (e.Key is Key.Down or Key.Enter) { (Tabs.SelectedItem as TabItem)?.Focus(); e.Handled = true; }
         };
     }
+
+    private static IEnumerable<FrameworkElement> Fields(DependencyObject o) => LogicalTreeHelper.GetChildren(o).OfType<DependencyObject>()
+        .SelectMany(c => c is ComboBox or TextBox ? new[] { (FrameworkElement)c } : Fields(c));
 
     // ------------------------------------------------------------------ search
 
