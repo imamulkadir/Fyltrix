@@ -103,6 +103,8 @@ public sealed class ShareHost : IDisposable
 
     private readonly object _gate = new();
     private readonly List<ShareSession> _sessions = new();
+    /// <summary>The shares this copy of Fyltrix started, resumed, ended or removed. Only those are written; another running copy may have others.</summary>
+    private readonly HashSet<string> _own = new();
     private readonly SemaphoreSlim _connections = new(32);
     private readonly Timer _tick;
     private readonly string? _storePath;
@@ -163,6 +165,7 @@ public sealed class ShareHost : IDisposable
         lock (_gate)
         {
             _sessions.Add(s);
+            _own.Add(s.Id);
             try { EnsureListener(); }
             catch { _sessions.Remove(s); throw; }
         }
@@ -193,7 +196,11 @@ public sealed class ShareHost : IDisposable
     /// <summary>Forget ended shares (the list in the Shares window).</summary>
     public void ClearEnded()
     {
-        lock (_gate) _sessions.RemoveAll(s => s.State is ShareState.Expired or ShareState.Stopped);
+        lock (_gate)
+        {
+            foreach (var s in _sessions.Where(s => s.State is ShareState.Expired or ShareState.Stopped)) _own.Add(s.Id);
+            _sessions.RemoveAll(s => s.State is ShareState.Expired or ShareState.Stopped);
+        }
         Save();
         RaiseChanged();
     }
@@ -207,6 +214,7 @@ public sealed class ShareHost : IDisposable
         lock (_gate)
         {
             if (s.State != ShareState.Interrupted) return s.State == ShareState.Active;
+            _own.Add(s.Id);
             if (DateTime.UtcNow >= s.ExpiresUtc) { s.State = ShareState.Expired; s.EndedUtc = s.ExpiresUtc; }
             else if (s.Items.All(i => i.Locate() == null)) { s.State = ShareState.Stopped; s.EndedUtc = DateTime.UtcNow; }
             else
@@ -256,6 +264,7 @@ public sealed class ShareHost : IDisposable
         lock (_gate)
         {
             if (s.State is not (ShareState.Active or ShareState.Interrupted)) return;
+            _own.Add(s.Id);
             s.State = state;
             s.EndedUtc = DateTime.UtcNow;
             s.Cancel.Cancel(); // cuts off downloads in progress
@@ -348,6 +357,8 @@ public sealed class ShareHost : IDisposable
         public ShareState State { get; set; }
         public DateTime? EndedUtc { get; set; }
         public int Downloads { get; set; }
+        /// <summary>The process that serves it, while it is active.</summary>
+        public int ProcessId { get; set; }
     }
 
     private void Save()
@@ -355,20 +366,32 @@ public sealed class ShareHost : IDisposable
         if (_storePath == null) return;
         try
         {
+            using var turn = SharedFile.Enter(_storePath);
             List<StoredSession> data;
             lock (_gate)
-                data = _sessions.Select(s => new StoredSession
+            {
+                if (_own.Count == 0) return;
+                data = Stored().Where(d => !_own.Contains(d.Id)).ToList();
+                data.AddRange(_sessions.Where(s => _own.Contains(s.Id)).Select(s => new StoredSession
                 {
                     Id = s.Id, ProtectedToken = Protect(s.Token), AllowLan = s.AllowLan, CreatedUtc = s.CreatedUtc, OriginalExpiresUtc = s.OriginalExpiresUtc,
                     ExpiresUtc = s.ExpiresUtc, State = s.State, EndedUtc = s.EndedUtc, Downloads = s.Downloads,
+                    ProcessId = s.State == ShareState.Active ? Environment.ProcessId : 0,
                     Items = s.Items.Select(i => new StoredItem { Path = i.Path, ItemId = i.ItemId, IsFolder = i.IsFolder }).ToList(),
-                }).ToList();
-            Directory.CreateDirectory(Path.GetDirectoryName(_storePath)!);
-            var tmp = _storePath + ".tmp";
-            File.WriteAllText(tmp, JsonSerializer.Serialize(data, new JsonSerializerOptions { WriteIndented = true }));
-            File.Move(tmp, _storePath, overwrite: true);
+                }));
+            }
+            SharedFile.Write(_storePath, JsonSerializer.Serialize(data, new JsonSerializerOptions { WriteIndented = true }));
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or CryptographicException) { Diagnostics.Log("Sharing", ex, "saving shares.json"); }
+    }
+
+    /// <summary>Whether this process is a running copy of Fyltrix (tests replace it).</summary>
+    internal static Func<int, bool> IsRunning = Archives.ArchiveBrowser.IsRunningApplication;
+
+    private List<StoredSession> Stored()
+    {
+        try { return SharedFile.Read(_storePath!) is { } text ? JsonSerializer.Deserialize<List<StoredSession>>(text) ?? new() : new(); }
+        catch (JsonException) { return new(); }
     }
 
     private void Load()
@@ -376,10 +399,12 @@ public sealed class ShareHost : IDisposable
         if (_storePath == null || !File.Exists(_storePath)) return;
         try
         {
-            var data = JsonSerializer.Deserialize<List<StoredSession>>(File.ReadAllText(_storePath)) ?? new();
+            var data = Stored();
             var now = DateTime.UtcNow;
             foreach (var d in data)
             {
+                // served by another copy that is running: not this one's to show as paused, resume or stop
+                if (d.State == ShareState.Active && d.ProcessId != 0 && d.ProcessId != Environment.ProcessId && IsRunning(d.ProcessId)) continue;
                 string token;
                 try { token = Unprotect(d.ProtectedToken); }
                 catch (CryptographicException) { continue; } // written by another Windows user/PC: unusable

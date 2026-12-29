@@ -11,10 +11,12 @@ The release workflow uses that exact section as the GitHub release notes.
 - Drag tabs to put them in another order.
 - Pin a tab: right-click it. Pinned tabs stay at the left, open at every start, and are not closed by accident.
 - Reopen a closed tab with Ctrl+Shift+T or from the tab's menu, with its folders and its Back and Forward.
+- Move a tab to its own window: drag it out of the row of tabs, or right-click it. It keeps its folders, its Back and Forward and what is selected.
 - While you drag files, the folder they would go into is highlighted.
 
 ### Fixed
 
+- With Fyltrix open more than once, automation rules run in one window only, and closing one window no longer affects shares of another.
 - Dragging a file over another file of the same folder no longer shows that it would be moved.
 
 ## [0.1.17] - 2026-12-29

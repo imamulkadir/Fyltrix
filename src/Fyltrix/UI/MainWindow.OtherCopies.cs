@@ -25,7 +25,7 @@ public sealed partial class MainWindow
             var watcher = new FileSystemWatcher(AppSettings.Folder, "*.json") { NotifyFilter = NotifyFilters.FileName | NotifyFilters.LastWrite };
             void Saved(object? sender, FileSystemEventArgs e)
             {
-                if (e.Name is "settings.json" or "tags.json") Dispatcher.BeginInvoke(() => _otherCopiesTimer?.Start());
+                if (e.Name is "settings.json" or "tags.json" or "automation.json") Dispatcher.BeginInvoke(() => _otherCopiesTimer?.Start());
             }
             watcher.Changed += Saved;
             watcher.Created += Saved;
@@ -39,6 +39,7 @@ public sealed partial class MainWindow
     }
 
     internal bool AutomationRunsForTest => _automation != null;
+    internal object? AutomationForTest => _automation;
 
     private void StopFollowingOtherCopies()
     {
@@ -64,9 +65,8 @@ public sealed partial class MainWindow
             if (Settings.UpdateMode != mode) ApplyUpdatePreferences();
             foreach (var (view, on) in grouped) if (Settings.IsGroupedByDate(view.CurrentPath) != on) view.RefreshGrouping();
             UpdateFavouriteButton();
-            // switched off there: rules stop here too. Switched on there: they run there, not twice.
-            if (!Settings.AutomationEnabled && _automation != null) RestartAutomation();
         }
+        FollowAutomation();
         TagStore.Shared.Refresh();
     }
 }

@@ -1,5 +1,23 @@
 # Installation and update infrastructure progress
 
+## A tab in a window of its own (2026-12-29)
+
+Status: **Complete locally; owner review pending.** Based on `05f118b`. Second and last part of roadmap Stage 2B; renaming tabs was left out by the owner.
+
+- **How:** drag a tab out of the row (a label follows the pointer; back into the row or Esc cancels), right-click > Move to new window, or the command palette. The window opens under the pointer, inside the work area and in the scale of that monitor, as large as the one the tab came from.
+- **What moves along:** one or both folders, Back and Forward, sorting and selection. Undo stays with the window where the change was made.
+- **A window of its own is a copy of Fyltrix by itself** (`--moved-tab`, `MainWindow.MoveOut.cs`, `MovedTab.cs`): closing or a crash of one doesn't touch the other, and 0.1.17 made settings and tags safe for several copies.
+- **A tab can't get lost on the way:** it closes in the old window only after the new one shows it. If that doesn't happen within 20 seconds, it stays.
+- **Not moved:** a pinned tab (unpin it first), Settings, the only tab of a window.
+- **The next start** brings back the tabs, position and size of the window the tabs were in. A window opened for a tab leaves nothing for it, or closing it last would replace the whole session with one tab.
+- **Automation rules run in one copy only.** Before, every running copy ran them, on the same files. When that copy closes, another takes over within five seconds; rules changed in one copy reach the one that runs them.
+- **Shares:** each copy writes only its own shares to `shares.json`. Before, any copy that closed rewrote the whole file, and a second one showed running shares as paused. The file has a new field, `ProcessId`; older versions ignore it.
+- **Update checks** are made by the original window only.
+- **Settings:** none new, renamed or removed.
+- **Tests:** `MoveTabTests` (7), and one of `OtherCopiesTests` rewritten for the new automation behaviour. With windows limited to 1040 x 784: application 852 (one new test assumed a wider window; corrected and run again), updater 136, packaging 39, installer script 10, release scripts 14. The real program, started for a tab that no longer exists, ends by itself without a window.
+- **Not verified:** two real windows on a screen, dragging a tab out with the mouse, a second monitor with another scale, and the installed copy starting a second one.
+- **Not done:** dragging a tab into another window.
+
 ## Tabs: order, pinning, reopening; and where a drop goes (2026-12-29)
 
 Status: **Complete locally; owner review pending.** Based on `8bc076c`. First of two parts of roadmap Stage 2B. The owner wants all of 2B except renaming tabs, and asked for the highlight. Moving a tab to a window of its own is the second part, not started.

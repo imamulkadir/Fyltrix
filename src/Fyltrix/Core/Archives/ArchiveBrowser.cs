@@ -145,7 +145,7 @@ public static class ArchiveBrowser
         }
     }
 
-    private static bool IsRunningApplication(int pid)
+    internal static bool IsRunningApplication(int pid)
     {
         try
         {

@@ -143,6 +143,7 @@ public sealed partial class MainWindow
         Cmd("New tab", "Tabs", OpenNewTab, "Ctrl+T");
         Cmd("Reopen closed tab", "Tabs", ReopenTab, "Ctrl+Shift+T", _closedTabs.Count > 0);
         Cmd(_active is { Pinned: true } ? "Unpin tab" : "Pin tab", "Tabs", () => { if (_active is { IsFolder: true } t) PinTab(t, !t.Pinned); }, null, _active is { IsFolder: true }, id: "Pin tab");
+        Cmd("Move tab to new window", "Tabs", () => { if (_active != null) { var at = PointToScreen(new Point(140, 80)); MoveOut(_active, (int)at.X, (int)at.Y); } }, null, _active != null && CanMoveOut(_active));
         Cmd("Move tab left", "Tabs", () => { if (_active != null) MoveTab(_active, _tabs.IndexOf(_active) - 1); }, null, _tabs.Count > 1);
         Cmd("Move tab right", "Tabs", () => { if (_active != null) MoveTab(_active, _tabs.IndexOf(_active) + 1); }, null, _tabs.Count > 1);
         Cmd("Close tab", "Tabs", () => { if (_active != null) CloseTab(_active); }, "Ctrl+W");

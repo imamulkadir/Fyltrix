@@ -303,11 +303,37 @@ public class OtherCopiesTests
     });
 
     [Fact]
-    public void Automation_switched_on_elsewhere_does_not_start_here_too() => WithWindow((t, w, other) =>
+    public void Automation_rules_run_in_one_copy_and_another_takes_over() 
     {
-        other.AutomationEnabled = true;
-        other.Save();
-        Sta.WaitUntil(() => w.Settings.AutomationEnabled, "the switch");
-        Assert.False(w.AutomationRunsForTest);
-    });
+        var wait = MainWindow.AutomationWait;
+        MainWindow.AutomationWait = TimeSpan.FromMilliseconds(150);
+        try
+        {
+            WithWindow((t, w, other) =>
+            {
+                var turn = SharedFile.TryHold(Core.Automation.AutomationStore.FilePath + ".run"); // the other copy runs them
+                Assert.NotNull(turn);
+                other.AutomationEnabled = true;
+                other.Save();
+                Sta.WaitUntil(() => w.Settings.AutomationEnabled, "the switch");
+                Sta.DoEvents(500);
+                Assert.False(w.AutomationRunsForTest);
+                turn!.Dispose(); // it closes
+                Sta.WaitUntil(() => w.AutomationRunsForTest, "taking over");
+                Assert.Null(SharedFile.TryHold(Core.Automation.AutomationStore.FilePath + ".run"));
+
+                // rules changed in another copy are run from then on
+                var before = w.AutomationForTest;
+                Core.Automation.AutomationStore.Save(new[] { new Core.Automation.AutomationRule { Name = "new", Enabled = false } });
+                Sta.WaitUntil(() => w.AutomationForTest != before && w.AutomationRunsForTest, "the new rules");
+
+                other.AutomationEnabled = false;
+                other.Save();
+                Sta.WaitUntil(() => !w.AutomationRunsForTest, "switched off");
+                using var free = SharedFile.TryHold(Core.Automation.AutomationStore.FilePath + ".run");
+                Assert.NotNull(free);
+            });
+        }
+        finally { MainWindow.AutomationWait = wait; }
+    }
 }

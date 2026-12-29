@@ -16,6 +16,7 @@ public sealed partial class MainWindow
         if (tab.IsFolder)
         {
             m.Items.Add(Theme.MenuItem("Duplicate tab", "\uE8C8", () => DuplicateTab(tab)).Id("tab-duplicate"));
+            m.Items.Add(Theme.MenuItem("Move to new window", "\uE8A7", () => { var (x, y) = WindowPlacement.Pointer(); MoveOut(tab, x + 40, y + 40); }, enabled: CanMoveOut(tab)).Id("tab-move-out"));
             m.Items.Add(Theme.MenuItem(tab.Pinned ? "Unpin tab" : "Pin tab", tab.Pinned ? "\uE77A" : PinGlyph, () => PinTab(tab, !tab.Pinned)).Id("tab-pin"));
         }
         m.Items.Add(Theme.MenuItem("Reopen closed tab", "\uE7A7", ReopenTab, "Ctrl+Shift+T", _closedTabs.Count > 0).Id("tab-reopen"));
@@ -27,6 +28,7 @@ public sealed partial class MainWindow
     /// <summary>The tabs of the last session, or only the pinned ones and the start folder (Settings → Navigation).</summary>
     private void RestoreTabs()
     {
+        if (_moved != null) { OpenMovedTab(_moved); return; }
         int pinned = Math.Clamp(Settings.PinnedTabs, 0, Settings.OpenTabs.Count);
         for (int i = 0; i < (Settings.RestoreTabs ? Settings.OpenTabs.Count : pinned); i++)
         {
@@ -59,22 +61,35 @@ public sealed partial class MainWindow
     }
 
     /// <summary>The tab under the pressed button. While it moves the others make room, but the order only changes when it is let go.</summary>
-    private sealed record PressedTab(Tab Tab, double From) { public bool Moving; public int Index; }
+    private sealed record PressedTab(Tab Tab, double From) { public bool Moving, Out; public int Index; }
     private PressedTab? _pressedTab;
 
     private void PressTab(Tab tab, double x) => _pressedTab = _tabs.Count > 1 ? new PressedTab(tab, x) { Index = _tabs.IndexOf(tab) } : null;
 
-    private void MovePressedTab(Tab tab, double x)
+    /// <summary>So far above or below the row, a tab is on its way to a window of its own.</summary>
+    private const double OutOfRow = 50;
+
+    private void MovePressedTab(Tab tab, double x, double y = 0)
     {
         if (_pressedTab is not { } pressed || pressed.Tab != tab) return;
         double by = x - pressed.From;
         if (!pressed.Moving)
         {
-            if (Math.Abs(by) < Math.Max(SystemParameters.MinimumHorizontalDragDistance, 4)) return;
+            if (Math.Abs(by) < Math.Max(SystemParameters.MinimumHorizontalDragDistance, 4) && y > -OutOfRow && y < tab.Header.Height + OutOfRow) return;
             pressed.Moving = true;
             tab.Header.CaptureMouse();
             PaintTabs();
         }
+        bool wasOut = pressed.Out;
+        pressed.Out = (y < -OutOfRow || y > tab.Header.Height + OutOfRow) && CanMoveOut(tab);
+        ShowTabGhost(pressed.Out ? tab : null, _tabStrip.TranslatePoint(new Point(x, y), this));
+        if (pressed.Out)
+        {
+            if (!wasOut) foreach (var t in _tabs) t.Header.RenderTransform = Transform.Identity;
+            tab.Header.Opacity = .4;
+            return;
+        }
+        tab.Header.Opacity = 1;
         // near an end of the row, tabs that are out of sight come in
         double seen = x - _tabScroll.HorizontalOffset;
         if (seen < 24) _tabScroll.ScrollToHorizontalOffset(_tabScroll.HorizontalOffset - 12);
@@ -104,8 +119,11 @@ public sealed partial class MainWindow
         _pressedTab = null; // releasing the mouse comes back here
         if (!pressed.Moving) return;
         foreach (var t in _tabs) t.Header.RenderTransform = Transform.Identity;
+        pressed.Tab.Header.Opacity = 1;
+        ShowTabGhost(null);
         pressed.Tab.Header.ReleaseMouseCapture();
-        if (keep) MoveTab(pressed.Tab, pressed.Index);
+        if (keep && pressed.Out) { var (x, y) = WindowPlacement.Pointer(); MoveOut(pressed.Tab, x, y); }
+        else if (keep) MoveTab(pressed.Tab, pressed.Index);
         PaintTabs();
     }
 
@@ -173,6 +191,7 @@ public sealed partial class MainWindow
     internal FrameworkElement TabHeader(int index) => _tabs[index].Header;
     internal double[] TabShifts => _tabs.Select(t => t.Header.RenderTransform is TranslateTransform x ? x.X : 0).ToArray();
     internal void DragTabForTest(int index, double from, params double[] to) { PressTab(_tabs[index], from); var tab = _tabs[index]; foreach (var x in to) MovePressedTab(tab, x); }
+    internal void DragTabOutForTest(int index, double x, double y) { PressTab(_tabs[index], x); MovePressedTab(_tabs[index], x, y); }
     internal void DropTabForTest(bool keep) => DropTab(keep);
     internal void PinTabForTest(int index, bool pin) => PinTab(_tabs[index], pin);
     internal ContextMenu TabMenuForTest(int index) { var m = new ContextMenu(); FillTabMenu(m, _tabs[index]); return m; }

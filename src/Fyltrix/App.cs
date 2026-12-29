@@ -58,6 +58,9 @@ public sealed class App : Application
         { startup?.Dispose(); Environment.ExitCode = 4; return; }
         using var startupLease = startup;
         using var trialLease = trial;
+        // a tab that another window hands over; when it is gone, that window kept it
+        MovedTab? moved = null;
+        if (trial == null && args is [MovedTab.Argument, var movedFile] && (moved = MovedTab.Read(movedFile)) == null) return;
         // One-time copy of settings from the former %AppData%\FileLens folder into %AppData%\Fyltrix. Only for a normal start
         // on the default profile: never for update trials (they run on a snapshot) or when a test/hook chose another folder.
         if (trial == null && string.Equals(AppSettings.Folder, DataFolders.Roaming, StringComparison.OrdinalIgnoreCase))
@@ -93,7 +96,7 @@ public sealed class App : Application
         Metrics.Use(settings.Density, settings.TextSize);
         Theme.Use(settings.Theme, settings.Colour);
         Theme.Apply(app);
-        var window = new MainWindow(settings, args.Length > 0 ? args[0] : null);
+        var window = new MainWindow(settings, moved == null && args.Length > 0 ? args[0] : null, moved);
         app.MainWindow = window;
         app.SessionEnding += (_, _) => window.SuppressExitUpdateForShutdown();
         if (trial != null)
@@ -118,10 +121,11 @@ public sealed class App : Application
             timer.Start();
         }
         window.Show();
+        moved?.Arrived();
         if (trial == null) window.FollowOtherCopies();
         if (trial == null && settings.LoadProblem is { } settingsProblem)
             _ = window.Dispatcher.BeginInvoke(() => Dialogs.Error(window, "Settings", settingsProblem));
-        if (trial == null && !Fyltrix.UI.MainWindow.SuppressAutomaticChecksForTests) window.StartUpdateNotifications();
+        if (trial == null && moved == null && !Fyltrix.UI.MainWindow.SuppressAutomaticChecksForTests) window.StartUpdateNotifications(); // the window it came from does
         if (trial == null && !Fyltrix.UI.MainWindow.SuppressAutomaticChecksForTests) TaskbarIdentity.KeepLogoCurrent(window);
         app.Run();
     }

@@ -39,7 +39,7 @@ public sealed partial class MainWindow
         var host = ShareHost.Current;
         host.Changed += (_, _) => Dispatcher.BeginInvoke(OnSharesChanged);
         int paused = host.Sessions.Count(s => s.State == ShareState.Interrupted);
-        if (paused > 0)
+        if (paused > 0 && _moved == null)
             SetStatus($"{paused} share{(paused == 1 ? " was" : "s were")} paused when {ProductBranding.Name} closed. Tools → Active shares… to resume or stop {(paused == 1 ? "it" : "them")}.");
     }
 

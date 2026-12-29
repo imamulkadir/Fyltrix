@@ -22,6 +22,45 @@ internal static class WindowPlacement
         SetWindowPos(hwnd, IntPtr.Zero, position.X, position.Y, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
     }
 
+    /// <summary>Puts a window that is about to be shown under a point of the desktop (in pixels), with its title row there, inside the work
+    /// area of that monitor and in the monitor's scale. Call before Show.</summary>
+    internal static void Under(Window window, int x, int y, double widthDip, double heightDip)
+    {
+        window.WindowStartupLocation = WindowStartupLocation.Manual;
+        if (OffscreenForTest) return;
+        window.SourceInitialized += (_, _) =>
+        {
+            var hwnd = new WindowInteropHelper(window).Handle;
+            var r = UnderPoint(x, y, widthDip, heightDip);
+            // twice: arriving on a monitor with another scale resizes the window
+            for (int i = 0; i < 2; i++) SetWindowPos(hwnd, IntPtr.Zero, r.Left, r.Top, r.Right - r.Left, r.Bottom - r.Top, SWP_NOZORDER | SWP_NOACTIVATE);
+        };
+    }
+
+    /// <summary>Tests: nothing is put on the desktop.</summary>
+    internal static bool OffscreenForTest;
+
+    internal static RECT UnderPoint(int x, int y, double widthDip, double heightDip)
+    {
+        var monitor = MonitorFromPoint(new POINT { X = x, Y = y }, MONITOR_DEFAULTTONEAREST);
+        var mi = new MONITORINFO { cbSize = Marshal.SizeOf<MONITORINFO>() };
+        GetMonitorInfo(monitor, ref mi);
+        double scale = GetDpiForMonitor(monitor, 0, out uint dpi, out _) == 0 && dpi > 0 ? dpi / 96.0 : 1;
+        var work = mi.rcWork;
+        int width = Math.Min((int)Math.Round(widthDip * scale), work.Right - work.Left), height = Math.Min((int)Math.Round(heightDip * scale), work.Bottom - work.Top);
+        int left = Math.Clamp(x - (int)(90 * scale), work.Left, work.Right - width), top = Math.Clamp(y - (int)(20 * scale), work.Top, work.Bottom - height);
+        return new RECT { Left = left, Top = top, Right = left + width, Bottom = top + height };
+    }
+
+    /// <summary>The pointer, in pixels of the whole desktop.</summary>
+    internal static (int X, int Y) Pointer() => GetCursorPos(out var p) ? (p.X, p.Y) : (0, 0);
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct POINT { public int X, Y; }
+    [DllImport("user32.dll")] private static extern bool GetCursorPos(out POINT point);
+    [DllImport("user32.dll")] private static extern IntPtr MonitorFromPoint(POINT point, uint flags);
+    [DllImport("shcore.dll")] private static extern int GetDpiForMonitor(IntPtr monitor, int type, out uint x, out uint y);
+
     /// <summary>Places <paramref name="w"/> over <paramref name="owner"/> once its handle exists: centred horizontally and
     /// <paramref name="top"/> DIPs below the owner's top edge (centred vertically when null). Call before Show.</summary>
     public static void OverOwner(Window w, Window owner, double? top)

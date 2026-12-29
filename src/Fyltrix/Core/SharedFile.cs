@@ -7,13 +7,23 @@ namespace Fyltrix.Core;
 /// reads, changes and writes back can't be overtaken by another.</summary>
 internal static class SharedFile
 {
+    /// <summary>For what only one running copy may do: a hold on it until the result is disposed or the process ends, or null while
+    /// another copy has it. Doesn't wait.</summary>
+    public static IDisposable? TryHold(string what)
+    {
+        try { return new FileStream(LockFile(what), FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None, 1, FileOptions.DeleteOnClose); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return null; }
+    }
+
+    private static string LockFile(string path) => Path.Combine(Path.GetTempPath(),
+        $"Fyltrix-{Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(Path.GetFullPath(path).ToUpperInvariant())), 0, 12)}.lock");
+
     /// <summary>Waits for this copy's turn with the file, until the result is disposed. Null when that isn't possible: carrying on
     /// is then better than not saving. The lock is a file in the temporary folder that Windows removes with its last handle, also
     /// after a crash. It is never in the settings folder, which an update copies and compares.</summary>
     public static IDisposable? Enter(string path)
     {
-        var name = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(Path.GetFullPath(path).ToUpperInvariant())), 0, 12);
-        var file = Path.Combine(Path.GetTempPath(), $"Fyltrix-{name}.lock");
+        var file = LockFile(path);
         for (var clock = System.Diagnostics.Stopwatch.StartNew(); ;)
         {
             try { return new FileStream(file, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None, 1, FileOptions.DeleteOnClose); }

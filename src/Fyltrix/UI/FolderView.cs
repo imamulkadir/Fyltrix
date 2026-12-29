@@ -448,6 +448,17 @@ public sealed partial class FolderView : Grid, ILookChanged
         SetItems(SortItems(Items.ToList()), selected);
     }
 
+    /// <summary>Goes on as the tab this folder was moved from.</summary>
+    internal void TakeOver(MovedFolder from)
+    {
+        History = (from.Back, from.Forward);
+        if (from.Sort != SortColumn.Folder) (Sort, Ascending) = (from.Sort, from.Ascending);
+        UpdateHeaders();
+        if (from.Selected.Length == 0) return;
+        void Listed(object? sender, EventArgs e) { ItemsLoaded -= Listed; SelectPaths(from.Selected); }
+        ItemsLoaded += Listed;
+    }
+
     /// <summary>Sorts as a click on the column header would (tests).</summary>
     internal void SortBy(SortColumn col, bool ascending)
     {

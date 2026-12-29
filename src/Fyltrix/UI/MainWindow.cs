@@ -25,6 +25,8 @@ public sealed partial class MainWindow : Window, IFolderHost, ILookChanged
         /// <summary>The folder that was on the other side when it was closed.</summary>
         public string? Beside { get; set; }
         public bool Pinned { get; set; }
+        /// <summary>A window is being opened for it.</summary>
+        public bool MovingOut { get; set; }
         /// <summary>The folder of a pinned tab that couldn't be opened at the start (a drive that isn't connected): kept for the next one.</summary>
         public string? Unavailable { get; set; }
         /// <summary>What has the focus in this tab.</summary>
@@ -80,8 +82,11 @@ public sealed partial class MainWindow : Window, IFolderHost, ILookChanged
     private readonly HashSet<string> _cutPaths = new(StringComparer.OrdinalIgnoreCase);
     private bool _suppressSearchEvents;
 
-    public MainWindow(AppSettings settings, string? startPath)
+    public MainWindow(AppSettings settings, string? startPath) : this(settings, startPath, null) { }
+
+    internal MainWindow(AppSettings settings, string? startPath, MovedTab? moved)
     {
+        _moved = moved;
         CtorBodyStarted = System.Diagnostics.Stopwatch.GetTimestamp();
         Settings = settings;
         PreviewPane.Settings = settings;
@@ -101,14 +106,20 @@ public sealed partial class MainWindow : Window, IFolderHost, ILookChanged
         // small enough for half of a 1920 x 1080 screen at 150 %; everything still fits
         MinWidth = 540;
         MinHeight = 360;
-        if (!double.IsNaN(settings.WindowLeft) && !double.IsNaN(settings.WindowTop) && IsOnScreen(settings.WindowLeft, settings.WindowTop))
+        if (moved != null)
+        {
+            Width = Math.Max(MinWidth, moved.Width);
+            Height = Math.Max(MinHeight, moved.Height);
+            WindowPlacement.Under(this, moved.X, moved.Y, Width, Height);
+        }
+        else if (!double.IsNaN(settings.WindowLeft) && !double.IsNaN(settings.WindowTop) && IsOnScreen(settings.WindowLeft, settings.WindowTop))
         {
             WindowStartupLocation = WindowStartupLocation.Manual;
             Left = settings.WindowLeft;
             Top = settings.WindowTop;
         }
         else WindowStartupLocation = WindowStartupLocation.CenterScreen;
-        if (settings.WindowMaximized) WindowState = WindowState.Maximized;
+        if (settings.WindowMaximized && moved == null) WindowState = WindowState.Maximized;
 
         Mark("settings/window");
         ApplyWindowChrome();
@@ -161,7 +172,7 @@ public sealed partial class MainWindow : Window, IFolderHost, ILookChanged
             foreach (var view in FolderViews) view.Close();
             _previewComments.Dispose();
             _preview.DisposeWeb();
-            _automation?.Dispose();
+            StopAutomation();
             ArchiveBrowser.CleanupCache(includeOwn: true);
         };
         Task.Run(() =>
@@ -514,7 +525,7 @@ public sealed partial class MainWindow : Window, IFolderHost, ILookChanged
             ActivateTab(tab);
             PressTab(tab, e.GetPosition(_tabStrip).X);
         };
-        header.MouseMove += (_, e) => { if (e.LeftButton == MouseButtonState.Pressed) MovePressedTab(tab, e.GetPosition(_tabStrip).X); };
+        header.MouseMove += (_, e) => { if (e.LeftButton == MouseButtonState.Pressed) { var p = e.GetPosition(_tabStrip); MovePressedTab(tab, p.X, p.Y); } };
         header.MouseLeftButtonUp += (_, _) => DropTab(keep: true);
         header.LostMouseCapture += (_, _) => DropTab(keep: false);
         header.MouseUp += (_, e) => { if (e.ChangedButton == MouseButton.Middle) CloseTab(tab); };
@@ -1590,6 +1601,7 @@ public sealed partial class MainWindow : Window, IFolderHost, ILookChanged
 
     private void SaveSettings()
     {
+        if (_moved != null) { Settings.Save(); return; } // tabs, position and size of the next start are the other window's
         Settings.WindowMaximized = WindowState == WindowState.Maximized;
         var bounds = WindowState == WindowState.Normal ? new Rect(Left, Top, Width, Height) : RestoreBounds;
         if (!bounds.IsEmpty)
