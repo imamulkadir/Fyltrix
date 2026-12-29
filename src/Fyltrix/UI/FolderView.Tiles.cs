@@ -121,6 +121,10 @@ public sealed partial class FolderView
         template.Triggers.Add(selectedInactive);
         template.Triggers.Add(selected);
         template.Triggers.Add(focus);
+        var drop = new DataTrigger { Binding = new Binding(nameof(FileItem.IsDropTarget)) { FallbackValue = false }, Value = true };
+        drop.Setters.Add(new Setter(Border.BackgroundProperty, new DynamicResourceExtension("DropBrush"), "Bd"));
+        drop.Setters.Add(new Setter(Border.BorderBrushProperty, new DynamicResourceExtension("AccentBrush"), "Bd"));
+        template.Triggers.Add(drop);
 
         var style = new Style(typeof(ListViewItem));
         style.Setters.Add(new Setter(Control.TemplateProperty, template));

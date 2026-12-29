@@ -24,6 +24,9 @@ public sealed partial class MainWindow : Window, IFolderHost, ILookChanged
         public bool OnSecond { get; set; }
         /// <summary>The folder that was on the other side when it was closed.</summary>
         public string? Beside { get; set; }
+        public bool Pinned { get; set; }
+        /// <summary>The folder of a pinned tab that couldn't be opened at the start (a drive that isn't connected): kept for the next one.</summary>
+        public string? Unavailable { get; set; }
         /// <summary>What has the focus in this tab.</summary>
         public ITabContent Content => OnSecond ? Second! : First;
         /// <summary>The folder with the focus; only for <see cref="FolderTabs"/>.</summary>
@@ -181,15 +184,7 @@ public sealed partial class MainWindow : Window, IFolderHost, ILookChanged
 
         Mark("events");
         // tabs: restore last session, then open the start path (command line) if given
-        var paths = settings.RestoreTabs
-            ? settings.OpenTabs.Select((path, i) => (path, second: i < settings.SecondFolders.Count ? settings.SecondFolders[i] : null)).Where(t => FolderView.Exists(t.path)).ToList()
-            : new List<(string path, string? second)>();
-        if (paths.Count == 0) paths.Add((StartupFolder(), null));
-        foreach (var (path, second) in paths)
-        {
-            var tab = AddTab(path, activate: false);
-            if (second != null && FolderView.Exists(second)) AddSecond(tab, second);
-        }
+        RestoreTabs();
         if (startPath != null)
         {
             var sp = FolderView.NormalizePath(startPath);
@@ -197,7 +192,7 @@ public sealed partial class MainWindow : Window, IFolderHost, ILookChanged
             else if (Directory.Exists(sp)) AddTab(sp, activate: true);
             else ActivateTab(_tabs[Math.Clamp(settings.ActiveTab, 0, _tabs.Count - 1)]);
         }
-        else ActivateTab(_tabs[Math.Clamp(settings.RestoreTabs ? settings.ActiveTab : 0, 0, _tabs.Count - 1)]);
+        else ActivateTab(_tabs[Math.Clamp(settings.RestoreTabs ? settings.ActiveTab : _tabs.Count - 1, 0, _tabs.Count - 1)]);
 
         Mark("tabs");
         RebuildSidebar();
@@ -512,16 +507,23 @@ public sealed partial class MainWindow : Window, IFolderHost, ILookChanged
         UpdateTabHeader(tab);
 
         close.Click += (_, _) => CloseTab(tab);
-        header.MouseLeftButtonDown += (_, e) => { if (e.OriginalSource is not DependencyObject d || VisualTree.FindAncestor<Button>(d) == null) ActivateTab(tab); };
+        header.MouseLeftButtonDown += (_, e) =>
+        {
+            _pressedTab = null;
+            if (e.OriginalSource is DependencyObject d && VisualTree.FindAncestor<Button>(d) != null) return;
+            ActivateTab(tab);
+            PressTab(tab, e.GetPosition(_tabStrip).X);
+        };
+        header.MouseMove += (_, e) => { if (e.LeftButton == MouseButtonState.Pressed) MovePressedTab(tab, e.GetPosition(_tabStrip).X); };
+        header.MouseLeftButtonUp += (_, _) => DropTab(keep: true);
+        header.LostMouseCapture += (_, _) => DropTab(keep: false);
         header.MouseUp += (_, e) => { if (e.ChangedButton == MouseButton.Middle) CloseTab(tab); };
         header.MouseEnter += (_, _) => PaintTabs();
         header.MouseLeave += (_, _) => PaintTabs();
         header.MouseRightButtonUp += (_, e) =>
         {
             var m = new ContextMenu();
-            if (tab.IsFolder) m.Items.Add(Theme.MenuItem("Duplicate tab", "\uE8C8", () => DuplicateTab(tab)).Id("tab-duplicate"));
-            m.Items.Add(Theme.MenuItem("Close tab", "\uE711", () => CloseTab(tab), "Ctrl+W").Id("tab-close"));
-            m.Items.Add(Theme.MenuItem("Close other tabs", null, () => CloseOtherTabs(tab), enabled: _tabs.Count > 1).Id("tab-close-others"));
+            FillTabMenu(m, tab);
             m.PlacementTarget = header;
             m.IsOpen = true;
             e.Handled = true;
@@ -543,12 +545,13 @@ public sealed partial class MainWindow : Window, IFolderHost, ILookChanged
     private void UpdateTabHeader(Tab tab)
     {
         tab.Title.Text = tab.Caption;
-        tab.Icon.Visibility = Settings.ShowTabIcons ? Visibility.Visible : Visibility.Collapsed;
-        var (glyph, brush) = tab.Content.TabIcon;
+        tab.Icon.Visibility = Settings.ShowTabIcons || tab.Pinned ? Visibility.Visible : Visibility.Collapsed;
+        var (glyph, brush) = tab.Pinned ? (PinGlyph, "Accent") : tab.Content.TabIcon;
         tab.Icon.Text = glyph;
         tab.Icon.Foreground = Theme.Brush(brush);
         System.Windows.Automation.AutomationProperties.SetName(tab.Header, "Tab: " + tab.Caption);
-        tab.Header.ToolTip = tab.Tip;
+        tab.Header.ToolTip = tab.Pinned ? tab.Tip + "\nPinned" : tab.Tip;
+        if (tab.Pinned) FitTabs(); // as wide as its name
         if (tab == _active) { Title = tab.Caption + $" – {ProductBranding.Name}"; UpdateAddress(); }
     }
 
@@ -610,7 +613,7 @@ public sealed partial class MainWindow : Window, IFolderHost, ILookChanged
 
     private void CloseOtherTabs(Tab keep)
     {
-        var others = _tabs.Where(t => t != keep).ToList();
+        var others = _tabs.Where(t => t != keep && !t.Pinned).ToList();
         if (others.Count == 0) return;
         if (Settings.ConfirmCloseTabs && others.Count > 1 && !ConfirmCloseTabs(others.Count, closingWindow: false)) return;
         foreach (var t in others) CloseTab(t);
@@ -618,16 +621,21 @@ public sealed partial class MainWindow : Window, IFolderHost, ILookChanged
 
     internal void CloseOtherTabsForTest() => CloseOtherTabs(_active!);
 
-    private void CloseTab(Tab tab)
+    /// <param name="alsoPinned">Chosen for this tab in its menu; Ctrl+W and the like leave a pinned one open.</param>
+    private void CloseTab(Tab tab, bool alsoPinned = false)
     {
+        if (tab.Pinned && !alsoPinned) { SetStatus("This tab is pinned. Right-click it to unpin or close it."); return; }
+        DropTab(keep: false);
         if (_tabs.Count == 1 && tab.IsFolder)
         {
             if (tab.Second != null) ToggleSides();
+            if (tab.Pinned) PinTab(tab, false);
             tab.View.Navigate(Environment.GetFolderPath(Environment.SpecialFolder.Desktop));
             return;
         }
         if (tab.IsFolder)
         {
+            RememberClosed(tab);
             foreach (var view in tab.Views) view.Close();
             RemoveTab(tab);
         }
@@ -730,6 +738,7 @@ public sealed partial class MainWindow : Window, IFolderHost, ILookChanged
             Settings.AddRecent(view.CurrentPath);
             if (before != string.Join("|", Settings.RecentFolders.Take(6))) RebuildSidebar();
         }
+        if (FolderTabs.FirstOrDefault(t => t.First == view) is { Unavailable: not null } opened) opened.Unavailable = null; // used for something else now
         if (ShownBars.FirstOrDefault(b => b.View == view).Bar is not { } bar) return;
         if (view == View)
         {
@@ -1508,7 +1517,8 @@ public sealed partial class MainWindow : Window, IFolderHost, ILookChanged
                       (Keyboard.FocusedElement is DependencyObject fd && VisualTree.FindAncestor<PreviewPane>(fd) != null);
 
         // ---- global shortcuts (work even while typing) ----
-        if (ctrl && key == Key.T) { OpenNewTab(); e.Handled = true; return; }
+        if (ctrl && key == Key.T) { if (shift) ReopenTab(); else OpenNewTab(); e.Handled = true; return; }
+        if (key == Key.Escape && _pressedTab is { Moving: true }) { DropTab(keep: false); e.Handled = true; return; }
         if (ctrl && key == Key.W) { if (_active != null) CloseTab(_active); e.Handled = true; return; }
         if (ctrl && key == Key.Tab) { CycleTab(shift ? -1 : 1); e.Handled = true; return; }
         if (ctrl && !shift && key >= Key.D1 && key <= Key.D9) { int i = key - Key.D1; if (i < _tabs.Count) ActivateTab(_tabs[i]); e.Handled = true; return; }
@@ -1593,7 +1603,8 @@ public sealed partial class MainWindow : Window, IFolderHost, ILookChanged
         KeepPreviewWidth();
         // folders only, as plain paths: versions without a Settings tab can read them too
         var folders = FolderTabs.ToList();
-        Settings.OpenTabs = folders.Select(t => ((FolderView)t.First).CurrentPath).ToList();
+        Settings.OpenTabs = folders.Select(t => t.Unavailable is { } path && ((FolderView)t.First).IsThisPC ? path : ((FolderView)t.First).CurrentPath).ToList();
+        Settings.PinnedTabs = folders.Count(t => t.Pinned);
         Settings.SecondFolders = folders.Any(t => t.Second != null) ? folders.Select(t => t.Second?.CurrentPath).ToList() : new();
         KeepSplit();
         Settings.ActiveTab = Math.Max(0, folders.IndexOf(_active is { IsFolder: true } ? _active : _lastFolder!));

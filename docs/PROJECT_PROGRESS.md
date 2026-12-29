@@ -1,5 +1,20 @@
 # Installation and update infrastructure progress
 
+## Tabs: order, pinning, reopening; and where a drop goes (2026-12-29)
+
+Status: **Complete locally; owner review pending.** Based on `8bc076c`. First of two parts of roadmap Stage 2B. The owner wants all of 2B except renaming tabs, and asked for the highlight. Moving a tab to a window of its own is the second part, not started.
+
+- **Where a drop goes:** while files are dragged over the list, the folder under the pointer is marked in the accent colour, in details and thumbnails, as the sidebar already did. If they would go into the folder shown, the list has a frame. Nothing is marked where a drop does nothing.
+- **Fixed on the way:** dragging a file over another file of the same folder showed "move", though nothing would happen. Ctrl still makes a copy there.
+- **Order:** tabs can be dragged. The others make room; the order changes when the button is let go, Esc puts the tab back. "Move tab left" and "Move tab right" are in the command palette. They have no shortcut: Ctrl+Shift+PgUp and PgDn extend the selection in the file list.
+- **Pinned tabs** (right-click a tab) stay at the left with a pin and their name, have no close button, and ignore Ctrl+W, middle click and "Close other tabs"; "Close tab" in their own menu closes them. They open at every start, also when restoring tabs is off. One whose drive isn't connected is remembered for the next start.
+- **Reopen closed tab:** Ctrl+Shift+T, the tab menu or the palette. It comes back where it was, with both folders, Back and Forward, and its pin; up to 25, until Fyltrix is closed. Before, Ctrl+Shift+T opened a new tab, the same as Ctrl+T.
+- **Settings:** one new, `PinnedTabs`; none renamed or removed. An older version opens the same tabs, unpinned.
+- **Code:** `MainWindow.Tabs.cs`, `FolderView.cs`, a colour `Drop` in each theme.
+- **Tests:** `TabManagementTests` (9). With windows limited to 1040 x 784: application 845, updater 136, packaging 39, installer script 10 and release scripts 14 passed. Pictures of the highlight, pinned tabs and a tab being dragged were looked at.
+- **Checked on the owner's screen (2026-12-29)** with a separate copy, its own settings and test folders: dragging tabs, Esc, pinning, closing and reopening, the highlight in details and thumbnails, dropping, cancelling, and opening a tab under what is dragged. All 29 checks passed.
+- **Not verified:** dragging in from another program; many tabs that need scrolling while one is dragged.
+
 ## Release 0.1.17 published (2026-12-29)
 
 Status: **Published by the owner as Latest at 16:07 UTC.** Tag `v0.1.17` at `be3a78c`.
@@ -7,7 +22,7 @@ Status: **Published by the owner as Latest at 16:07 UTC.** Tag `v0.1.17` at `be3
 - **Runs:** the manual run 52555185019 and the tag run 52557458190 were green on that commit, the manual one with 836 of 836 application tests, including the menu test that had failed once locally.
 - **Checked before signing:** checksums and provenance of ZIP and Setup for this tag and commit, ZIP contents, version and notes.
 - **Checked after publication:** six files; manifest and signature are byte for byte the signed ones; the package digests match the manifest; the public check offers 0.1.17 to 0.1.15 and 0.1.16, and reports 0.1.17 as up to date.
-- **Open:** the update from inside the owner's installed 0.1.15, which has a taskbar pin, and the logo afterwards. The owner did not install 0.1.16.
+- **The owner's update from inside the installed 0.1.15 worked** (2026-12-29, 22:13, checked read-only): `current.json` names 0.1.17 and 0.1.15 as the previous version; three seconds after the start the taskbar pin and the Start menu shortcut pointed to the new logo file, with the same target as before; settings are there. The owner did not install 0.1.16. Whether the taskbar shows the new logo is for the owner to see.
 
 ## Release 0.1.17 prepared (2026-12-29)
 

@@ -36,6 +36,7 @@ public static class Theme
         ["IconTeal"] = "#5FC9C4",
         ["IconSlate"] = "#A5B4CA",
         ["Accent"] = "#5AA9FF",
+        ["Drop"] = "#665AA9FF",   // what is being dragged would go here
         ["Danger"] = "#FF8A80",
         ["Star"] = "#F5C451",
         ["Ok"] = "#6FD08C",
@@ -68,6 +69,7 @@ public static class Theme
         ["IconTeal"] = "#0B7A75",
         ["IconSlate"] = "#5B6B82",
         ["Accent"] = "#0A64C2",
+        ["Drop"] = "#660A64C2",   // what is being dragged would go here
         ["Danger"] = "#C42B1C",
         ["Star"] = "#A86E00",
         ["Ok"] = "#107C10",
@@ -92,6 +94,7 @@ public static class Theme
         ["ScrollHover"] = "#5D6B64",
         ["Strip"] = "#080B0A",
         ["Accent"] = "#4FD18B",
+        ["Drop"] = "#664FD18B",   // what is being dragged would go here
     };
 
     private static readonly Dictionary<string, string> GreenLight = new()
@@ -112,6 +115,7 @@ public static class Theme
         ["ScrollHover"] = "#93A199",
         ["Strip"] = "#D2DBD6",
         ["Accent"] = "#0B7A45",
+        ["Drop"] = "#660B7A45",   // what is being dragged would go here
     };
 
     private static readonly Dictionary<string, string> AmberDark = new()
@@ -132,6 +136,7 @@ public static class Theme
         ["ScrollHover"] = "#6E6E6E",
         ["Strip"] = "#111111",
         ["Accent"] = "#F2B93B",
+        ["Drop"] = "#66F2B93B",   // what is being dragged would go here
     };
 
     private static readonly Dictionary<string, string> AmberLight = new()
@@ -152,6 +157,7 @@ public static class Theme
         ["ScrollHover"] = "#9C9CA2",
         ["Strip"] = "#DADADD",
         ["Accent"] = "#8A5A00",
+        ["Drop"] = "#668A5A00",   // what is being dragged would go here
     };
 
     public static Dictionary<string, string> Colors { get; private set; } = Dark;
@@ -442,6 +448,7 @@ public static class Theme
             <Setter TargetName=""Bd"" Property=""Background"" Value=""{C("SelInactive")}""/>
           </MultiTrigger>
           <Trigger Property=""IsKeyboardFocused"" Value=""True""><Setter TargetName=""Bd"" Property=""BorderBrush"" Value=""{C("Fg3")}""/></Trigger>
+          <DataTrigger Binding=""{{Binding IsDropTarget, FallbackValue=False}}"" Value=""True""><Setter TargetName=""Bd"" Property=""Background"" Value=""{C("Drop")}""/><Setter TargetName=""Bd"" Property=""BorderBrush"" Value=""{C("Accent")}""/></DataTrigger>
         </ControlTemplate.Triggers>
       </ControlTemplate>
     </Setter.Value>

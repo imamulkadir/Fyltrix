@@ -280,9 +280,11 @@ public sealed partial class MainWindow
     {
         if (_tabBar is not { ActualWidth: > 0 } bar || _tabs.Count == 0) return;
         double plus = _newTabButton.ActualWidth + _newTabButton.Margin.Left + _newTabButton.Margin.Right;
-        double each = Math.Floor((bar.ActualWidth - bar.ReservedDragWidth - plus - 2 * Metrics.Now.TabCurve) / _tabs.Count);
+        double pinned = 0;
+        foreach (var t in _tabs.Where(t => t.Pinned)) pinned += t.Header.Width = PinnedWidth(t);
+        double each = Math.Floor((bar.ActualWidth - bar.ReservedDragWidth - plus - 2 * Metrics.Now.TabCurve - pinned) / Math.Max(1, _tabs.Count(t => !t.Pinned)));
         double width = Math.Clamp(each, Metrics.Now.TabMinWidth, Metrics.Now.TabWidth);
-        foreach (var t in _tabs) { t.Header.Width = width; ShowTabClose(t); }
+        foreach (var t in _tabs) { if (!t.Pinned) t.Header.Width = width; ShowTabClose(t); }
         // decided here, not from the scroll extent: the button itself takes room, so it would keep itself visible
         _overflowButton.Visibility = each < Metrics.Now.TabMinWidth ? Visibility.Visible : Visibility.Collapsed;
     }
@@ -298,7 +300,7 @@ public sealed partial class MainWindow
             t.Header.Background = on ? Theme.Brush("Bg1") : Brushes.Transparent;
             t.Plate.Visibility = !on && over ? Visibility.Visible : Visibility.Hidden;
             foreach (var curve in t.Curves) curve.Visibility = on ? Visibility.Visible : Visibility.Hidden;
-            Panel.SetZIndex(t.Header, on ? 1 : 0); // the curves lie over the neighbours
+            Panel.SetZIndex(t.Header, _pressedTab is { Moving: true } pressed && pressed.Tab == t ? 2 : on ? 1 : 0); // the curves lie over the neighbours
             t.Title.Foreground = Theme.Brush(on ? "Fg1" : "Fg2");
             var next = i + 1 < _tabs.Count ? _tabs[i + 1] : null;
             t.Divider.Visibility = on || over || next == _active || next?.Header.IsMouseOver == true ? Visibility.Hidden : Visibility.Visible;
@@ -326,7 +328,7 @@ public sealed partial class MainWindow
     /// <summary>Below this width the name needs the room: only the active tab and the one under the pointer show their close button.</summary>
     private const double TabCloseAlways = 130;
     private void ShowTabClose(Tab tab) =>
-        tab.Close.Visibility = tab.Header.Width >= TabCloseAlways || tab == _active || tab.Header.IsMouseOver ? Visibility.Visible : Visibility.Collapsed;
+        tab.Close.Visibility = !tab.Pinned && (tab.Header.Width >= TabCloseAlways || tab == _active || tab.Header.IsMouseOver) ? Visibility.Visible : Visibility.Collapsed;
 
     private void ShowTabList()
     {

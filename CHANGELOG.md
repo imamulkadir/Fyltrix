@@ -6,6 +6,17 @@ The release workflow uses that exact section as the GitHub release notes.
 
 ## [Unreleased]
 
+### Added
+
+- Drag tabs to put them in another order.
+- Pin a tab: right-click it. Pinned tabs stay at the left, open at every start, and are not closed by accident.
+- Reopen a closed tab with Ctrl+Shift+T or from the tab's menu, with its folders and its Back and Forward.
+- While you drag files, the folder they would go into is highlighted.
+
+### Fixed
+
+- Dragging a file over another file of the same folder no longer shows that it would be moved.
+
 ## [0.1.17] - 2026-12-29
 
 Two folders side by side, and several Fyltrix windows that no longer undo each other's changes.

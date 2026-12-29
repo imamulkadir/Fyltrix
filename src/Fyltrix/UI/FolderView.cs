@@ -49,6 +49,17 @@ public sealed partial class FolderView : Grid, ILookChanged
 
     private readonly Stack<string> _back = new();
     private readonly Stack<string> _forward = new();
+    /// <summary>Where Back and Forward lead, oldest first: a closed tab gets it back when it is opened again.</summary>
+    internal (string[] Back, string[] Forward) History
+    {
+        get => (_back.Reverse().ToArray(), _forward.Reverse().ToArray());
+        set
+        {
+            _back.Clear(); _forward.Clear();
+            foreach (var p in value.Back) _back.Push(p);
+            foreach (var p in value.Forward) _forward.Push(p);
+        }
+    }
     private int _loadVersion;
     private FileSystemWatcher? _watcher;
     private readonly DispatcherTimer _refreshTimer;
@@ -177,7 +188,10 @@ public sealed partial class FolderView : Grid, ILookChanged
         List.DragOver += OnDragOver;
         List.DragEnter += OnDragOver;
         List.Drop += OnDrop;
+        List.DragLeave += (_, _) => ShowDropTarget(null, here: false); // left, cancelled, or on the way to the next row, which marks itself at once
         Children.Add(List);
+        _dropHere.BorderBrush = Theme.Brush("Accent");
+        Children.Add(_dropHere);
 
         _empty.Foreground = Theme.Brush("Fg3");
         _empty.HorizontalAlignment = HorizontalAlignment.Center;
@@ -1208,8 +1222,39 @@ public sealed partial class FolderView : Grid, ILookChanged
         return sameDrive ? DragDropEffects.Move : DragDropEffects.Copy;
     }
 
+    /// <summary>A frame around the list: what is dragged would go into the folder shown.</summary>
+    private readonly Border _dropHere = new() { BorderThickness = new Thickness(2), CornerRadius = Metrics.Now.RadiusField, IsHitTestVisible = false, Visibility = Visibility.Collapsed };
+    private FileItem? _dropItem;
+
+    /// <summary>Marks where a drop would go: a folder in the list, or the folder shown; neither when it isn't possible.</summary>
+    private void ShowDropTarget(FileItem? folder, bool here)
+    {
+        if (!ReferenceEquals(folder, _dropItem))
+        {
+            if (_dropItem != null) _dropItem.IsDropTarget = false;
+            _dropItem = folder;
+            if (folder != null) folder.IsDropTarget = true;
+        }
+        _dropHere.Visibility = here ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    internal FileItem? DropItemForTest => _dropItem;
+    internal bool DropHereForTest => _dropHere.Visibility == Visibility.Visible;
+
+    /// <summary>Already in this folder: moving there does nothing. Over another file, Ctrl still makes a copy.</summary>
+    private static bool StaysHere(DragEventArgs e, string[] files, string target, FileItem? over) =>
+        files.All(f => string.Equals(Path.GetDirectoryName(f), target, StringComparison.OrdinalIgnoreCase)) && (over == null || ChooseEffect(e, files, target) == DragDropEffects.Move);
+
     private void OnDragOver(object sender, DragEventArgs e)
     {
+        AllowDropAt(e, out var folder);
+        bool goes = e.Effects != DragDropEffects.None;
+        ShowDropTarget(goes ? folder : null, here: goes && folder == null);
+    }
+
+    private void AllowDropAt(DragEventArgs e, out FileItem? folder)
+    {
+        folder = null;
         e.Handled = true;
         e.Effects = DragDropEffects.None;
         if (!e.Data.GetDataPresent(DataFormats.FileDrop)) return;
@@ -1217,18 +1262,20 @@ public sealed partial class FolderView : Grid, ILookChanged
         var target = DropTarget(e, out var over);
         if (files == null || target == null) return;
         if (files.Any(f => string.Equals(f.TrimEnd('\\'), target.TrimEnd('\\'), StringComparison.OrdinalIgnoreCase))) return;
-        if (over == null && files.All(f => string.Equals(Path.GetDirectoryName(f), target, StringComparison.OrdinalIgnoreCase))) return;
+        if (StaysHere(e, files, target, over)) return;
         e.Effects = ChooseEffect(e, files, target);
+        if (over is { IsDirectory: true, IsVirtual: false }) folder = over;
     }
 
     private void OnDrop(object sender, DragEventArgs e)
     {
+        ShowDropTarget(null, here: false);
         e.Handled = true;
         if (e.Data.GetData(DataFormats.FileDrop) is not string[] files) return;
         var target = DropTarget(e, out var over);
         if (target == null) return;
         if (files.Any(f => string.Equals(f.TrimEnd('\\'), target.TrimEnd('\\'), StringComparison.OrdinalIgnoreCase))) return;
-        if (over == null && files.All(f => string.Equals(Path.GetDirectoryName(f), target, StringComparison.OrdinalIgnoreCase))) return;
+        if (StaysHere(e, files, target, over)) return;
         _host.DropFiles(this, files, target, ChooseEffect(e, files, target));
     }
 

@@ -100,6 +100,10 @@ public sealed class FileItem : INotifyPropertyChanged
     private string _editName = "";
     public string EditName { get => _editName; set { _editName = value; Raise(); } }
 
+    private bool _isDropTarget;
+    /// <summary>What is being dragged would go into this folder.</summary>
+    public bool IsDropTarget { get => _isDropTarget; set { if (_isDropTarget == value) return; _isDropTarget = value; Raise(); } }
+
     private bool _isCut;
     /// <summary>Dimmed while it sits on the clipboard as "cut".</summary>
     public bool IsCut { get => _isCut; set { _isCut = value; Raise(); Raise(nameof(ItemOpacity)); } }
