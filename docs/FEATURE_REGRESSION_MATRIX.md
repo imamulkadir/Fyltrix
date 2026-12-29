@@ -54,7 +54,7 @@ Not run in Stage 0: `tests/installer/verify_*.py`, building or running Setup, an
 | Tabs: new, close, duplicate, cycle, overflow | `MainWindow.cs`, `.TitleBar.cs` | Auto: `TitleBarUiTests`, `MainWindowUiTests` | Manual: middle-click, switch while dragging a file |
 | Title bar, Snap Layouts, maximized edges | `.TitleBar.cs` | Auto: `TitleBarUiTests` | Manual: Snap flyout, second monitor |
 | Back, Forward, Up | `FolderView.cs` | Auto: `BreadcrumbTests` | Add: history limits before 2A |
-| Breadcrumbs, path typing, ▸ menus | `BreadcrumbBar.cs`, `.Address.cs` | Auto: `BreadcrumbTests` | Manual: menus on screen, DPI |
+| Breadcrumbs, path typing, ▸ menus | `BreadcrumbBar.cs`, `.Address.cs` | Auto: `BreadcrumbTests`, `TextMenuTests` | Manual: menus on screen, DPI |
 | Sidebar: Quick Access, Favourites, Recent, tags, drives | `.Sidebar.cs`, `.Places.cs`, `.DriveUsage.cs` | Auto: `SidebarTests`, `PlacesTests`, `DriveUsageRefreshTests` | Not reachable by keyboard; Manual: USB and network drives |
 | Restore tabs, window position | `AppSettings.cs`, `MainWindow.cs` | Auto: `SettingsCustomizationTests` | Add: restore with missing folders |
 | Popups on the right monitor | `WindowPlacement.cs` | Auto: `MonitorPlacementTests`; most skip their checks with one monitor, as here | Manual: two monitors, mixed DPI |
@@ -79,7 +79,7 @@ Not run in Stage 0: `tests/installer/verify_*.py`, building or running Setup, an
 | Delete, permanent delete | `DeleteSelection` | Auto with a stand-in for the Recycle Bin | Manual: real Recycle Bin, locked files |
 | Undo | `UndoManager.cs` | Auto: rename, create, delete (stand-in) | Fixed in 0.6 (`ReliabilityTests`). Manual: real Recycle Bin |
 | Drag and drop | `FolderView.cs` | Auto: handler level | Manual: to and from Explorer, Shift and Ctrl |
-| Inline, numbered and batch rename | `FolderView.Rename.cs`, `.Rename.cs`, `BatchRename.cs` | Auto: `InlineRenameTests`, `NumberedRename*`, `BatchRenameTests` | Manual: click away, switch program |
+| Inline, numbered and batch rename | `FolderView.Rename.cs`, `.Rename.cs`, `BatchRename.cs` | Auto: `InlineRenameTests`, `NumberedRename*`, `BatchRenameTests` | On screen 2026-12-29: 26 checks passed |
 | Paste image as file | `ClipboardFiles.cs` | Auto: `ToolbarBehaviorTests` | Manual: Snipping Tool |
 | New menu, templates | `FileTemplates.cs`, `.New.cs` | Auto: `TemplateTests`, `TemplateUiTests` | – |
 
@@ -100,6 +100,7 @@ Not run in Stage 0: `tests/installer/verify_*.py`, building or running Setup, an
 |---|---|---|---|
 | Documents, code, tables, images | `PreviewPane.cs`, `viewer.js` | Auto: `PreviewUiTests`, `FileKindTests` | Manual: visual check per type |
 | Audio, video, subtitles | `NativeMediaPlayer.cs` | Auto: `MediaUiTests`, `MediaSweepTests`, `SubtitleTests` | Manual: codecs, fullscreen |
+| Copying from a preview | `MainWindow.cs`, `viewer.js`, `SlideText.cs` | Auto: `PreviewCopyTests` | On screen 2026-12-29: 11 file types and a picture |
 | Engine recovery | `PreviewPane.cs` | Auto: `PreviewRecoveryTests` | – |
 | Shell preview handlers | `ShellPreviewHost.cs` | Review | Manual: Office, Outlook |
 | Quick View | `QuickViewWindow.cs` | Auto: availability only | Manual |

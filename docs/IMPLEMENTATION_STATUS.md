@@ -4,13 +4,40 @@ Keep this file current. An agent resuming after context compaction should read i
 
 ## Current state (read first)
 
+### Themed right-click menu in the address bar (2026-12-29)
+
+Status: **Complete locally; owner review pending.** Third of the owner's six steps. Made while "Copying from the preview" was still uncommitted; the two share only documentation files.
+
+- **Why it was grey:** a right-click gives the keyboard to the menu. The address bar took that for leaving it and ended the edit, so Cut, Copy and Paste had nothing to work on. Now the edit goes on while its own menu is open. Going elsewhere from the menu ends it as before.
+- **Why it did not match:** WPF's own text menu is of an internal type that no theme style reaches.
+- **New menu:** `TextMenu.cs`: Cut, Copy, Paste, Select all, with the styles, icons and spacing of Fyltrix's other menus and no colours of its own. The commands are WPF's, so the keyboard, undo and the check for text on the clipboard are unchanged.
+- **Selection and caret** stay as they were, and the selection stays visible while the menu is open.
+- **For every text box:** search, rename, Settings and dialogs had the same unthemed menu and get this one too. A text box with a menu of its own keeps it.
+- **Place:** at the pointer, or under the caret for the Menu key and Shift+F10. Windows keeps it on the screen.
+- **Tests:** 7 new (`TextMenuTests`): dark, light and system theme, contrast, empty, selected, read-only and clipboard states, selection and caret, a second right-click, going elsewhere. 781 of 782 application tests passed; `PdfCommentSyncTests`, known to fail at random under load, failed once and was run again alone (see the regression matrix). Pictures of the menu at 100 % and 150 % were looked at.
+- **Not checked:** a real right-click on the screen, near its edges, and with real text on the clipboard.
+
+### Copying from the preview (2026-12-29)
+
+Status: **Complete locally; owner review pending.** Based on `52eb7bc`. Second of the owner's six steps, widened by the owner from PDF to everything the preview shows.
+
+- **Cause:** a clicked preview has the keyboard without WPF knowing; nothing is focused then. The web view offers each shortcut to the window first, which took it for the file list: Ctrl+C copied the file and the page never got the key. In the same way **Delete deleted the file**, and F2 and Ctrl+X acted on it.
+- **Fix:** `MainWindow.OnKeyDown` also looks at where the key comes from (`InPreview`). File shortcuts pressed in a preview are left to the preview. Shortcuts of the window (F5, Ctrl+T, Ctrl+F and so on) go on working there. No script is put into the PDF viewer.
+- **Works for:** PDF, text, code, JSON, Markdown, CSV, Excel, Word (.docx), web pages, archive lists. Tables copy without the row numbers and paste into cells.
+- **Pictures:** Ctrl+C copies the picture, as the Copy button does.
+- **PowerPoint (.pptx):** Windows shows slides as pictures. A **Text** button in the preview's header shows the text of the slides, in order and with tables, to highlight and copy. Without PowerPoint the text is shown instead of "No preview available". `SlideText.cs` only reads the file, with limits on size, and loads nothing from elsewhere.
+- **Behaviour to know:** with nothing highlighted, Ctrl+C in a preview copies nothing. Click the file to copy the file.
+- **Limits:** types shown by Office's own previewer depend on what that allows. Word's does copy (checked with .rtf); PowerPoint's does not, and an old .ppt has no Text button. A PDF whose author forbids copying stays protected (not tested).
+- **Tests:** 5 new (`PreviewCopyTests`); the one for the shortcuts fails without the fix. All 775 application tests passed.
+- **Checked on the screen** with the owner's permission, with real mouse, keyboard and clipboard on a separate copy with sample files: highlighting by dragging and Ctrl+C in PDF, text, C#, JSON, Markdown, CSV, web page, .xls, .rtf, .docx and the text of a .pptx; Ctrl+C on a picture; and Ctrl+C in the file list, which still copies the file. All worked. A damaged .pptx shows a clear message.
+
 ### Inline rename ends as in File Explorer (2026-12-29)
 
 Status: **Complete locally; owner review pending.** Based on `682b444`. First of six steps the owner ordered in addition to the roadmap, each with its own approval; the roadmap file is unchanged:
 
 1. Inline rename: this entry.
-2. Ctrl+C copies highlighted text in the PDF preview. Not started.
-3. Themed right-click menu in the address bar. Not started.
+2. Ctrl+C copies highlighted text in every preview, not only PDF: done, see "Copying from the preview".
+3. Themed right-click menu in the address bar, and in all text boxes: done, see "Themed right-click menu in the address bar".
 4. Visual previews in Settings. Not started.
 5. Reorganized file context menu; no command may be lost. Not started.
 6. Consistent taskbar icon. Not started. Known: an update from inside Fyltrix keeps the old launcher, whose logo shortcuts and pins show.
@@ -19,13 +46,13 @@ What changed:
 
 - **What ends a rename:** Enter, a click anywhere else in the window (also blank space, sidebar, toolbar, title bar), another tab, another folder, closing the tab, and another program all rename. The click then does its normal work. Only Esc never renames.
 - **Why it did not work:** only losing the keyboard renamed, and most of the window never takes it. The box's own right-click menu does take it, and renamed too early.
-- **A refused name** (not allowed, taken, or file in use) stays in the box to be corrected, instead of being lost. After Enter or a click a message explains it, and the click does nothing else. After another tab or program the box is marked red with the reason as its tooltip.
+- **A refused name** (not allowed, taken, or file in use) stays in the box to be corrected, instead of being lost. After Enter or a click, also on another tab, a message explains it and the click does nothing else. After Ctrl+Tab or another program there is no message: the box waits, marked red, with the reason as its tooltip.
 - **One way out:** `FolderView.EndRename` in the new `FolderView.Rename.cs`. Overlapping events rename once and record one undo step.
 - **The list changes meanwhile:** sorting or a refresh goes on with the same file and the typed text. If the file is gone, the status bar says so.
 - **Clicking another file** keeps that file selected; the refresh after the rename no longer takes the selection back.
 - **Found by the new tests and fixed:** sorting or a refresh during a rename took the keyboard from the box, which would have renamed at once, half typed.
 - **Tests:** 14 new (`InlineRenameTests`). All 770 application tests passed. Rename, templates, marquee, title bar and appearance tests (115) also passed with windows limited to 1040 x 784. Updater, packaging and installer tests were not run: nothing there changed.
-- **Not checked:** real mouse, keyboard and switching between programs on the screen. The tests raise these events inside a window.
+- **Checked on the screen** with the owner's permission, with real mouse and keyboard on a separate copy with sample files: 26 of 26 checks. Blank space, another file and folder, another program by click and Alt+Tab, Esc, a taken name, tabs by click and Ctrl+Tab, clicks and the right-click menu inside the box, title row, toolbar, and thumbnails.
 - **Limit:** closing the whole window with a refused name still in the box drops that name; the file keeps its old one.
 
 ### Release 0.1.15 published (2026-12-29)

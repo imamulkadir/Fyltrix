@@ -221,6 +221,7 @@ public static class Theme
 
     public static void Apply(Application app)
     {
+        TextMenu.Register();
         var look = new ResourceDictionary();
         foreach (var key in Colors.Keys) look[key + "Brush"] = Brush(key);
         look[SystemColors.HighlightBrushKey] = Brush("Sel");

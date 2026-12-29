@@ -12,6 +12,7 @@ public sealed partial class MainWindow
 {
     private readonly BreadcrumbBar _crumbs = new();
     private bool _addressEditing;
+    private ContextMenu? _addressMenu; // the right-click menu of the address box, while it is open
     private FolderView? _addressEditView;
     private string? _crumbKey;
     private CancellationTokenSource? _crumbListing;
@@ -33,9 +34,28 @@ public sealed partial class MainWindow
         _address.Visibility = Visibility.Hidden; // keeps the bar's height; the breadcrumbs are shown over it
         System.Windows.Automation.AutomationProperties.SetName(_address, "Address");
         _address.KeyDown += OnAddressKey;
-        _address.GotKeyboardFocus += (_, _) => _address.Dispatcher.BeginInvoke(new Action(_address.SelectAll), System.Windows.Threading.DispatcherPriority.Input);
+        _address.GotKeyboardFocus += (_, _) =>
+        {
+            if (_addressMenu != null) return; // back from its own menu: the selection and the caret stay
+            _address.Dispatcher.BeginInvoke(new Action(_address.SelectAll), System.Windows.Threading.DispatcherPriority.Input);
+        };
         // Focus moved elsewhere in Fyltrix: the edit is abandoned (never navigated). Switching to another window keeps it.
-        _address.LostKeyboardFocus += (_, e) => { if (e.NewFocus != null && !_address.IsKeyboardFocusWithin) EndAddressEdit(); };
+        _address.LostKeyboardFocus += (_, e) =>
+        {
+            if (TextMenu.Of(_address, e.NewFocus) is { } menu)
+            {
+                // its own Cut/Copy/Paste menu is still editing; ending here hid the box and left the menu nothing to work on
+                _addressMenu = menu;
+                TextMenu.AfterClosing(menu, () =>
+                {
+                    if (_addressMenu != menu) return; // a second right-click has opened the next one
+                    _addressMenu = null;
+                    if (!_address.IsKeyboardFocusWithin && Keyboard.FocusedElement != null) EndAddressEdit();
+                });
+                return;
+            }
+            if (e.NewFocus != null && !_address.IsKeyboardFocusWithin) EndAddressEdit();
+        };
         _crumbs.NavigateRequested += path =>
         {
             if (View == null) return;

@@ -6,9 +6,15 @@ The release workflow uses that exact section as the GitHub release notes.
 
 ## [Unreleased]
 
+### Added
+
+- PowerPoint previews have a Text button that shows the text of the slides, to select and copy it. Without PowerPoint installed, the text is shown right away.
+- Ctrl+C in a picture preview copies the picture.
+
 ### Changed
 
 - Renaming a file ends as in File Explorer: a click anywhere else, another tab or another program renames it. Only Esc cancels.
+- The right-click menu of the address bar and all other text boxes matches the theme.
 - A name that can't be used stays in the box to be corrected, with the reason, instead of being lost.
 
 ### Fixed
@@ -16,6 +22,10 @@ The release workflow uses that exact section as the GitHub release notes.
 - Right-clicking in the name box to cut, copy or paste no longer ends the rename.
 - Clicking another file while renaming keeps that file selected.
 - Sorting or refreshing the list while renaming no longer ends the rename.
+- Ctrl+C copies the text highlighted in a preview (PDF, text, code, Word, Excel and others) instead of the file.
+- Delete, F2 and Ctrl+X pressed while reading a preview no longer act on the file.
+- Cut, Copy and Paste are no longer grey when you right-click in the address bar.
+- Text copied from a table preview no longer includes the row numbers.
 
 ## [0.1.15] - 2026-12-29
 
