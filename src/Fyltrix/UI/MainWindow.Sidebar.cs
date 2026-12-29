@@ -445,7 +445,15 @@ public sealed partial class MainWindow
         if (_fullScreen != null) return;
         RememberSidebarWidth();
         Settings.SidebarCollapsed = !Settings.SidebarCollapsed;
+        _shown = _shown with { Rail = Settings.SidebarCollapsed };
+        SettingsTab?.SidebarToggled();
         Settings.Save();
+        MoveSidebar();
+    }
+
+    /// <summary>Shows the sidebar as the setting says, moving it there.</summary>
+    private void MoveSidebar()
+    {
         ShowSidebarState();
         RebuildSidebar();
 

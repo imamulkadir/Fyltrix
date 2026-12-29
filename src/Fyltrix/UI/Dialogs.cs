@@ -1,5 +1,6 @@
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Media;
 
@@ -23,7 +24,7 @@ public class DialogWindow : Window
         Background = Theme.Brush("Bg2");
         Foreground = Theme.Brush("Fg1");
         FontFamily = new FontFamily("Segoe UI");
-        FontSize = 13;
+        this.TextSized(13);
         UseLayoutRounding = true;
         TextOptions.SetTextFormattingMode(this, TextFormattingMode.Display);
         SourceInitialized += (_, _) => Shell.UseDarkTitleBar(this);
@@ -63,7 +64,7 @@ public class ToolWindow : Window
         Background = Theme.Brush("Bg1");
         Foreground = Theme.Brush("Fg1");
         FontFamily = new FontFamily("Segoe UI");
-        FontSize = 13;
+        this.TextSized(13);
         UseLayoutRounding = true;
         TextOptions.SetTextFormattingMode(this, TextFormattingMode.Display);
         SourceInitialized += (_, _) => { Shell.UseDarkTitleBar(this); AppIcon.ApplyToHwnd(this); };
@@ -101,11 +102,11 @@ public static class Dialogs
         Background = primary ? Theme.Brush("Sel") : Theme.Brush("Bg3"),
     };
 
-    public static TextBlock Heading(string text) => new()
+    public static TextBlock Heading(string text) => new TextBlock
     {
-        Text = text, FontWeight = FontWeights.SemiBold, FontSize = 14, Foreground = Theme.Brush("Fg1"),
+        Text = text, FontWeight = FontWeights.SemiBold, Foreground = Theme.Brush("Fg1"),
         TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 8),
-    };
+    }.TextSized(14);
 
     public static TextBlock Note(string text, string brush = "Fg2") => new()
     {
@@ -139,7 +140,7 @@ public static class Dialogs
         return cb;
     }
 
-    public static T Selected<T>(ComboBox cb) => cb.SelectedItem is ComboBoxItem { Tag: T v } ? v : default!;
+    public static T Selected<T>(Selector list) => list.SelectedItem is ListBoxItem { Tag: T v } ? v : default!; // also a ComboBoxItem
 
     /// <summary>Text box with a Browse… button that picks a folder.</summary>
     public static DockPanel FolderPicker(TextBox box, Window owner, string title)

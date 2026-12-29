@@ -25,7 +25,7 @@ public sealed class TemplatesWindow : Window
         Background = Theme.Brush("Bg2");
         Foreground = Theme.Brush("Fg1");
         FontFamily = new FontFamily("Segoe UI");
-        FontSize = 13;
+        this.TextSized(13);
         SourceInitialized += (_, _) => Shell.UseDarkTitleBar(this);
 
         var root = new DockPanel { Margin = new Thickness(20, 16, 20, 16) };

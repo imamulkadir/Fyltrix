@@ -35,7 +35,7 @@ public sealed class FolderSizeWindow : ToolWindow
 
     private readonly TextBox _path = new();
     private readonly Button _analyze, _up;
-    private readonly TextBlock _crumb = new() { FontSize = 14, FontWeight = FontWeights.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis };
+    private readonly TextBlock _crumb = new TextBlock { FontWeight = FontWeights.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis }.TextSized(14);
     private readonly TextBlock _status = new() { Foreground = Theme.Brush("Fg2"), TextTrimming = TextTrimming.CharacterEllipsis };
     private readonly ProgressBar _bar = new() { IsIndeterminate = true, Visibility = Visibility.Collapsed, Margin = new Thickness(0, 6, 0, 0) };
     private readonly ListView _list, _largest;

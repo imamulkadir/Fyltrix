@@ -221,7 +221,7 @@ public class FolderViewUiTests
 
                 // Settings: a new default changes folders without a view of their own only
                 var dlg = new SettingsPage(w, w.Settings, templates: new List<Core.Templates.FileTemplate>());
-                dlg.DefaultView.SelectedItem = dlg.DefaultView.Items.OfType<ComboBoxItem>().Single(i => (int)i.Tag == 256);
+                dlg.DefaultView.SelectedItem = dlg.DefaultView.Items.OfType<ListBoxItem>().Single(i => (int)i.Tag == 256);
                 Assert.True(dlg.TrySave());
                 w.ReapplyViewsForTest(); // what closing Settings does
                 Assert.Equal(256, Shown(w));

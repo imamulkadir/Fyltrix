@@ -15,7 +15,7 @@ public sealed record PaletteEntry(string Title, string Category, Action Run, str
 /// <summary>Keyboard-first launcher (Ctrl+Shift+P): every command, template and place, filtered as you type.</summary>
 public sealed class CommandPalette : Window
 {
-    private readonly TextBox _box = new() { FontSize = 15, Padding = new Thickness(10, 6, 10, 6), BorderThickness = new Thickness(0) };
+    private readonly TextBox _box = new TextBox { Padding = new Thickness(10, 6, 10, 6), BorderThickness = new Thickness(0) }.TextSized(15);
     private readonly ListBox _list = new() { BorderThickness = new Thickness(0), MaxHeight = 420, Background = Theme.Brush("Bg2") };
     private readonly Func<string, IEnumerable<PaletteEntry>> _source;
     private bool _closing;
@@ -32,7 +32,7 @@ public sealed class CommandPalette : Window
         Width = 640;
         Background = Theme.Brush("Line");
         FontFamily = new FontFamily("Segoe UI");
-        FontSize = 13;
+        this.TextSized(13);
         WindowPlacement.OverOwner(this, owner, top: 70); // over the app, on whichever monitor it is on
 
         var stack = new StackPanel { Margin = new Thickness(1), Background = Theme.Brush("Bg2") };
@@ -91,7 +91,7 @@ public sealed class CommandPalette : Window
         dp.Children.Add(cat);
         var title = new StackPanel();
         title.Children.Add(new TextBlock { Text = e.Title, Foreground = Theme.Brush("Fg1"), TextTrimming = TextTrimming.CharacterEllipsis });
-        if (e.Detail != null) title.Children.Add(new TextBlock { Text = e.Detail, Foreground = Theme.Brush("Fg3"), FontSize = 11.5, TextTrimming = TextTrimming.CharacterEllipsis });
+        if (e.Detail != null) title.Children.Add(new TextBlock { Text = e.Detail, Foreground = Theme.Brush("Fg3"), TextTrimming = TextTrimming.CharacterEllipsis }.TextSized(11.5));
         dp.Children.Add(title);
         return dp;
     }

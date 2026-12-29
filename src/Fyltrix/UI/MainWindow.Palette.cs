@@ -79,19 +79,21 @@ public sealed partial class MainWindow
         };
     }
 
-    private (bool Hidden, bool Extensions, ItemTypeFilter Finds, (ThemeMode, ThemeColour, Density) Look) ShownSettings() =>
-        (Settings.ShowHidden, Settings.ShowExtensions, Settings.SearchFinds, (Settings.Theme, Settings.Colour, Settings.Density));
+    private (bool Hidden, bool Extensions, ItemTypeFilter Finds, (ThemeMode, ThemeColour, Density, TextSize) Look, bool Rail) ShownSettings() =>
+        (Settings.ShowHidden, Settings.ShowExtensions, Settings.SearchFinds, (Settings.Theme, Settings.Colour, Settings.Density, Settings.TextSize), Settings.SidebarCollapsed);
     /// <summary>What this window shows now, to redo only what a change in Settings affects.</summary>
-    private (bool Hidden, bool Extensions, ItemTypeFilter Finds, (ThemeMode, ThemeColour, Density) Look) _shown;
+    private (bool Hidden, bool Extensions, ItemTypeFilter Finds, (ThemeMode, ThemeColour, Density, TextSize) Look, bool Rail) _shown;
 
     /// <summary>Settings changed: shows them at once, as a preview or (<paramref name="applied"/>) for good.</summary>
     private void ShowSettings(bool applied)
     {
         var (before, now) = (_shown, ShownSettings());
         _shown = now;
-        if (before.Look != now.Look) Theme.Change(System.Windows.Application.Current, Settings.Theme, Settings.Colour, Settings.Density);
+        if (now.Rail && !before.Rail && _sidebarCol.ActualWidth > Metrics.Now.RailWidth) Settings.SidebarWidth = _sidebarCol.ActualWidth; // to open it as wide again
+        if (before.Look != now.Look) Theme.Change(System.Windows.Application.Current, Settings.Theme, Settings.Colour, Settings.Density, Settings.TextSize);
         ApplySettings(before.Hidden != now.Hidden || before.Extensions != now.Extensions, before.Finds != now.Finds, applied);
         foreach (var t in FolderTabs) ApplyView(t.View);
+        if (before.Rail != now.Rail) MoveSidebar();
     }
 
     /// <summary>Puts settings into effect without a restart. A preview (not <paramref name="applied"/>) only changes what is seen.</summary>

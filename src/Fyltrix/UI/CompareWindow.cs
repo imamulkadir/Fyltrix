@@ -61,6 +61,7 @@ public sealed class CompareWindow : Window
         // keep Compare above it even when the user activates the directory window.
         Title = "Compare";
         Background = Theme.Brush("Bg1");
+        this.TextSized(12);
         var wa = SystemParameters.WorkArea;
         Width = Math.Min(1700, wa.Width * 0.9);
         Height = Math.Min(1000, wa.Height * 0.88);

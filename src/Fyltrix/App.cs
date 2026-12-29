@@ -90,7 +90,7 @@ public sealed class App : Application
         try { settings = trial == null ? AppSettings.Load() : AppSettings.LoadForUpdateTrial(); }
         catch { Environment.ExitCode = 4; return; }
         if (trial != null) { settings.AutomationEnabled = false; settings.ConfirmCloseTabs = false; }
-        Metrics.Use(settings.Density);
+        Metrics.Use(settings.Density, settings.TextSize);
         Theme.Use(settings.Theme, settings.Colour);
         Theme.Apply(app);
         var window = new MainWindow(settings, args.Length > 0 ? args[0] : null);

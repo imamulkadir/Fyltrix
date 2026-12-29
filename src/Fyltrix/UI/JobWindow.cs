@@ -42,7 +42,7 @@ public sealed class JobWindow : Window
         Background = Theme.Brush("Bg2");
         Foreground = Theme.Brush("Fg1");
         FontFamily = new System.Windows.Media.FontFamily("Segoe UI");
-        FontSize = 13;
+        this.TextSized(13);
         SourceInitialized += (_, _) => { Shell.UseDarkTitleBar(this); TaskbarIdentity.Apply(this); AppIcon.ApplyToHwnd(this); };
         Loaded += (_, _) => { if (owner.IsLoaded && owner.WindowState != WindowState.Minimized) WindowPlacement.CenterOn(this, owner); };
         Icon = AppIcon.ForWindow();

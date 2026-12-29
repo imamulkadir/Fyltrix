@@ -49,7 +49,7 @@ public sealed class ImageToolsWindow : Window
         Background = Theme.Brush("Bg1");
         Foreground = Theme.Brush("Fg1");
         FontFamily = new FontFamily("Segoe UI");
-        FontSize = 13;
+        this.TextSized(13);
         SourceInitialized += (_, _) => Shell.UseDarkTitleBar(this);
 
         var root = new Grid();

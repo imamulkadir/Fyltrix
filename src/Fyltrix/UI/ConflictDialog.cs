@@ -20,14 +20,15 @@ public sealed class ConflictDialog : Window
         ShowInTaskbar = false;
         Background = Theme.Brush("Bg2");
         Foreground = Theme.Brush("Fg1");
+        this.TextSized(12);
         SourceInitialized += (_, _) => Shell.UseDarkTitleBar(this);
 
         var stack = new StackPanel { Margin = new Thickness(20), MaxWidth = 520 };
         stack.Children.Add(new TextBlock
         {
             Text = $"'{Path.GetFileName(target)}' already exists in",
-            FontWeight = FontWeights.SemiBold, FontSize = 14, Foreground = Theme.Brush("Fg1"), TextWrapping = TextWrapping.Wrap,
-        });
+            FontWeight = FontWeights.SemiBold, Foreground = Theme.Brush("Fg1"), TextWrapping = TextWrapping.Wrap,
+        }.TextSized(14));
         stack.Children.Add(new TextBlock
         {
             Text = Path.GetDirectoryName(target) ?? "", Foreground = Theme.Brush("Fg2"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 2, 0, 12),

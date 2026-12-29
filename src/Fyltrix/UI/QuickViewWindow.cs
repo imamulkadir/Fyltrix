@@ -23,6 +23,7 @@ public sealed class QuickViewWindow : Window
         ShowActivated = false;
         WindowStartupLocation = WindowStartupLocation.Manual;
         Background = Theme.Brush("Bg1");
+        this.TextSized(12);
         Content = _pane;
 
         var wa = SystemParameters.WorkArea;

@@ -29,7 +29,8 @@ public sealed partial class FolderView
 
     internal VirtualizingWrapPanel? TilePanel => Mode == ViewMode.Tiles ? VisualTree.FindDescendant<VirtualizingWrapPanel>(List) : null;
 
-    public void SetViewMode(ViewMode mode, int tileSize)
+    /// <param name="again">Builds the same view anew, for another text size.</param>
+    public void SetViewMode(ViewMode mode, int tileSize, bool again = false)
     {
         tileSize = Math.Clamp(tileSize, TileSizes[0], TileSizes[^1]);
         if (!_tilesWired)
@@ -38,7 +39,7 @@ public sealed partial class FolderView
             List.PreviewKeyDown += OnTileKey;
             List.PreviewMouseWheel += OnTileWheel;
         }
-        if (mode == Mode && (mode == ViewMode.Details || tileSize == TileSize)) { TileSize = tileSize; return; }
+        if (!again && mode == Mode && (mode == ViewMode.Details || tileSize == TileSize)) { TileSize = tileSize; return; }
         EndRename(RenameEnd.Leave);
         CancelMarquee();
         var selected = SelectedItems;
@@ -57,7 +58,7 @@ public sealed partial class FolderView
 
         if (mode == ViewMode.Tiles)
         {
-            double w = tileSize + 28, h = tileSize + (tileSize < 64 ? 40 : 52);
+            double w = tileSize + 28, h = tileSize + (tileSize < 64 ? 40 : 52) + TileTextRoom(tileSize);
             var panel = new FrameworkElementFactory(typeof(VirtualizingWrapPanel));
             panel.SetValue(VirtualizingWrapPanel.ItemWidthProperty, w);
             panel.SetValue(VirtualizingWrapPanel.ItemHeightProperty, h);
@@ -131,6 +132,9 @@ public sealed partial class FolderView
         return style;
     }
 
+    /// <summary>What large text needs more under a picture: one line, or two.</summary>
+    private static double TileTextRoom(int size) => Metrics.Now.TextSize == TextSize.Large ? size < 64 ? 3 : 6 : 0;
+
     private DataTemplate TileTemplate(int size)
     {
         var root = new FrameworkElementFactory(typeof(DockPanel));
@@ -146,8 +150,8 @@ public sealed partial class FolderView
         text.SetValue(TextBlock.TextWrappingProperty, size < 64 ? TextWrapping.NoWrap : TextWrapping.Wrap);
         text.SetValue(TextBlock.TextTrimmingProperty, TextTrimming.CharacterEllipsis);
         text.SetValue(TextBlock.TextAlignmentProperty, TextAlignment.Center);
-        text.SetValue(TextBlock.FontSizeProperty, size < 64 ? 11.5 : 12.5);
-        text.SetValue(FrameworkElement.MaxHeightProperty, size < 64 ? 18.0 : 36.0);
+        text.SetValue(TextBlock.FontSizeProperty, Metrics.Now.Scaled(size < 64 ? 11.5 : 12.5));
+        text.SetValue(FrameworkElement.MaxHeightProperty, (size < 64 ? 18.0 : 36.0) + TileTextRoom(size));
         text.SetBinding(UIElement.VisibilityProperty, new Binding(nameof(FileItem.IsEditing)) { Converter = new BoolToVisibility { Invert = true } });
         nameCell.AppendChild(text);
         var box = new FrameworkElementFactory(typeof(TextBox));

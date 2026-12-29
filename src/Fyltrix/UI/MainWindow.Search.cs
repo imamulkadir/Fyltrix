@@ -61,7 +61,7 @@ public sealed partial class MainWindow
         _searchScope = SearchBoxButton("", "Where to search");
         _searchScope.Padding = new Thickness(8, 0, 11, 0);
         if (_searchScope.Content is StackPanel sp)
-            sp.Children.Add(new TextBlock { Margin = new Thickness(5, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center, Foreground = Theme.Brush("Fg2"), FontSize = 12 });
+            sp.Children.Add(new TextBlock { Margin = new Thickness(5, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center, Foreground = Theme.Brush("Fg2") }.TextSized(12));
         _searchScope.Click += (_, _) => ShowSearchScopeMenu();
 
         var grid = new Grid();

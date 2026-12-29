@@ -28,13 +28,13 @@ public sealed class ShareWindow : ToolWindow
     private readonly ComboBox _duration;
     private readonly StackPanel _setup = new();
     private readonly StackPanel _running = new() { Visibility = Visibility.Collapsed };
-    private readonly TextBlock _status = new() { FontSize = 15, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 0, 0, 6) };
+    private readonly TextBlock _status = new TextBlock { FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 0, 0, 6) }.TextSized(15);
     private readonly TextBlock _files = new() { TextWrapping = TextWrapping.Wrap, Foreground = Theme.Brush("Fg1") };
     private readonly TextBlock _remaining = new() { Foreground = Theme.Brush("Fg1") };
     private readonly TextBlock _expires = new() { Foreground = Theme.Brush("Fg1"), TextWrapping = TextWrapping.Wrap };
     private readonly TextBlock _audience = new() { Foreground = Theme.Brush("Fg1"), TextWrapping = TextWrapping.Wrap };
     private readonly ComboBox _address = new() { Margin = new Thickness(0, 0, 0, 6) };
-    private readonly TextBox _url = new() { IsReadOnly = true, FontSize = 14 };
+    private readonly TextBox _url = new TextBox { IsReadOnly = true }.TextSized(14);
     private readonly Image _qr = new() { Width = 180, Height = 180, Margin = new Thickness(0, 10, 0, 0), HorizontalAlignment = HorizontalAlignment.Left };
     private readonly TextBlock _state = new() { Foreground = Theme.Brush("Fg2"), Margin = new Thickness(0, 8, 0, 0), TextWrapping = TextWrapping.Wrap };
     private readonly Border _network = new() { Background = Theme.Brush("Bg2"), CornerRadius = new CornerRadius(6), Padding = new Thickness(12), Margin = new Thickness(0, 12, 0, 0), Visibility = Visibility.Collapsed };

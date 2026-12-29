@@ -172,6 +172,7 @@ public sealed partial class SettingsPage
         string s => s,
         TextBlock t => t.Text,
         TextBox or Image => "",
+        ChoiceCard card => card.Label,
         ItemsControl list => string.Join(" ", list.Items.Cast<object>().Select(Words)),
         ContentControl c => Words(c.Content),
         Decorator d => Words(d.Child),

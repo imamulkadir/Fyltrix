@@ -163,15 +163,24 @@ public static class Theme
     public static void Use(Core.ThemeMode mode, Core.ThemeColour colour = Core.ThemeColour.Blue)
     {
         IsLight = mode == Core.ThemeMode.Light || (mode == Core.ThemeMode.System && WindowsUsesLightTheme());
+        Colors = Palette(IsLight, colour);
+        _colour = colour;
+    }
+
+    public static Core.ThemeColour Colour => _colour;
+
+    /// <summary>All colours of a theme, also one that isn't in use (the samples in Settings).</summary>
+    internal static Dictionary<string, string> Palette(bool light, Core.ThemeColour colour)
+    {
         var tones = colour switch
         {
-            Core.ThemeColour.Green => IsLight ? GreenLight : GreenDark,
-            Core.ThemeColour.Amber => IsLight ? AmberLight : AmberDark,
+            Core.ThemeColour.Green => light ? GreenLight : GreenDark,
+            Core.ThemeColour.Amber => light ? AmberLight : AmberDark,
             _ => null,
         };
-        Colors = new Dictionary<string, string>(IsLight ? Light : Dark);
-        if (tones != null) foreach (var (key, value) in tones) Colors[key] = value;
-        _colour = colour;
+        var all = new Dictionary<string, string>(light ? Light : Dark);
+        if (tones != null) foreach (var (key, value) in tones) all[key] = value;
+        return all;
     }
 
     /// <summary>The palette for the preview pages, appended to their style sheet so that they match the window.</summary>
@@ -224,6 +233,7 @@ public static class Theme
         TextMenu.Register();
         var look = new ResourceDictionary();
         foreach (var key in Colors.Keys) look[key + "Brush"] = Brush(key);
+        foreach (var size in TextSizes) look[TextKey(size)] = Metrics.Now.Scaled(size);
         look[SystemColors.HighlightBrushKey] = Brush("Sel");
         look[SystemColors.ControlBrushKey] = Brush("Bg2");
         look[SystemColors.WindowBrushKey] = Brush("Bg1");
@@ -255,6 +265,18 @@ public static class Theme
 
     private static ResourceDictionary? _look;
 
+    private static readonly double[] TextSizes = { 11, 11.5, 12, 13, 14, 15 };
+    private static string TextKey(double size) => FormattableString.Invariant($"Text{size}");
+
+    /// <summary>Gives text a size that follows the text size chosen in Settings, also while it is shown.</summary>
+    /// <param name="size">The size at normal text size, one of <see cref="TextSizes"/>.</param>
+    internal static T TextSized<T>(this T element, double size) where T : FrameworkElement
+    {
+        element.SetResourceReference(System.Windows.Documents.TextElement.FontSizeProperty, TextKey(size));
+        return element;
+    }
+    internal static void TextSized(this FrameworkElementFactory element, double size) => element.SetResourceReference(System.Windows.Documents.TextElement.FontSizeProperty, TextKey(size));
+
     /// <summary>WPF draws two white lines where a list's scroll bars meet, whatever the theme.</summary>
     private static void HideScrollCorner(object sender, ScrollChangedEventArgs e)
     {
@@ -267,9 +289,9 @@ public static class Theme
     static Theme() => EventManager.RegisterClassHandler(typeof(ListView), ScrollViewer.ScrollChangedEvent, new ScrollChangedEventHandler(HideScrollCorner));
 
     /// <summary>Changes colours and sizes while Fyltrix runs: styles are replaced, and every open window is repainted.</summary>
-    internal static void Change(Application app, Core.ThemeMode mode, Core.ThemeColour colour, Core.Density density)
+    internal static void Change(Application app, Core.ThemeMode mode, Core.ThemeColour colour, Core.Density density, Core.TextSize text = Core.TextSize.Normal)
     {
-        Metrics.Use(density);
+        Metrics.Use(density, text);
         Use(mode, colour);
         Apply(app);
         BreadcrumbBar.ForgetStyles();
@@ -307,6 +329,10 @@ public static class Theme
             foreach (var child in LogicalTreeHelper.GetChildren(o).OfType<DependencyObject>().ToList()) if (child is not Window) Repaint(child, seen);
         (o as ILookChanged)?.LookChanged();
     }
+
+    /// <summary>Menus and tooltips have the text size of Windows; a size chosen in Settings makes them larger or smaller by as much.</summary>
+    private static string SystemText(double size) => Metrics.Now.TextSize == Core.TextSize.Normal ? ""
+        : FormattableString.Invariant($"\n  <Setter Property=\"FontSize\" Value=\"{Metrics.Now.Scaled(size)}\"/>");
 
     private static IEnumerable<string> Snippets()
     {
@@ -510,7 +536,7 @@ public static class Theme
         // Context menus (flat, no submenus)
         yield return $@"
 <Style TargetType=""ContextMenu"">
-  <Setter Property=""Foreground"" Value=""{C("Fg1")}""/>
+  <Setter Property=""Foreground"" Value=""{C("Fg1")}""/>{SystemText(SystemFonts.MenuFontSize)}
   <Setter Property=""Template"">
     <Setter.Value>
       <ControlTemplate TargetType=""ContextMenu"">
@@ -568,7 +594,7 @@ public static class Theme
 
         // Tooltips
         yield return $@"
-<Style TargetType=""ToolTip"">
+<Style TargetType=""ToolTip"">{SystemText(SystemFonts.StatusFontSize)}
   <Setter Property=""Foreground"" Value=""{C("Fg1")}""/>
   <Setter Property=""Background"" Value=""{C("Bg3")}""/>
   <Setter Property=""BorderBrush"" Value=""{C("Line")}""/>
@@ -836,6 +862,50 @@ public static class Theme
     <ContentPresenter ContentSource=""SelectedContent""/>
   </DockPanel>
 </ControlTemplate>";
+
+        // Settings: choices as cards
+        yield return $@"
+<Style x:Key=""FlCardFocus""><Setter Property=""Control.Template""><Setter.Value><ControlTemplate>
+  <Rectangle Margin=""-3"" RadiusX=""12"" RadiusY=""12"" Stroke=""{C("Fg1")}"" StrokeThickness=""1.5""/>
+</ControlTemplate></Setter.Value></Setter></Style>
+<Style x:Key=""FlChoiceCards"" TargetType=""ListBox"">
+  <Setter Property=""KeyboardNavigation.TabNavigation"" Value=""Once""/>
+  <Setter Property=""KeyboardNavigation.DirectionalNavigation"" Value=""Contained""/>
+  <Setter Property=""Margin"" Value=""0,2,0,6""/>
+  <Setter Property=""Template""><Setter.Value><ControlTemplate TargetType=""ListBox""><ItemsPresenter/></ControlTemplate></Setter.Value></Setter>
+</Style>
+<Style x:Key=""FlChoiceCard"" TargetType=""ListBoxItem"">
+  <Setter Property=""Foreground"" Value=""{C("Fg1")}""/>
+  <Setter Property=""Cursor"" Value=""Hand""/>
+  <Setter Property=""FocusVisualStyle"" Value=""{{StaticResource FlCardFocus}}""/>
+  <Setter Property=""Template"">
+    <Setter.Value>
+      <ControlTemplate TargetType=""ListBoxItem"">
+        <Border x:Name=""Bd"" Background=""{C("Bg2")}"" BorderBrush=""{C("Line")}"" BorderThickness=""2"" CornerRadius=""10"" Padding=""7,7,7,8"">
+          <DockPanel>
+            <DockPanel DockPanel.Dock=""Bottom"" Margin=""3,8,3,0"">
+              <Grid Width=""14"" Height=""14"" VerticalAlignment=""Center"" DockPanel.Dock=""Left"">
+                <Ellipse x:Name=""Ring"" Stroke=""{C("Fg3")}"" StrokeThickness=""1.5""/>
+                <Ellipse x:Name=""Dot"" Width=""8"" Height=""8"" Fill=""{C("Accent")}"" Visibility=""Collapsed""/>
+              </Grid>
+              <TextBlock x:Name=""Name"" Text=""{{Binding Label, RelativeSource={{RelativeSource TemplatedParent}}}}"" Margin=""8,0,0,0"" VerticalAlignment=""Center"" TextWrapping=""Wrap""/>
+            </DockPanel>
+            <ContentPresenter VerticalAlignment=""Top""/>
+          </DockPanel>
+        </Border>
+        <ControlTemplate.Triggers>
+          <Trigger Property=""IsMouseOver"" Value=""True""><Setter TargetName=""Bd"" Property=""BorderBrush"" Value=""{C("Fg3")}""/></Trigger>
+          <Trigger Property=""IsSelected"" Value=""True"">
+            <Setter TargetName=""Bd"" Property=""BorderBrush"" Value=""{C("Accent")}""/>
+            <Setter TargetName=""Ring"" Property=""Stroke"" Value=""{C("Accent")}""/>
+            <Setter TargetName=""Dot"" Property=""Visibility"" Value=""Visible""/>
+            <Setter TargetName=""Name"" Property=""FontWeight"" Value=""SemiBold""/>
+          </Trigger>
+        </ControlTemplate.Triggers>
+      </ControlTemplate>
+    </Setter.Value>
+  </Setter>
+</Style>";
 
         // List boxes (used by tool windows)
         yield return $@"

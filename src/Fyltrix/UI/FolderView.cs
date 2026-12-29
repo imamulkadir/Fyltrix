@@ -145,10 +145,10 @@ public sealed partial class FolderView : Grid, ILookChanged
         // ---------- columns ----------
         _grid.AllowsColumnReorder = true;
         _grid.Columns.Add(MakeColumn("Name", SortColumn.Name, Metrics.Now.NameColumnWidth, NameTemplate()));
-        _grid.Columns.Add(MakeColumn("Date modified", SortColumn.Modified, 150, TextTemplate(nameof(FileItem.ModifiedText), "FgCell")));
+        _grid.Columns.Add(MakeColumn("Date modified", SortColumn.Modified, Metrics.Now.Scaled(150), TextTemplate(nameof(FileItem.ModifiedText), "FgCell")));
         _typeColumn = MakeColumn("Type", SortColumn.Type, 170, TextTemplate(nameof(FileItem.TypeName), "FgCell"));
         _grid.Columns.Add(_typeColumn);
-        _grid.Columns.Add(MakeColumn("Size", SortColumn.Size, 90, TextTemplate(nameof(FileItem.SizeText), "FgCell", right: true)));
+        _grid.Columns.Add(MakeColumn("Size", SortColumn.Size, Metrics.Now.Scaled(90), TextTemplate(nameof(FileItem.SizeText), "FgCell", right: true)));
         // tags are chips after the name (NameTemplate), not a column of their own
         _folderColumn = MakeColumn("Folder", SortColumn.Folder, 320, TextTemplate(nameof(FileItem.Folder), "FgCell"));
 
@@ -281,7 +281,7 @@ public sealed partial class FolderView : Grid, ILookChanged
         var free = new FrameworkElementFactory(typeof(TextBlock));
         free.SetBinding(TextBlock.TextProperty, new Binding(nameof(FileItem.UsageText)));
         free.SetResourceReference(TextBlock.ForegroundProperty, "Fg2Brush");
-        free.SetValue(TextBlock.FontSizeProperty, 11.5);
+        free.TextSized(11.5);
         free.SetValue(FrameworkElement.MarginProperty, new Thickness(10, 0, 0, 0));
         free.SetValue(FrameworkElement.VerticalAlignmentProperty, VerticalAlignment.Center);
         usage.AppendChild(free);
@@ -357,7 +357,7 @@ public sealed partial class FolderView : Grid, ILookChanged
         chip.SetValue(FrameworkElement.MarginProperty, new Thickness(6, 0, 0, 0));
         var label = new FrameworkElementFactory(typeof(TextBlock));
         label.SetBinding(TextBlock.TextProperty, new Binding { StringFormat = "#{0}" });
-        label.SetValue(TextBlock.FontSizeProperty, 11.0);
+        label.TextSized(11);
         label.SetResourceReference(TextBlock.ForegroundProperty, "AccentBrush");
         chip.AppendChild(label);
         chips.SetValue(ItemsControl.ItemTemplateProperty, new DataTemplate { VisualTree = chip });
@@ -366,6 +366,8 @@ public sealed partial class FolderView : Grid, ILookChanged
 
     private readonly GridViewColumn _typeColumn;
     private double _typeWidth;
+    /// <summary>The text size the columns were made for.</summary>
+    private double _textSize = Metrics.Now.TextBody;
     private readonly Dictionary<string, double> _typeTextWidths = new();
 
     /// <summary>The Type column is as wide as its longest value (and its header), not a fixed guess.</summary>
@@ -392,6 +394,16 @@ public sealed partial class FolderView : Grid, ILookChanged
     {
         Theme.Repaint(_grid); // not in the window while thumbnails are shown
         PaintMarquee();
+        if (_textSize != Metrics.Now.TextBody)
+        {
+            // dates and sizes stay readable: their columns, also ones the user has dragged, grow and shrink with the text
+            foreach (var column in _grid.Columns)
+                if (((column.Header as GridViewColumnHeader)?.Tag as SortColumn?) is SortColumn.Modified or SortColumn.Size) column.Width = Math.Round(column.ActualWidth > 0 ? column.ActualWidth * Metrics.Now.TextBody / _textSize : column.Width);
+            _textSize = Metrics.Now.TextBody;
+            _typeTextWidths.Clear();
+            FitTypeColumn(Items, reset: true);
+            if (Mode == ViewMode.Tiles) SetViewMode(Mode, TileSize, again: true);
+        }
         if (IsThisPC) List.Items.Refresh(); // the drives' usage bars
     }
 

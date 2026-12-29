@@ -30,7 +30,7 @@ public sealed partial class SettingsPage
     /// applied (scripts in previews, updates, archive limits).</summary>
     private static readonly System.Reflection.PropertyInfo[] Previewed = new[]
     {
-        nameof(AppSettings.Theme), nameof(AppSettings.Colour), nameof(AppSettings.Density), nameof(AppSettings.ShowExtensions), nameof(AppSettings.ShowHidden),
+        nameof(AppSettings.Theme), nameof(AppSettings.Colour), nameof(AppSettings.Density), nameof(AppSettings.TextSize), nameof(AppSettings.SidebarCollapsed), nameof(AppSettings.ShowExtensions), nameof(AppSettings.ShowHidden),
         nameof(AppSettings.ShowTabIcons), nameof(AppSettings.SidebarIcons), nameof(AppSettings.ShowQuickAccess), nameof(AppSettings.ShowFavourites),
         nameof(AppSettings.ShowRecent), nameof(AppSettings.HiddenQuickAccess), nameof(AppSettings.ViewTileSize), nameof(AppSettings.RememberFolderViews),
         nameof(AppSettings.ShowFileOperationLabels), nameof(AppSettings.ShowSecondaryToolbarLabels), nameof(AppSettings.HiddenToolbarButtons), nameof(AppSettings.ToolbarExtras),
@@ -67,11 +67,12 @@ public sealed partial class SettingsPage
     private void Track(string label, TextBox box, Func<AppSettings, string> from) => Track(label, () => box.Text.Trim(), from, v => box.Text = v);
     private void Track(string label, CheckBox box, Func<AppSettings, bool>? from = null) => Track(label, () => OnOff(box.IsChecked == true), true,
         from == null ? null : s => OnOff(from(s)), from == null ? null : s => box.IsChecked = from(s));
-    private void Track<T>(string label, ComboBox box, Func<AppSettings, T> from)
+    private void Track<T>(string label, Selector box, Func<AppSettings, T> from)
     {
         // a value that isn't offered reads as the first choice, as when the page is built
-        ComboBoxItem Item(AppSettings s) => box.Items.OfType<ComboBoxItem>().FirstOrDefault(i => Equals(i.Tag, from(s))) ?? (ComboBoxItem)box.Items[0];
-        Track(label, () => (box.SelectedItem as ComboBoxItem)?.Content as string ?? "", true, s => (string)Item(s).Content, s => box.SelectedItem = Item(s));
+        ListBoxItem Item(AppSettings s) => box.Items.OfType<ListBoxItem>().FirstOrDefault(i => Equals(i.Tag, from(s))) ?? (ListBoxItem)box.Items[0];
+        static string Text(object? item) => (item as ChoiceCard)?.Label ?? (item as ListBoxItem)?.Content as string ?? "";
+        Track(label, () => Text(box.SelectedItem), true, s => Text(Item(s)), s => box.SelectedItem = Item(s));
     }
     private static string OnOff(bool on) => on ? "on" : "off";
 
@@ -107,6 +108,19 @@ public sealed partial class SettingsPage
             }
         }
         finally { _syncing = false; }
+        ShowChanges();
+    }
+
+    /// <summary>The user collapsed or opened the sidebar with its own button, which applies at once: also over a choice made here.</summary>
+    internal void SidebarToggled()
+    {
+        if (!_tracking) return;
+        if (_held.Remove(nameof(AppSettings.SidebarCollapsed)) && _held.Count == 0) _settings.AppliedValues = null;
+        _syncing = true;
+        try { SidebarWidthChoice.Choose(_settings.SidebarCollapsed); } finally { _syncing = false; }
+        var width = _tracked.Single(t => t.Label == "Sidebar width");
+        if (width.Opened == width.Applied) width.Opened = width.Read();
+        width.Applied = width.Read();
         ShowChanges();
     }
 

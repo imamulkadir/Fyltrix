@@ -6,6 +6,8 @@ public enum SearchScope { Subfolders, CurrentFolder }
 public enum ThemeMode { Dark, Light, System }
 /// <summary>The colour of accents, selection and backgrounds, in dark and in light.</summary>
 public enum ThemeColour { Blue, Green, Amber }
+/// <summary>The size of text in Fyltrix's own windows.</summary>
+public enum TextSize { Normal, Small, Large }
 /// <summary>How much space rows and bars take.</summary>
 public enum Density { Default, Compact, Comfortable }
 /// <summary>The preview pane when Fyltrix starts: as it was left, or always on / off.</summary>
@@ -211,6 +213,7 @@ public sealed class AppSettings
     public ThemeColour Colour { get; set; }
     /// <summary>Applies when Fyltrix starts.</summary>
     public Density Density { get; set; }
+    public TextSize TextSize { get; set; }
     /// <summary>File names with their extension (report.pdf) or without (report), like Explorer's option.</summary>
     public bool ShowExtensions { get; set; } = true;
     public bool ShowTabIcons { get; set; } = true;

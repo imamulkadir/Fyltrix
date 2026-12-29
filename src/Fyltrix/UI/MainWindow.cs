@@ -79,7 +79,7 @@ public sealed partial class MainWindow : Window, IFolderHost, ILookChanged
         Background = Theme.Brush("Bg0");
         Foreground = Theme.Brush("Fg1");
         FontFamily = new FontFamily("Segoe UI");
-        FontSize = Metrics.Now.TextBody;
+        this.TextSized(13);
         UseLayoutRounding = true;
         TextOptions.SetTextFormattingMode(this, TextFormattingMode.Display);
 

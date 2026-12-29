@@ -10,8 +10,27 @@ internal sealed record Metrics
 {
     public static Metrics Now { get; private set; } = new();
 
-    /// <summary>Chooses the density (before <see cref="Theme.Apply"/>, whose styles read it; once at startup).</summary>
-    public static void Use(Density density) => Now = density switch
+    /// <summary>Chooses the density and the text size (before <see cref="Theme.Apply"/>, whose styles read them).</summary>
+    public static void Use(Density density, TextSize text = TextSize.Normal) => Now = For(density, text);
+
+    /// <summary>The sizes of any density and text size, for the samples in Settings.</summary>
+    public static Metrics For(Density density, TextSize text)
+    {
+        var m = Of(density) with { Density = density, TextSize = text };
+        return text switch
+        {
+            TextSize.Small => m with { TextBody = 12, TextSmall = 11.5, TextCaption = 10.5 },
+            TextSize.Large => m with { TextBody = 15, TextSmall = 14, TextCaption = 13 },
+            _ => m,
+        };
+    }
+
+    public Density Density { get; private init; }
+    public TextSize TextSize { get; private init; }
+    /// <summary>A size meant for normal text, at the chosen text size.</summary>
+    public double Scaled(double size) => TextSize == TextSize.Normal ? size : Math.Round(size * TextBody / 13 * 2) / 2;
+
+    private static Metrics Of(Density density) => density switch
     {
         Density.Compact => new()
         {

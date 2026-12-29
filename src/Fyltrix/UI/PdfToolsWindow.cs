@@ -143,7 +143,7 @@ public sealed class PdfToolsWindow : ToolWindow
         _details.Children.Add(Dialogs.Heading("Document"));
         void Row(string k, string v)
         {
-            _details.Children.Add(new TextBlock { Text = k, Foreground = Theme.Brush("Fg2"), FontSize = 11.5 });
+            _details.Children.Add(new TextBlock { Text = k, Foreground = Theme.Brush("Fg2") }.TextSized(11.5));
             _details.Children.Add(new TextBlock { Text = v, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 8) });
         }
         Row("Pages", _info.Pages.ToString());

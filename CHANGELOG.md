@@ -10,9 +10,12 @@ The release workflow uses that exact section as the GitHub release notes.
 
 - PowerPoint previews have a Text button that shows the text of the slides, to select and copy it. Without PowerPoint installed, the text is shown right away.
 - Ctrl+C in a picture preview copies the picture.
+- Settings > Appearance has a text size: small, normal or large.
+- Settings > Sidebar can collapse the sidebar to icons.
 
 ### Changed
 
+- Settings shows the choices for theme, colour, sizes, sidebar icons and the default view as cards with a picture of the result.
 - Renaming a file ends as in File Explorer: a click anywhere else, another tab or another program renames it. Only Esc cancels.
 - The right-click menu of the address bar and all other text boxes matches the theme.
 - A name that can't be used stays in the box to be corrected, with the reason, instead of being lost.

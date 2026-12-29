@@ -4,6 +4,20 @@ Keep this file current. An agent resuming after context compaction should read i
 
 ## Current state (read first)
 
+### Settings with cards, and a text size (2026-12-29)
+
+Status: **Complete locally; owner review pending.** Based on `44e12e8`. Fourth of the owner's six steps. The owner chose from three clickable mock-ups: cards, a new text size, and one size setting for tabs, address bar, toolbar and rows as before.
+
+- **Cards** replace the lists for theme, colour, size of rows and bars (Appearance), icons (Sidebar) and the default view (Views). Each shows a small picture of the result.
+- **New: Text size** (Small, Normal, Large) for Fyltrix's own windows, menus and tooltips. Date and size columns and the space under thumbnails grow with it. File previews keep their own size.
+- **New in Settings: sidebar width** (Full, Icons only). The sidebar's own button still applies at once, also while Settings is open.
+- **The pictures can't differ from the window:** `ChoiceSamples.cs` draws them with the palettes of `Theme` and the sizes of `Metrics`, and draws them again when the look changes. The sidebar card shows this PC's own places and Windows' own icons.
+- **Keyboard and screen readers:** `ChoiceCards` is a list with one chosen item: arrow keys choose, the name is read out, the picture is not. Cards wrap in a narrow window.
+- **Saving:** Apply, Save, Close, the question about unsaved changes, reset, search and live preview work as before. Two things are added to what is previewed: `TextSize` (new setting, Normal by default) and `SidebarCollapsed` (existed). No setting was renamed or removed.
+- **Speed**, medians of nine, last commit and now: opening Settings 39 to 44 ms, now 81 to 94 ms; changing the theme with Settings open 124 to 135 ms, now 172 to 178 ms.
+- **Tests:** 11 new (`ChoiceCardsTests`). All 793 application tests passed; 47 of them again with windows limited to 1040 x 784. Pictures of all three pages in three looks, and of large text, were looked at.
+- **Not checked:** real mouse and keyboard on the screen, Windows display scaling with large text, and a screen reader.
+
 ### Themed right-click menu in the address bar (2026-12-29)
 
 Status: **Complete locally; owner review pending.** Third of the owner's six steps. Made while "Copying from the preview" was still uncommitted; the two share only documentation files.
@@ -38,7 +52,7 @@ Status: **Complete locally; owner review pending.** Based on `682b444`. First of
 1. Inline rename: this entry.
 2. Ctrl+C copies highlighted text in every preview, not only PDF: done, see "Copying from the preview".
 3. Themed right-click menu in the address bar, and in all text boxes: done, see "Themed right-click menu in the address bar".
-4. Visual previews in Settings. Not started.
+4. Visual previews in Settings: done, see "Settings with cards, and a text size".
 5. Reorganized file context menu; no command may be lost. Not started.
 6. Consistent taskbar icon. Not started. Known: an update from inside Fyltrix keeps the old launcher, whose logo shortcuts and pins show.
 

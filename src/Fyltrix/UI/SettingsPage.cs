@@ -45,10 +45,13 @@ public sealed partial class SettingsPage : Grid, ITabContent
     internal Dictionary<string, CheckBox> NewTypeChecks { get; } = new();
     internal IReadOnlyList<IdeEntry> IdeItems => _ides;
     internal TabControl Tabs { get; } = new();
-    internal ComboBox DefaultView { get; }
-    internal ComboBox SidebarIconChoice { get; }
-    internal ComboBox ColourChoice { get; }
-    internal ComboBox DensityChoice { get; }
+    internal ChoiceCards DefaultView { get; }
+    internal ChoiceCards SidebarIconChoice { get; }
+    internal ChoiceCards SidebarWidthChoice { get; }
+    internal ChoiceCards ThemeChoice { get; }
+    internal ChoiceCards ColourChoice { get; }
+    internal ChoiceCards DensityChoice { get; }
+    internal ChoiceCards TextSizeChoice { get; }
     internal Button ResetViewsButton { get; }
     /// <summary>Asks before "Reset all folder views" (tests answer it themselves).</summary>
     internal Func<int, bool> ConfirmResetViews { get; set; }
@@ -81,16 +84,25 @@ public sealed partial class SettingsPage : Grid, ITabContent
 
         // ---------------------------------------------------------------- Appearance
         var look = Page("Appearance");
-        var theme = Dialogs.Combo(new[] { ("Dark", Core.ThemeMode.Dark), ("Light", Core.ThemeMode.Light), ("Same as Windows", Core.ThemeMode.System) }, s.Theme);
-        theme.Width = 220; theme.HorizontalAlignment = HorizontalAlignment.Left;
-        ColourChoice = Dialogs.Combo(new[] { ("Blue", ThemeColour.Blue), ("Green", ThemeColour.Green), ("Amber", ThemeColour.Amber) }, s.Colour);
-        DensityChoice = Dialogs.Combo(new[] { ("Compact", Density.Compact), ("Default", Density.Default), ("Comfortable", Density.Comfortable) }, s.Density);
-        foreach (var box in new[] { ColourChoice, DensityChoice }) { box.Width = 220; box.HorizontalAlignment = HorizontalAlignment.Left; }
-        look.Children.Add(Dialogs.Field("Theme", theme));
-        look.Children.Add(Dialogs.Field("Colour", ColourChoice));
-        look.Children.Add(Dialogs.Field("Size of rows and bars", DensityChoice));
+        ThemeChoice = new ChoiceCards("Theme", 150).Add("Light", Core.ThemeMode.Light, () => ChoiceSamples.ForTheme(Core.ThemeMode.Light))
+            .Add("Dark", Core.ThemeMode.Dark, () => ChoiceSamples.ForTheme(Core.ThemeMode.Dark))
+            .Add("Same as Windows", Core.ThemeMode.System, () => ChoiceSamples.ForTheme(Core.ThemeMode.System)).Choose(s.Theme);
+        ColourChoice = new ChoiceCards("Colour", 150);
+        foreach (var c in new[] { ThemeColour.Blue, ThemeColour.Green, ThemeColour.Amber }) ColourChoice.Add(c.ToString(), c, () => ChoiceSamples.ForColour(c));
+        ColourChoice.Choose(s.Colour);
+        DensityChoice = new ChoiceCards("Size of rows and bars", 150);
+        foreach (var d in new[] { Density.Compact, Density.Default, Density.Comfortable }) DensityChoice.Add(d.ToString(), d, () => ChoiceSamples.ForDensity(d));
+        DensityChoice.Choose(s.Density);
+        TextSizeChoice = new ChoiceCards("Text size", 150);
+        foreach (var x in new[] { TextSize.Small, TextSize.Normal, TextSize.Large }) TextSizeChoice.Add(x.ToString(), x, () => ChoiceSamples.ForText(x));
+        TextSizeChoice.Choose(s.TextSize);
         look.Children.Add(Dialogs.Note("Changes show at once. Apply or Save keeps them."));
-        Track("Theme", theme, s => s.Theme); Track("Colour", ColourChoice, s => s.Colour); Track("Size of rows and bars", DensityChoice, s => s.Density);
+        look.Children.Add(Cards("Theme", ThemeChoice));
+        look.Children.Add(Cards("Colour", ColourChoice));
+        look.Children.Add(Cards("Size of rows and bars", DensityChoice));
+        look.Children.Add(Cards("Text size", TextSizeChoice));
+        Track("Theme", ThemeChoice, s => s.Theme); Track("Colour", ColourChoice, s => s.Colour); Track("Size of rows and bars", DensityChoice, s => s.Density); Track("Text size", TextSizeChoice, s => s.TextSize);
+        look.Children.Add(Spaced(Dialogs.Heading("Files and tabs")));
         var ext = Check(look, "Show file extensions (report.pdf rather than report)", s => s.ShowExtensions);
         var hidden = Check(look, "Show hidden files", s => s.ShowHidden);
         var tabIcons = Check(look, "Show folder icons in tabs", s => s.ShowTabIcons);
@@ -101,9 +113,10 @@ public sealed partial class SettingsPage : Grid, ITabContent
         look.Children.Add(Dialogs.Note("A hidden preview pane gives its memory back after half a minute; showing it again takes about a second the first time."));
         saves.Add((s, _) =>
         {
-            s.Theme = Dialogs.Selected<Core.ThemeMode>(theme);
+            s.Theme = Dialogs.Selected<Core.ThemeMode>(ThemeChoice);
             s.Colour = Dialogs.Selected<ThemeColour>(ColourChoice);
             s.Density = Dialogs.Selected<Density>(DensityChoice);
+            s.TextSize = Dialogs.Selected<TextSize>(TextSizeChoice);
             s.ShowExtensions = ext.IsChecked == true;
             s.ShowHidden = hidden.IsChecked == true;
             s.ShowTabIcons = tabIcons.IsChecked == true;
@@ -149,10 +162,15 @@ public sealed partial class SettingsPage : Grid, ITabContent
 
         // ---------------------------------------------------------------- Sidebar: Quick access, Favourites, Recent
         var side = Page("Sidebar");
-        SidebarIconChoice = Dialogs.Combo(new[] { ("Theme colour", SidebarIconStyle.ThemeColour), ("Multicolour", SidebarIconStyle.Multicolour), ("Windows icons", SidebarIconStyle.Windows) }, s.SidebarIcons);
-        SidebarIconChoice.Width = 220; SidebarIconChoice.HorizontalAlignment = HorizontalAlignment.Left;
-        side.Children.Add(Dialogs.Field("Icons", SidebarIconChoice));
-        Track("Sidebar icons", SidebarIconChoice, s => s.SidebarIcons);
+        SidebarIconChoice = new ChoiceCards("Sidebar icons", 150).Add("Theme colour", SidebarIconStyle.ThemeColour, () => ChoiceSamples.ForSidebarIcons(SidebarIconStyle.ThemeColour))
+            .Add("Multicolour", SidebarIconStyle.Multicolour, () => ChoiceSamples.ForSidebarIcons(SidebarIconStyle.Multicolour))
+            .Add("Windows icons", SidebarIconStyle.Windows, () => ChoiceSamples.ForSidebarIcons(SidebarIconStyle.Windows)).Choose(s.SidebarIcons);
+        SidebarWidthChoice = new ChoiceCards("Sidebar width", 150).Add("Full", false, () => ChoiceSamples.ForSidebarWidth(false))
+            .Add("Icons only", true, () => ChoiceSamples.ForSidebarWidth(true)).Choose(s.SidebarCollapsed);
+        side.Children.Add(Cards("Icons", SidebarIconChoice));
+        side.Children.Add(Cards("Width", SidebarWidthChoice));
+        Track("Sidebar icons", SidebarIconChoice, s => s.SidebarIcons); Track("Sidebar width", SidebarWidthChoice, s => s.SidebarCollapsed);
+        ShowWindowsIcons();
         side.Children.Add(Spaced(Dialogs.Heading("Sections")));
         var showQuick = Check(side, "Quick access", s => s.ShowQuickAccess, first: true);
         var showFav = Check(side, "Favourites", s => s.ShowFavourites);
@@ -187,6 +205,7 @@ public sealed partial class SettingsPage : Grid, ITabContent
         saves.Add((s, _) =>
         {
             s.SidebarIcons = Dialogs.Selected<SidebarIconStyle>(SidebarIconChoice);
+            s.SidebarCollapsed = Dialogs.Selected<bool>(SidebarWidthChoice);
             s.ShowQuickAccess = showQuick.IsChecked == true;
             s.ShowFavourites = showFav.IsChecked == true;
             s.ShowRecent = showRecent.IsChecked == true;
@@ -198,11 +217,11 @@ public sealed partial class SettingsPage : Grid, ITabContent
 
         // ---------------------------------------------------------------- Views
         var views = Page("Views");
-        DefaultView = Dialogs.Combo(new[] { ("Details", 0), ("Small icons", 48), ("Medium icons", 96), ("Large icons", 160), ("Extra large icons", 256) },
-            AppSettings.IsView(s.ViewTileSize) ? s.ViewTileSize : 0);
-        DefaultView.Width = 200;
-        DefaultView.HorizontalAlignment = HorizontalAlignment.Left;
-        views.Children.Add(Dialogs.Field("Default view", DefaultView));
+        DefaultView = new ChoiceCards("Default view", 128);
+        foreach (var (text, size) in new[] { ("Details", 0), ("Small icons", 48), ("Medium icons", 96), ("Large icons", 160), ("Extra large icons", 256) })
+            DefaultView.Add(text, size, () => ChoiceSamples.ForView(size));
+        DefaultView.Choose(s.ViewTileSize);
+        views.Children.Add(Cards("Default view", DefaultView));
         Track("Default view", DefaultView, s => AppSettings.IsView(s.ViewTileSize) ? s.ViewTileSize : 0);
         var perFolder = Check(views, "Remember a view for each folder (otherwise the default view is used everywhere)", s => s.RememberFolderViews);
         views.Children.Add(Dialogs.Note("Each folder keeps the view you choose for it (View menu, Ctrl+Shift+1…6, Ctrl + mouse wheel). " +
@@ -250,7 +269,7 @@ public sealed partial class SettingsPage : Grid, ITabContent
         views.Children.Add(Dialogs.Field("Sort folders by (new tabs; a column header changes it for that tab)", sortRow));
         saves.Add((s, _) =>
         {
-            s.ViewTileSize = DefaultView.SelectedItem is ComboBoxItem { Tag: int v } ? v : 0; // folders with their own view keep it
+            s.ViewTileSize = Dialogs.Selected<int>(DefaultView); // folders with their own view keep it
             s.RememberFolderViews = perFolder.IsChecked == true;
             s.DefaultSort = Dialogs.Selected<string>(sortCol);
             s.DefaultSortAscending = Dialogs.Selected<bool>(sortDir);
@@ -485,6 +504,23 @@ public sealed partial class SettingsPage : Grid, ITabContent
         return cb;
     }
 
+    /// <summary>A heading above cards, as one row for the search.</summary>
+    private static StackPanel Cards(string heading, ChoiceCards cards)
+    {
+        var title = Dialogs.Heading(heading);
+        title.Margin = new Thickness(0, 10, 0, 6);
+        return new StackPanel { Children = { title, cards } };
+    }
+
+    /// <summary>Draws the "Windows icons" card again when Windows has answered; until then it shows line icons.</summary>
+    private async void ShowWindowsIcons()
+    {
+        var paths = LocationIcons.QuickAccess().Take(5).Select(p => p.Path).Where(p => !SidebarIcons.TryGetWindows(p, out _)).ToList();
+        if (paths.Count == 0) return;
+        await SidebarIcons.LoadWindowsAsync(paths);
+        foreach (var card in SidebarIconChoice.Items.OfType<ChoiceCard>()) (card.Content as ChoiceSample)?.LookChanged();
+    }
+
     private static FrameworkElement Spaced(FrameworkElement e)
     {
         e.Margin = new Thickness(e.Margin.Left, Math.Max(e.Margin.Top, 14), e.Margin.Right, e.Margin.Bottom);
@@ -535,9 +571,9 @@ public sealed partial class SettingsPage : Grid, ITabContent
             row.Children.Add(top);
             row.Children.Add(new TextBlock
             {
-                Text = $"{e.Program}   {e.Arguments}", Foreground = Theme.Brush("Fg3"), FontSize = 11.5, Margin = new Thickness(22, 1, 0, 0),
+                Text = $"{e.Program}   {e.Arguments}", Foreground = Theme.Brush("Fg3"), Margin = new Thickness(22, 1, 0, 0),
                 TextTrimming = TextTrimming.CharacterEllipsis, ToolTip = $"{e.Program} {e.Arguments}",
-            });
+            }.TextSized(11.5));
             var item = new ListBoxItem { Content = row, Tag = e };
             _ideList.Items.Add(item);
             if (ReferenceEquals(e, select)) _ideList.SelectedItem = item;
@@ -615,7 +651,7 @@ public sealed partial class SettingsPage : Grid, ITabContent
         void Header(string text) => list.Items.Add(new ListBoxItem
         {
             IsEnabled = false, Focusable = false,
-            Content = new TextBlock { Text = text.ToUpperInvariant(), FontSize = 11, FontWeight = FontWeights.SemiBold, Foreground = Theme.Brush("Fg3"), Margin = new Thickness(0, 6, 0, 2) },
+            Content = new TextBlock { Text = text.ToUpperInvariant(), FontWeight = FontWeights.SemiBold, Foreground = Theme.Brush("Fg3"), Margin = new Thickness(0, 6, 0, 2) }.TextSized(11),
         });
         void Row(string key, string name, string ext, bool isChecked)
         {
