@@ -6,6 +6,10 @@ The release workflow uses that exact section as the GitHub release notes.
 
 ## [Unreleased]
 
+## [0.1.17] - 2026-12-29
+
+Two folders side by side, and several Fyltrix windows that no longer undo each other's changes.
+
 ### Added
 
 - Two folders side by side in a tab: the new button left of Settings, or Ctrl+Shift+D. Each side has its own address bar, search and history. Copy, paste and all other commands act on the side you clicked last; F6 goes to the other one. Drag files from one side to the other.

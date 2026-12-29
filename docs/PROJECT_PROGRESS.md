@@ -1,5 +1,16 @@
 # Installation and update infrastructure progress
 
+## Release 0.1.17 prepared (2026-12-29)
+
+Status: **Prepared locally. The owner commits, runs the Release workflow, tags, uploads and publishes** ([RELEASING.md](RELEASING.md)). Based on `624ad24`.
+
+- **Contents:** several running copies no longer undo each other's changes, and two folders side by side. Notes: `CHANGELOG.md`, 0.1.17. `Set-ReleaseVersion.ps1` and `Test-Release.ps1` passed. 0.1.17 is unused online; the latest release is 0.1.16.
+- **Tests with version 0.1.17 and windows limited to 1040 x 784**, as on GitHub's computers: application 835 of 836, updater 136, packaging 39, installer script 10, release scripts 14. The self-contained application was published and reports 0.1.17.
+- **The one failure:** `MenuInventoryTests.Submenus_open…` (Light, Large): the menu had closed by itself during the test, while four test programs ran at the same time. Cause unknown. It then passed 10 of 10 times on this code and 10 of 10 on the code before two folders side by side, partly in parallel again. If the Release run shows it, run it again.
+- **New tests looked through** for what depends on the computer (menus of Windows, installed programs, screen size), the cause of the failed first runs of 0.1.14 and 0.1.16: nothing found.
+- **Settings:** two new, `SecondFolders` and `SideSplit`. None renamed or removed. Launcher, updater, Setup and workflow are unchanged.
+- **Good to know:** while a copy of 0.1.16 or older still runs beside 0.1.17, that one can still overwrite the settings.
+
 ## Two folders side by side (2026-12-29)
 
 Status: **Complete locally; owner review pending.** Based on `d6f0748`. Roadmap Stage 2A. The owner chose from three clickable mock-ups: an address bar on each side, set per tab, both folders back after a restart, and **no new buttons for copying or moving**: the existing commands act on the side with the focus.
