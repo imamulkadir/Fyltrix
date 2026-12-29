@@ -138,6 +138,9 @@ public class ChoiceCardsTests
     public void Text_size_shows_at_once_is_dropped_on_discard_and_kept_on_apply() => WithSettings((t, w, page) =>
     {
         Assert.Equal(13, w.FontSize);
+        var normal = new ContextMenu();
+        normal.BeginInit(); normal.EndInit();
+        Assert.Equal(14, normal.FontSize); // the owner's choice for menus
         page.TextSizeChoice.SelectedIndex = 2;
         Sta.WaitUntil(() => w.FontSize == 15, "large text");
         Assert.Contains("Text size: Normal \u2192 Large", page.UnsavedChanges);
@@ -145,7 +148,7 @@ public class ChoiceCardsTests
         Assert.Equal(15, (double)page.GetValue(System.Windows.Documents.TextElement.FontSizeProperty));
         var menu = new ContextMenu();
         menu.BeginInit(); menu.EndInit(); // finds its style
-        Assert.True(menu.FontSize > SystemFonts.MenuFontSize);
+        Assert.Equal(16, menu.FontSize);
         page.CloseWithoutAsking = true;
         page.Close();
         Sta.WaitUntil(() => w.FontSize == 13, "back to normal");

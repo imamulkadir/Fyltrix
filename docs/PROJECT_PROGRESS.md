@@ -12,7 +12,10 @@ Status: **Complete locally; owner review pending.** Based on `8569589`. Fifth of
 - **Small screens:** submenus instead of columns, so that commands keep their place. A menu higher than the room now scrolls; before, its end was cut off.
 - **Unchanged:** menus inside archives, the sidebar's menus, tab menus.
 - **Tests:** 6 new. Tests that looked for captions which are shorter now look for command IDs. 798 of 799 application tests passed; `PdfCommentsListTests`, known to fail at random under load, failed once and was run again alone (see the regression matrix).
-- **Not checked:** real mouse and keyboard on the screen, submenus near the screen edges, display scaling and a second monitor.
+- **Menu text 14** (added after `23dd308`, the owner's choice): all right-click and drop-down menus, 12 before; 13 with small and 16 with large text. The menus are therefore a little higher than above: file about 368 px, folder 367, empty space 327. 798 of 799 application tests passed with it; `PdfCommentSyncTests`, known to fail at random, failed once and passed three times alone.
+- **Checked on the screen** with the owner's permission, with real mouse and keyboard on a separate copy with sample files: 33 of 33 checks. Submenus under the pointer without running anything, label, compress, copy path, the question before deleting permanently, picture, folder and empty space, Shift+F10 and arrow keys, right and bottom screen edges, a maximized window.
+- **Not checked:** display scaling and a second monitor.
+- **Known, looks only:** a submenu that opens to the left covers the icons of the menu beside it.
 
 ## Settings with cards, and a text size (2026-12-29)
 

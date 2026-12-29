@@ -330,7 +330,10 @@ public static class Theme
         (o as ILookChanged)?.LookChanged();
     }
 
-    /// <summary>Menus and tooltips have the text size of Windows; a size chosen in Settings makes them larger or smaller by as much.</summary>
+    /// <summary>Text in menus: 14 at normal text size (the owner's choice), or what Windows uses where that is set larger.</summary>
+    private static string MenuText => FormattableString.Invariant($"{Metrics.Now.Scaled(Math.Max(14, SystemFonts.MenuFontSize))}");
+
+    /// <summary>Tooltips have the text size of Windows; a size chosen in Settings makes them larger or smaller by as much.</summary>
     private static string SystemText(double size) => Metrics.Now.TextSize == Core.TextSize.Normal ? ""
         : FormattableString.Invariant($"\n  <Setter Property=\"FontSize\" Value=\"{Metrics.Now.Scaled(size)}\"/>");
 
@@ -536,7 +539,8 @@ public static class Theme
         // Context menus (flat, no submenus)
         yield return $@"
 <Style TargetType=""ContextMenu"">
-  <Setter Property=""Foreground"" Value=""{C("Fg1")}""/>{SystemText(SystemFonts.MenuFontSize)}
+  <Setter Property=""Foreground"" Value=""{C("Fg1")}""/>
+  <Setter Property=""FontSize"" Value=""{MenuText}""/>
   <Setter Property=""Template"">
     <Setter.Value>
       <ControlTemplate TargetType=""ContextMenu"">

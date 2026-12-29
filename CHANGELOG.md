@@ -16,6 +16,7 @@ The release workflow uses that exact section as the GitHub release notes.
 ### Changed
 
 - The right-click menu for files, folders and empty space is shorter and grouped: Open in, Send to, Tags and labels, and Tools are submenus. All commands are still there.
+- Text in menus is larger.
 - Settings shows the choices for theme, colour, sizes, sidebar icons and the default view as cards with a picture of the result.
 - Renaming a file ends as in File Explorer: a click anywhere else, another tab or another program renames it. Only Esc cancels.
 - The right-click menu of the address bar and all other text boxes matches the theme.
