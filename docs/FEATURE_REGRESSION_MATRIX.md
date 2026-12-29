@@ -28,6 +28,7 @@ Build (Release): 0 errors, 4 known warnings (three `CS8602`, one `WFAC010`).
 | `PdfCommentSyncTests.Native_pdfs_synchronize_both_directions…` *(found in Stage 0.5)* | PDF scroll position not reached in time | .NET 8: 2 of 8 failed; .NET 10: 0 of 8, plus 1 of 3 earlier |
 | `PdfCommentsUiTests.Preview_shows_a_Comments_button…` *(found in Stage 1B)* | Showing the place of a comment did not finish within 30 s, once | 11 of 11 passed on `bff0753`, 11 of 11 with Stage 1B |
 | `PdfAnnotationRevealTests.Every_comment_is_scrolled_into_view…` *(found in Stage 1C)* | The scroll position could not be confirmed, once | 8 of 8 passed on `bff0753`, 8 of 8 with Stage 1C |
+| `MediaUiTests.Avi_plays_in_the_native_media_foundation_player` *(release run of 0.1.15)* | The video did not open within 15 s on the GitHub machine, once | Passed in the re-run and in the run before |
 
 Commands (repository root):
 

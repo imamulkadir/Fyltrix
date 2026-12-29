@@ -1,5 +1,15 @@
 # Installation and update infrastructure progress
 
+## Release 0.1.15 published (2026-12-29)
+
+Status: **Published by the owner as Latest at 10:07 UTC.** Tag `v0.1.15` at `b513c7f`.
+
+- **Runs:** the manual run 52491477892 was green on that commit. The tag run 52493724620 failed first because `MediaUiTests.Avi_plays_in_the_native_media_foundation_player` did not open its video within 15 s; the owner's re-run was green.
+- **Signing key** restored from the encrypted backup after the PC reset, and compared with the pinned public key.
+- **Checked before signing:** checksums, provenance of ZIP and Setup for this tag and commit, ZIP contents, versions, the new logo in launcher, application and Setup, and the notes.
+- **Checked after publication:** six files; manifest and signature are byte for byte the signed ones; the public check offers 0.1.15 to 0.1.13 and 0.1.14, and reports 0.1.15 as up to date.
+- **Open:** a real update of an installed 0.1.14 from inside Fyltrix. This PC has a fresh installation of 0.1.15, made with Setup.
+
 ## Release 0.1.15: first Release run failed in the tests (2026-12-29)
 
 The run on `e605f35` (52484035532) stopped at the test step. Its test names need a GitHub sign-in, so the cause was found by limiting test windows to 1040 x 784 here, as on the runner's small screen: two new tests assumed a larger window.
