@@ -15,12 +15,12 @@ public class CommandIdTests
         bool Is(params string[] all) => all.Contains(h, StringComparer.OrdinalIgnoreCase);
         bool Starts(string p) => h.StartsWith(p, StringComparison.OrdinalIgnoreCase);
         return Is("Open in new tab") ? "newtab" : Is("Open with…", "Open with default app") ? "openwith" : Is("Run as administrator") ? "runas"
-            : Is("Show in File Explorer", "Open in File Explorer") ? "explorer" : Starts("Open in ") ? "ide" : Is("Open terminal here") ? "terminal"
-            : Is("Open Git Bash here") ? "gitbash" : Is("Open file location") ? "location" : Is("Quick view") ? "quickview" : Starts("Compare ") ? "compare"
-            : Is("Copy") ? "copy" : Is("Send to") ? "sendto" : Is("Copy path", "Copy folder path", "Copy archive path") ? "copypath"
+            : Is("Show in File Explorer", "Open in File Explorer", "File Explorer") ? "explorer" : Starts("Open in ") ? "ide" : Is("Open terminal here", "Terminal") ? "terminal"
+            : Is("Open Git Bash here", "Git Bash") ? "gitbash" : Is("Open file location") ? "location" : Is("Quick view") ? "quickview" : Starts("Compare ") ? "compare"
+            : Is("Copy") ? "copy" : Is("Desktop (create shortcut)", "Send to Desktop (create shortcut)") ? "sendto" : Is("Copy path", "Copy folder path", "Copy archive path") ? "copypath"
             : Is("Delete permanently") ? "deletepermanently" : Starts("Unblock") ? "unblock"
             : Is("Add to Favourites", "Add all to Favourites", "Add folder to Favourites", "Remove from Favourites") ? "favourite"
-            : Is("Compress", "Archive") ? "compress" : Starts("Extract ") ? "extract" : Is("Tags…", "Label") ? "tags" : Is("Batch rename…") ? "batchrename"
+            : Is("Compress", "Archive") ? "compress" : Starts("Extract ") ? "extract" : Is("Tags…", "Label") || Enum.TryParse<Core.Tools.ColorLabel>(h, out _) || Is("No label") ? "tags" : Is("Batch rename…") ? "batchrename"
             : Starts("Find duplicates") ? "duplicates" : Is("Folder sizes…") ? "foldersizes" : Is("Checksums…") ? "checksums" : Is("Convert…") ? "convert"
             : Is("PDF tools…") || Starts("Merge ") && h.Contains("PDF") ? "pdf" : Is("Share on this network…") ? "share" : Is("Actions") ? "actions"
             : Is("Advanced search here…") ? "advancedsearch" : Is("Properties") ? "properties" : null;
@@ -43,9 +43,12 @@ public class CommandIdTests
                 var seen = new HashSet<string>();
                 void Check(ContextMenu menu)
                 {
-                    foreach (var item in menu.Items.OfType<MenuItem>().Where(i => i.Header is string))
+                    // an entry of a group can be hidden as if it stood in the menu itself; the group is not a command
+                    static IEnumerable<MenuItem> Entries(ItemsControl c) => c.Items.OfType<MenuItem>().SelectMany(i => MenuGroup.IsGroup(i) ? Entries(i) : new[] { i });
+                    foreach (var item in Entries(menu).Where(i => i.Header is string))
                     {
                         var caption = (string)item.Header;
+                        if (CommandId.Of(item) == "open-in-ide") { Assert.Equal("ide", ContextMenuActions.IdFor(item)); continue; } // named after the program
                         Assert.True(CommandId.Of(item) != null, $"'{caption}' has no ID");
                         Assert.True(ByCaption(caption) == ContextMenuActions.IdFor(item), $"'{caption}': {ContextMenuActions.IdFor(item)}, was {ByCaption(caption)}");
                         if (ContextMenuActions.IdFor(item) is { } id) seen.Add(id);

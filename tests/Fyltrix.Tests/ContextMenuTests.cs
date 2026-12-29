@@ -230,7 +230,9 @@ public class IdeIntegrationTests
 public class ContextMenuUiTests
 {
     private static bool IsIdeItem(MenuItem m) =>
-        m.Header is string h && h.StartsWith("Open in ") && h is not ("Open in new tab" or "Open in File Explorer");
+        CommandId.Of(m) == "open-in-ide";
+
+    private static List<string> IdeNames(ContextMenu menu) => MainWindowUiTests.AllItems(menu).Where(IsIdeItem).Select(m => (string)m.Header).ToList();
 
     private static IdeEntry Ide(string id, string name, string program) => new() { Id = id, Name = name, Program = program };
 
@@ -273,22 +275,21 @@ public class ContextMenuUiTests
                 var folder = view.Items.Single(i => i.Name == "My Project");
                 var file = view.Items.Single(i => i.Name == "notes.txt");
 
-                // one IDE: a direct item, on a folder, on the empty area and on a sidebar place; never on a file
-                MainWindowUiTests.Item(w.BuildContextMenu(view, new List<FileItem> { folder }), "Open in Visual Studio Code");
-                MainWindowUiTests.Item(w.BuildContextMenu(view, new List<FileItem>()), "Open in Visual Studio Code");
+                // one IDE: in "Open in" on a folder, and on the empty area, a direct item on a sidebar place; never on a file
+                Assert.Equal(new[] { "Visual Studio Code" }, IdeNames(w.BuildContextMenu(view, new List<FileItem> { folder })));
+                Assert.Equal(new[] { "Visual Studio Code" }, IdeNames(w.BuildContextMenu(view, new List<FileItem>())));
                 Assert.DoesNotContain(MainWindowUiTests.AllItems(w.BuildContextMenu(view, new List<FileItem> { file })), m => IsIdeItem(m));
                 Assert.NotNull(w.IdeMenuItem(t.Path));
 
-                // two IDEs: a submenu; a disabled one is hidden; the same program twice is listed once
+                // two IDEs: both, one after the other; a disabled one is hidden; the same program twice is listed once
                 w.Settings.Ides = new List<IdeEntry>
                 {
                     new() { Id = "custom-a", Name = "IntelliJ IDEA", Program = idea, IsCustom = true },
                     new() { Id = "custom-b", Name = "IDEA copy", Program = idea, IsCustom = true },
                 };
                 var menu = w.BuildContextMenu(view, new List<FileItem> { folder });
-                var sub = MainWindowUiTests.Item(menu, "Open in IDE");
-                Assert.Equal(new[] { "IntelliJ IDEA", "Visual Studio Code" }, MainWindowUiTests.AllItems(sub).Select(m => (string)m.Header));
-                Assert.Single(MainWindowUiTests.AllItems(menu), m => (m.Header as string) == "Open in IDE");
+                Assert.Equal(new[] { "IntelliJ IDEA", "Visual Studio Code" }, IdeNames(menu));
+                Assert.Single(MainWindowUiTests.AllItems(menu), m => (m.Header as string) == "Open in");
                 Sta.Render(w, "ide-menu");
 
                 w.Settings.Ides.Add(new IdeEntry { Id = "vscode", Name = "Visual Studio Code", Program = exe, Enabled = false });
@@ -400,7 +401,7 @@ public class ContextMenuUiTests
                 Assert.True(s.TrySave());
                 s.Close();
 
-                var names = MainWindowUiTests.AllItems(MainWindowUiTests.Item(w.BuildContextMenu(w.View!, new List<FileItem>()), "Open in IDE")).Select(m => (string)m.Header).ToList();
+                var names = IdeNames(w.BuildContextMenu(w.View!, new List<FileItem>()));
                 Assert.Equal(new[] { "IntelliJ IDEA", "My Editor" }, names);
 
                 var saved = AppSettings.Load().Ides;

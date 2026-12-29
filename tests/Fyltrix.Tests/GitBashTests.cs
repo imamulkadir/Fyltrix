@@ -102,7 +102,7 @@ public class GitBashTests
                 w.StartProcessForTest = started.Add;
                 var view = w.View!;
                 List<FileItem> Items(params string[] names) => view.Items.Where(i => names.Contains(i.Name)).ToList();
-                MenuItem? Find(IList<FileItem> sel) => MainWindowUiTests.AllItems(w.BuildContextMenu(view, sel)).FirstOrDefault(m => m.Header as string == "Open Git Bash here");
+                MenuItem? Find(IList<FileItem> sel) => MainWindowUiTests.AllItems(w.BuildContextMenu(view, sel)).FirstOrDefault(m => CommandId.Of(m) == "open-git-bash");
 
                 // Background: opens the folder being shown.
                 var background = Find(new List<FileItem>());
@@ -129,7 +129,7 @@ public class GitBashTests
                 Assert.Null(Find(new List<FileItem>()));
                 Assert.Null(Find(Items("my repo (ü) & co")));
                 // The existing terminal action is unchanged.
-                Assert.Contains(MainWindowUiTests.AllItems(w.BuildContextMenu(view, new List<FileItem>())), m => m.Header as string == "Open terminal here");
+                Assert.Contains(MainWindowUiTests.AllItems(w.BuildContextMenu(view, new List<FileItem>())), m => CommandId.Of(m) == "open-terminal");
             }
             finally { GitBash.LocateForTest = null; w.StartProcessForTest = null; w.Close(); }
         });

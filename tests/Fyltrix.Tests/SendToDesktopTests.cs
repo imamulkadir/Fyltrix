@@ -178,7 +178,7 @@ public sealed class SendToDesktopTests
 
                 // hidden in Settings like other context-menu actions
                 w.Settings.HiddenMenuActions.Add("sendto");
-                Assert.DoesNotContain(MainWindowUiTests.AllItems(w.BuildContextMenu(view, view.SelectedItems)), mi => mi.Header as string == "Send to");
+                Assert.DoesNotContain(MainWindowUiTests.AllItems(w.BuildContextMenu(view, view.SelectedItems)), mi => CommandId.Of(mi) == "send-to-desktop");
                 w.Settings.HiddenMenuActions.Remove("sendto");
 
                 // no Desktop available: said, nothing created
@@ -207,12 +207,12 @@ public sealed class SendToDesktopTests
                 Sta.WaitUntil(() => view.Items.Any(i => i.Name == "README.md"), "archive listing");
                 var entry = view.Items.Where(i => i.Name == "README.md").ToList();
                 Assert.False(MainWindow.CanSendToDesktop(entry));
-                Assert.DoesNotContain(MainWindowUiTests.AllItems(w.BuildContextMenu(view, entry)), mi => mi.Header as string == "Send to");
+                Assert.DoesNotContain(MainWindowUiTests.AllItems(w.BuildContextMenu(view, entry)), mi => CommandId.Of(mi) == "send-to-desktop");
 
                 view.Navigate(FolderView.ThisPC);
                 Sta.WaitUntil(() => view.Items.Count > 0 && view.Items.All(i => i.IsDrive), "drives");
                 var drive = view.Items.Take(1).ToList();
-                Assert.DoesNotContain(MainWindowUiTests.AllItems(w.BuildContextMenu(view, drive)), mi => mi.Header as string == "Send to");
+                Assert.DoesNotContain(MainWindowUiTests.AllItems(w.BuildContextMenu(view, drive)), mi => CommandId.Of(mi) == "send-to-desktop");
             }
             finally { w.Close(); }
         });

@@ -1,5 +1,19 @@
 # Installation and update infrastructure progress
 
+## File menu in groups (2026-12-29)
+
+Status: **Complete locally; owner review pending.** Based on `8569589`. Fifth of the owner's six steps. The owner approved the list of commands and the order before any code changed.
+
+- **Order for files and folders:** icon row; Open and its variants; Copy path; Send to, Compress, Tags and labels, Tools and the user's own Actions as submenus; Show in File Explorer; Properties last. A folder also has Open in (IDEs, Git Bash, File Explorer) and Add to Favourites. Empty space has the same groups.
+- **Shorter:** 8 to 12 entries, before up to 17. Heights at normal size: file 327 px (429), folder 327 (505), empty space 287 (404).
+- **Nothing is lost:** `MenuInventoryTests` holds every command of 22 menus as the code before the change listed them, with grey ones, and compares. It also hides every action of Settings in turn and checks that this and nothing else goes.
+- **How:** the four new submenus are `MenuGroup`s. Commands keep their code, `CommandId`, availability and hiding. A group left with one entry shows that entry instead, with a full caption; an empty one is left out.
+- **Changed for users besides the order:** Label and Tags share one submenu, Send to also has Share, the terminal, Git Bash and IDEs stand in Open in without "Open ... here", several IDEs are listed there one below the other, and Delete permanently is last in Tools (Shift+Delete is unchanged).
+- **Small screens:** submenus instead of columns, so that commands keep their place. A menu higher than the room now scrolls; before, its end was cut off.
+- **Unchanged:** menus inside archives, the sidebar's menus, tab menus.
+- **Tests:** 6 new. Tests that looked for captions which are shorter now look for command IDs. 798 of 799 application tests passed; `PdfCommentsListTests`, known to fail at random under load, failed once and was run again alone (see the regression matrix).
+- **Not checked:** real mouse and keyboard on the screen, submenus near the screen edges, display scaling and a second monitor.
+
 ## Settings with cards, and a text size (2026-12-29)
 
 Status: **Complete locally; owner review pending.** Based on `44e12e8`. Fourth of the owner's six steps. The owner chose from three clickable mock-ups: cards, a new text size, and one size setting for tabs, address bar, toolbar and rows as before.
@@ -50,7 +64,7 @@ Status: **Complete locally; owner review pending.** Based on `682b444`. First of
 2. Ctrl+C copies highlighted text in every preview, not only PDF: done, see "Copying from the preview".
 3. Themed right-click menu in the address bar, and in all text boxes: done, see "Themed right-click menu in the address bar".
 4. Visual previews in Settings: done, see "Settings with cards, and a text size".
-5. Reorganized file context menu; no command may be lost. Not started.
+5. Reorganized file context menu, no command lost: done, see "File menu in groups".
 6. Consistent taskbar icon. Not started. Known: an update from inside Fyltrix keeps the old launcher, whose logo shortcuts and pins show.
 
 What changed:

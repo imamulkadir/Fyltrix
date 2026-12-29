@@ -64,7 +64,6 @@ public sealed partial class MainWindow
             items.Add(Theme.MenuItem("Compress…", "", () => CompressWithDialog(view, sel)).Id("compress-options"));
         }
         if (items.Count == 0) return;
-        m.Items.Add(new Separator());
         m.Items.Add(Theme.SubMenu(archives.Count > 0 ? "Archive" : "Compress", "", items).Id("archive-menu"));
     }
 

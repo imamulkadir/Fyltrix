@@ -131,7 +131,7 @@ Move through your files faster with a familiar, flexible interface.
 Manage files without constantly switching between different tools.
 
 - Cut, copy, paste, rename, move, and delete files.
-- Windows 11-style context menus: a row of Cut, Copy, Paste, Rename and Delete icons at the top (Paste only on a folder's background, and only when there is something to paste); Shift+click Delete deletes permanently after confirmation.
+- Windows 11-style context menus: a row of Cut, Copy, Paste, Rename and Delete icons at the top (Paste only on a folder's background, and only when there is something to paste); Shift+click Delete deletes permanently after confirmation. Less used commands are grouped in submenus: Open in, Send to, Compress, Tags and labels, and Tools.
 - **Run as administrator** for programs, batch files and shortcuts to them (where Windows supports it), through Windows' own UAC prompt.
 - **File Explorer-style address bar:** clickable path parts, ▸ menus listing each folder's subfolders, "…" for parts that don't fit, and Ctrl+L / Alt+D / F4 (or a click on empty space) to type a path; Enter goes, Escape cancels.
 - **Send to → Desktop (create shortcut)** for selected files and folders: real Windows shortcuts on your actual (also OneDrive-redirected) Desktop, never replacing an existing item; Ctrl+Z removes them.

@@ -541,7 +541,7 @@ public static class Theme
     <Setter.Value>
       <ControlTemplate TargetType=""ContextMenu"">
         <Border Background=""{C("Bg2")}"" BorderBrush=""{C("Line")}"" BorderThickness=""1"" CornerRadius=""6"" Padding=""4"">
-          <StackPanel IsItemsHost=""True"" KeyboardNavigation.DirectionalNavigation=""Cycle""/>
+          <ScrollViewer VerticalScrollBarVisibility=""Auto"" Focusable=""False""><StackPanel IsItemsHost=""True"" KeyboardNavigation.DirectionalNavigation=""Cycle""/></ScrollViewer>
         </Border>
       </ControlTemplate>
     </Setter.Value>

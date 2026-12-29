@@ -47,36 +47,39 @@ public sealed partial class MainWindow
         menu.IsOpen = true;
     }
 
-    /// <summary>Selection context menu: label, tags, rename, checksum, sizes.</summary>
-    private void AddToolMenuItems(ContextMenu m, FolderView view, IList<FileItem> sel)
+    private MenuItem ShareItem(List<FileItem> real) => Theme.MenuItem("Share on this network…", "\uE72D", () => ShareWith(real.Select(r => r.FullPath))).Id("share");
+
+    private MenuItem TagsMenu(List<FileItem> real) => MenuGroup.Create("Tags and labels", "\uE8EC", "group-tags",
+        new object?[] { Theme.MenuItem("Tags…", "", () => EditTags(real.Select(r => r.FullPath).ToList())).Id("tags"), new Separator() }
+            .Concat(Enum.GetValues<ColorLabel>().Select(l => (object?)LabelItem(l, real).Id("label"))).ToArray());
+
+    /// <summary>The user's own actions that apply to all of the selection, or null.</summary>
+    private MenuItem? CustomActionsMenu(List<FileItem> real)
     {
-        var real = sel.Where(s => !s.IsDrive && !s.IsVirtual).ToList();
-        if (real.Count == 0) return;
-        m.Items.Add(new Separator());
-        var labels = Enum.GetValues<ColorLabel>().Select(l => (object)LabelItem(l, real)).ToList();
-        m.Items.Add(Theme.SubMenu("Label", "", labels).Id("label"));
+        if (real.Count == 0) return null;
         var actionItems = real.Select(r => (r.FullPath, r.IsDirectory)).ToList();
         var actions = Settings.CustomActions.Where(a => a.AppliesTo(actionItems)).ToList();
-        if (actions.Count > 0)
-            m.Items.Add(Theme.SubMenu("Actions", "\uE945", actions.Select(a => (object)Theme.MenuItem(a.Name, null, () => RunCustomAction(a, actionItems.Select(i => i.FullPath).ToList())))).Id("custom-actions"));
-        m.Items.Add(Theme.MenuItem("Tags…", "", () => EditTags(real.Select(r => r.FullPath).ToList())).Id("tags"));
-        if (view.CanModify && real.Count > 1) m.Items.Add(Theme.MenuItem("Batch rename…", "", () => BatchRenameSelection()).Id("batch-rename"));
-        m.Items.Add(Theme.MenuItem("Share on this network…", "\uE72D", () => ShareWith(real.Select(r => r.FullPath))).Id("share"));
-        if (real.Any(r => !r.IsDirectory)) m.Items.Add(Theme.MenuItem("Checksums…", "", () => Checksums(real.Where(r => !r.IsDirectory).Select(r => r.FullPath).ToList())).Id("checksums"));
-        var pdfs = real.Where(r => !r.IsDirectory && r.Extension.Equals(".pdf", StringComparison.OrdinalIgnoreCase)).Select(r => r.FullPath).ToList();
-        if (pdfs.Count == 1 && real.Count == 1) m.Items.Add(Theme.MenuItem("PDF tools…", "", () => OpenPdfTools(pdfs[0])).Id("pdf-tools"));
-        if (pdfs.Count >= 2) m.Items.Add(Theme.MenuItem($"Merge {pdfs.Count} PDFs…", "", () => MergePdfs(pdfs)).Id("pdf-merge"));
+        return actions.Count == 0 ? null : Theme.SubMenu("Actions", "\uE945", actions.Select(a => (object)Theme.MenuItem(a.Name, null, () => RunCustomAction(a, actionItems.Select(i => i.FullPath).ToList())))).Id("custom-actions");
+    }
+
+    /// <summary>The tools that apply to a selection, for its Tools submenu.</summary>
+    private IEnumerable<object?> ToolItems(FolderView view, List<FileItem> real)
+    {
+        if (real.Count == 0) yield break;
+        if (view.CanModify && real.Count > 1) yield return Theme.MenuItem("Batch rename…", "", () => BatchRenameSelection()).Id("batch-rename");
+        if (real.Any(r => !r.IsDirectory)) yield return Theme.MenuItem("Checksums…", "", () => Checksums(real.Where(r => !r.IsDirectory).Select(r => r.FullPath).ToList())).Id("checksums");
         var convertible = real.Where(r => !r.IsDirectory && (Core.Imaging.ImageService.CanDecode(r.FullPath)
             || FileKinds.KindFor(r.FullPath, false) is PreviewKind.Media or PreviewKind.NativeMedia)).Select(r => r.FullPath).ToList();
-        if (convertible.Count > 0 && convertible.Count == real.Count) m.Items.Add(Theme.MenuItem("Convert…", "", () => Convert(convertible)).Id("convert"));
+        if (convertible.Count > 0 && convertible.Count == real.Count) yield return Theme.MenuItem("Convert…", "", () => Convert(convertible)).Id("convert");
         var images = real.Where(r => !r.IsDirectory && Core.Imaging.ImageService.CanDecode(r.FullPath)).Select(r => r.FullPath).ToList();
-        if (images.Count > 0 && view.CanModify) m.Items.Add(Theme.MenuItem(images.Count == 1 ? "Convert to PDF" : $"Combine {images.Count} images into a PDF", "", () => ImagesToPdf(images)).Id("images-to-pdf"));
-        if (real.All(r => r.IsDirectory))
-        {
-            m.Items.Add(Theme.MenuItem("Find duplicates in…", "", () => FindDuplicates(real.Select(r => r.FullPath).ToList())).Id("duplicates-in"));
-            if (real.Count == 1) m.Items.Add(Theme.MenuItem("Folder sizes…", "", () => FolderSizes(real[0].FullPath)).Id("folder-sizes"));
-            if (real.Count == 2) m.Items.Add(Theme.MenuItem("Compare these folders", "\uE8AB", () => CompareFolders(real[0].FullPath, real[1].FullPath)).Id("compare-folders"));
-        }
+        if (images.Count > 0 && view.CanModify) yield return Theme.MenuItem(images.Count == 1 ? "Convert to PDF" : $"Combine {images.Count} images into a PDF", "", () => ImagesToPdf(images)).Id("images-to-pdf");
+        var pdfs = real.Where(r => !r.IsDirectory && r.Extension.Equals(".pdf", StringComparison.OrdinalIgnoreCase)).Select(r => r.FullPath).ToList();
+        if (pdfs.Count == 1 && real.Count == 1) yield return Theme.MenuItem("PDF tools…", "", () => OpenPdfTools(pdfs[0])).Id("pdf-tools");
+        if (pdfs.Count >= 2) yield return Theme.MenuItem($"Merge {pdfs.Count} PDFs…", "", () => MergePdfs(pdfs)).Id("pdf-merge");
+        if (!real.All(r => r.IsDirectory)) yield break;
+        yield return Theme.MenuItem("Find duplicates in…", "", () => FindDuplicates(real.Select(r => r.FullPath).ToList())).Id("duplicates-in");
+        if (real.Count == 1) yield return Theme.MenuItem("Folder sizes…", "", () => FolderSizes(real[0].FullPath)).Id("folder-sizes");
+        if (real.Count == 2) yield return Theme.MenuItem("Compare these folders", "\uE8AB", () => CompareFolders(real[0].FullPath, real[1].FullPath)).Id("compare-folders");
     }
 
     private MenuItem LabelItem(ColorLabel label, List<FileItem> items)

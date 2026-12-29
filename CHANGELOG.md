@@ -15,6 +15,7 @@ The release workflow uses that exact section as the GitHub release notes.
 
 ### Changed
 
+- The right-click menu for files, folders and empty space is shorter and grouped: Open in, Send to, Tags and labels, and Tools are submenus. All commands are still there.
 - Settings shows the choices for theme, colour, sizes, sidebar icons and the default view as cards with a picture of the result.
 - Renaming a file ends as in File Explorer: a click anywhere else, another tab or another program renames it. Only Esc cancels.
 - The right-click menu of the address bar and all other text boxes matches the theme.
@@ -27,6 +28,7 @@ The release workflow uses that exact section as the GitHub release notes.
 - Sorting or refreshing the list while renaming no longer ends the rename.
 - Ctrl+C copies the text highlighted in a preview (PDF, text, code, Word, Excel and others) instead of the file.
 - Delete, F2 and Ctrl+X pressed while reading a preview no longer act on the file.
+- A right-click menu that is higher than the screen can be scrolled.
 - Cut, Copy and Paste are no longer grey when you right-click in the address bar.
 - Text copied from a table preview no longer includes the row numbers.
 

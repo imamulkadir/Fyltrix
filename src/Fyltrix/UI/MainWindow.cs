@@ -825,18 +825,17 @@ public sealed partial class MainWindow : Window, IFolderHost, ILookChanged
             m.Items.Add(Theme.MenuItem(Settings.ShowHidden ? "Hide hidden files" : "Show hidden files", "\uE890", ToggleHidden, "Ctrl+H").Id("show-hidden"));
             if (real)
             {
+                var here = view.CurrentPath;
                 m.Items.Add(new Separator());
-                m.Items.Add(Theme.MenuItem("Copy folder path", "\uE8C8", () => SetClipboardText(view.CurrentPath)).Id("copy-folder-path"));
-                m.Items.Add(Theme.MenuItem("Add folder to Favourites", "\uE734", () => AddFavourite(view.CurrentPath)).Id("favourite-add-folder"));
-                m.Items.Add(Theme.MenuItem("Advanced search here…", "\uE721", AdvancedSearch, "Ctrl+Shift+F").Id("search-here"));
-                m.Items.Add(Theme.MenuItem("Find duplicates here…", "\uE8C8", () => FindDuplicates(new[] { view.CurrentPath })).Id("duplicates-here"));
-                m.Items.Add(Theme.MenuItem("Folder sizes…", "\uEDA2", () => FolderSizes(view.CurrentPath)).Id("folder-sizes"));
-                m.Items.Add(Theme.MenuItem("Open in File Explorer", "\uE838", () => Shell.ShowInExplorer(view.CurrentPath)).Id("open-explorer"));
-                m.Items.Add(Theme.MenuItem("Open terminal here", "\uE756", () => Shell.OpenTerminal(view.CurrentPath)).Id("open-terminal"));
-                if (GitBash.CanOpenIn(view.CurrentPath))
-                    m.Items.Add(Theme.MenuItem("Open Git Bash here", "\uEC7A", () => OpenGitBash(view.CurrentPath)).Id("open-git-bash"));
-                AddIdeMenuItem(m, view.CurrentPath);
-                m.Items.Add(Theme.MenuItem("Properties", "\uE946", () => Shell.Properties(view.CurrentPath, this)).Id("properties"));
+                m.Items.Add(OpenInMenu(here, terminal: true, explorer: "Open in File Explorer", explorerId: "open-explorer"));
+                m.Items.Add(Theme.MenuItem("Copy folder path", "\uE8C8", () => SetClipboardText(here)).Id("copy-folder-path"));
+                m.Items.Add(Theme.MenuItem("Add folder to Favourites", "\uE734", () => AddFavourite(here)).Id("favourite-add-folder"));
+                m.Items.Add(MenuGroup.Create("Tools", "\uE90F", "group-tools",
+                    Theme.MenuItem("Advanced search here…", "\uE721", AdvancedSearch, "Ctrl+Shift+F").Id("search-here"),
+                    Theme.MenuItem("Find duplicates here…", "\uE8C8", () => FindDuplicates(new[] { here })).Id("duplicates-here"),
+                    Theme.MenuItem("Folder sizes…", "\uEDA2", () => FolderSizes(here)).Id("folder-sizes")));
+                m.Items.Add(new Separator());
+                m.Items.Add(Theme.MenuItem("Properties", "\uE946", () => Shell.Properties(here, this)).Id("properties"));
             }
             return m;
         }
@@ -849,9 +848,8 @@ public sealed partial class MainWindow : Window, IFolderHost, ILookChanged
         if (sel.Count == 1 && first.IsDirectory)
         {
             m.Items.Add(Theme.MenuItem("Open in new tab", "\uE8A7", () => AddTab(first.FullPath, activate: true)).Id("open-new-tab"));
-            if (!first.IsVirtual && !view.IsArchive) AddIdeMenuItem(m, first.FullPath);
-            if (!first.IsVirtual && !view.IsArchive && GitBash.CanOpenIn(first.FullPath))
-                m.Items.Add(Theme.MenuItem("Open Git Bash here", "\uEC7A", () => OpenGitBash(first.FullPath)).Id("open-git-bash"));
+            if (!first.IsVirtual && !view.IsArchive)
+                m.Items.Add(OpenInMenu(first.FullPath, terminal: false, explorer: first.IsDrive ? null : "Show in File Explorer", explorerId: "show-in-explorer"));
         }
         if (sel.Count == 1 && !first.IsDirectory && !first.IsVirtual)
             m.Items.Add(Theme.MenuItem("Open with…", "\uE7AC", () => Shell.OpenWith(first.FullPath, this)).Id("open-with"));
@@ -875,36 +873,42 @@ public sealed partial class MainWindow : Window, IFolderHost, ILookChanged
         if (files.Count == 2 && sel.Count == 2)
             m.Items.Add(Theme.MenuItem("Compare these two", "\uE8AB", CompareSelection, "Ctrl+D").Id("compare"));
 
+        var onDisk = sel.Where(i => !i.IsDrive && !i.IsVirtual).ToList();
         m.Items.Add(new Separator());
-        if (CanSendToDesktop(sel))
-        {
-            var targets = sel.Select(s => s.FullPath).ToList(); // in selection order
-            m.Items.Add(Theme.SubMenu("Send to", "\uE724", new object[]
-            {
-                Theme.MenuItem("Desktop (create shortcut)", "\uE7F4", () => _ = SendToDesktopAsync(targets)).Id("send-to-desktop"),
-            }).Id("send-to"));
-        }
         m.Items.Add(Theme.MenuItem("Copy path", "\uE71B", () => SetClipboardText(string.Join(Environment.NewLine, sel.Select(s => s.FullPath))), "Ctrl+Shift+C").Id("copy-path"));
-
-        if (!first.IsDrive)
-        {
-            m.Items.Add(new Separator());
-            m.Items.Add(Theme.MenuItem("Delete permanently", "\uE74D", () => DeleteSelection(true), "Shift+Del").Id("delete-permanently"));
-        }
-
-        m.Items.Add(new Separator());
-        bool anyBlocked = files.Take(200).Any(f => { try { return Native.HasMarkOfTheWeb(f.FullPath); } catch { return false; } });
-        if (anyBlocked)
-            m.Items.Add(Theme.MenuItem("Unblock (downloaded-file mark)", "\uEA18", () => UnblockSelection()).Id("unblock"));
+        var targets = sel.Select(s => s.FullPath).ToList(); // in selection order
+        m.Items.Add(MenuGroup.Create("Send to", "\uE724", "group-send",
+            CanSendToDesktop(sel) ? Theme.MenuItem("Desktop (create shortcut)", "\uE7F4", () => _ = SendToDesktopAsync(targets)).Id("send-to-desktop").Alone("Send to Desktop (create shortcut)") : null,
+            onDisk.Count > 0 ? ShareItem(onDisk) : null));
+        AddArchiveMenuItems(m, view, sel);
+        if (onDisk.Count > 0) m.Items.Add(TagsMenu(onDisk));
         if (sel.All(s => s.IsDirectory))
             m.Items.Add(Theme.MenuItem(sel.Count == 1 ? "Add to Favourites" : "Add all to Favourites", "\uE734", () => { foreach (var s in sel) AddFavourite(s.FullPath); }).Id("favourite-add"));
-        if (!first.IsDrive)
+        bool anyBlocked = files.Take(200).Any(f => { try { return Native.HasMarkOfTheWeb(f.FullPath); } catch { return false; } });
+        m.Items.Add(MenuGroup.Create("Tools", "\uE90F", "group-tools", ToolItems(view, onDisk).Concat(new object?[]
+        {
+            anyBlocked ? Theme.MenuItem("Unblock (downloaded-file mark)", "\uEA18", () => UnblockSelection()).Id("unblock") : null,
+            new Separator(),
+            first.IsDrive ? null : Theme.MenuItem("Delete permanently", "\uE74D", () => DeleteSelection(true), "Shift+Del").Id("delete-permanently"),
+        }).ToArray()));
+        if (CustomActionsMenu(onDisk) is { } actions) m.Items.Add(actions);
+
+        m.Items.Add(new Separator());
+        if (!first.IsDrive && !(sel.Count == 1 && first.IsDirectory)) // one folder has it in "Open in"
             m.Items.Add(Theme.MenuItem("Show in File Explorer", "\uE838", () => Shell.ShowInExplorer(first.FullPath)).Id("show-in-explorer"));
         m.Items.Add(Theme.MenuItem("Properties", "\uE946", () => Shell.Properties(first.FullPath, this), "Alt+Enter").Id("properties"));
-        AddArchiveMenuItems(m, view, sel);
-        AddToolMenuItems(m, view, sel);
         return m;
     }
+
+    /// <summary>The programs a folder can be opened in, in the same order wherever this menu is.</summary>
+    /// <param name="explorer">The caption outside the submenu; null for a drive.</param>
+    private MenuItem OpenInMenu(string folder, bool terminal, string? explorer, string explorerId) => MenuGroup.Create("Open in", "\uE8A7", "group-open-in",
+        IdeItems(folder).Cast<object?>().Concat(new object?[]
+        {
+            terminal ? Theme.MenuItem("Terminal", "\uE756", () => Shell.OpenTerminal(folder)).Id("open-terminal").Alone("Open terminal here") : null,
+            GitBash.CanOpenIn(folder) ? Theme.MenuItem("Git Bash", "\uEC7A", () => OpenGitBash(folder)).Id("open-git-bash").Alone("Open Git Bash here") : null,
+            explorer != null ? Theme.MenuItem("File Explorer", "\uE838", () => Shell.ShowInExplorer(folder)).Id(explorerId).Alone(explorer) : null,
+        }).ToArray());
 
     /// <summary>Tests: replaces the real elevated launch (path, owner) → Win32 error code; never shows a UAC prompt.</summary>
     internal Func<string, IntPtr, int>? RunAsAdministratorForTest { get; set; }

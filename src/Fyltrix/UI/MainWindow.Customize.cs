@@ -26,7 +26,7 @@ public static class ContextMenuActions
         new("cut", "Cut", "cut"),
         new("copy", "Copy", "copy"),
         new("paste", "Paste", "paste"),
-        new("sendto", "Send to → Desktop (create shortcut)", "send-to"),
+        new("sendto", "Send to → Desktop (create shortcut)", "send-to", "send-to-desktop"),
         new("copypath", "Copy path", "copy-path", "copy-folder-path", "copy-archive-path"),
         new("rename", "Rename", "rename"),
         new("delete", "Delete", "delete"),
@@ -54,23 +54,10 @@ public static class ContextMenuActions
 
 public sealed partial class MainWindow
 {
-    /// <summary>Takes out the actions hidden in Settings, then tidies separators (none first, last or twice in a row).</summary>
+    /// <summary>Takes out the actions hidden in Settings, then tidies the groups and separators.</summary>
     internal ContextMenu FilterMenu(ContextMenu menu)
     {
-        if (Settings.HiddenMenuActions.Count > 0)
-        {
-            var hidden = new HashSet<string>(Settings.HiddenMenuActions, StringComparer.OrdinalIgnoreCase);
-            foreach (var mi in menu.Items.OfType<MenuItem>().ToList())
-                if (ContextMenuActions.IdFor(mi) is { } id && hidden.Contains(id))
-                    menu.Items.Remove(mi);
-        }
-        object? previous = null;
-        foreach (var item in menu.Items.Cast<object>().ToList())
-        {
-            if (item is Separator && (previous == null || previous is Separator)) menu.Items.Remove(item);
-            else previous = item;
-        }
-        while (menu.Items.Count > 0 && menu.Items[^1] is Separator) menu.Items.RemoveAt(menu.Items.Count - 1);
+        MenuGroup.Settle(menu, new HashSet<string>(Settings.HiddenMenuActions, StringComparer.OrdinalIgnoreCase));
         return menu;
     }
 

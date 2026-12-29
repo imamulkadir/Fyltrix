@@ -17,6 +17,10 @@ public sealed partial class MainWindow
         return Theme.SubMenu("Open in IDE", "", ides.Select(e => (object)Item(e, e.Name))).Id("open-in-ide");
     }
 
+    /// <summary>One entry for each IDE that is set up, for the "Open in" submenu.</summary>
+    private IEnumerable<MenuItem> IdeItems(string folder) => IdeCatalog.MenuEntries(Settings.Ides).Select(e =>
+        Theme.ImageMenuItem(e.Name, ShellInfo.Icon(e.ResolvedProgram!, false), () => OpenInIde(e, folder)).Id("open-in-ide").Alone("Open in " + e.Name));
+
     private void AddIdeMenuItem(ItemsControl menu, string folder)
     {
         if (IdeMenuItem(folder) is { } item) menu.Items.Add(item);

@@ -87,7 +87,7 @@ Not run in Stage 0: `tests/installer/verify_*.py`, building or running Setup, an
 
 | Feature | Code | Tests | Gaps and manual checks |
 |---|---|---|---|
-| Context menu and icon row | `MainWindow.cs`, `ContextActionBar.cs` | Auto: `ContextMenuUiTests`, `ContextActionBarTests`, `BackgroundMenuUiTests` | R8 fixed in 1A (`CommandIdTests`) |
+| Context menu and icon row | `MainWindow.cs`, `MenuGroup.cs`, `ContextActionBar.cs` | Auto: `MenuInventoryTests` (every command), `ContextMenuUiTests`, `ContextActionBarTests`, `BackgroundMenuUiTests` | R8 fixed in 1A (`CommandIdTests`) |
 | Run as administrator | `Elevation.cs` | Auto: `RunAsAdministratorTests` (no prompt) | Manual: real UAC prompt |
 | Git Bash, terminal, IDEs | `GitBash.cs`, `IdeIntegration.cs` | Auto: `GitBashTests`, `IdeIntegrationTests` | Manual: launch |
 | Send to Desktop | `DesktopShortcuts.cs` | Auto: `SendToDesktopTests` | Manual: OneDrive Desktop |
