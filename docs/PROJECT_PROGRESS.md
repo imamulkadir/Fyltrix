@@ -1,5 +1,13 @@
 # Installation and update infrastructure progress
 
+## Release 0.1.16: first Release run failed in the tests (2026-12-29)
+
+The manual run 52521201406 on `3fcd434` stopped at the test step: 802 of 804 passed, two of the new `MenuInventoryTests` failed. Packaging and the first compilation of the changed Setup were not reached. No tag exists; the version stays 0.1.16.
+
+- **Cause:** the tests compare the file menu with a list recorded on the owner's PC. Windows Server also offers "Run as administrator" for PDF files, and Fyltrix shows it where Windows does. The application is right and did not change.
+- **Fixed in the tests:** that command is only compared for a program, where every Windows has it. A menu may have 13 entries (a ZIP where Windows offers the command). All differences are now reported at once.
+- **Checked:** 46 menu and shortcut tests here, and again in a copy with small windows where every file type has that command.
+
 ## Release 0.1.16 prepared (2026-12-29)
 
 Status: **Prepared locally. The owner commits, runs the Release workflow, tags, uploads and publishes** ([RELEASING.md](RELEASING.md)). Based on `4ece15b`.

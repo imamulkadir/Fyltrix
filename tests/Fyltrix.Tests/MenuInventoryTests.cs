@@ -59,8 +59,11 @@ public class MenuInventoryTests
                 }
                 Assert.DoesNotContain(MainWindowUiTests.AllItems(menu), i => MenuGroup.IsGroup(i) && i.Items.Count < 2);
             });
-            Assert.Equal(Before, now);
-            Assert.InRange(most, 8, 12); // it was up to 17
+            Assert.Equal(Before.Length, now.Count);
+            // all differences at once: another computer may have more than one
+            var wrong = Before.Zip(now).Where(x => x.First != x.Second).Select(x => $"was {x.First}\nis  {x.Second}").ToList();
+            Assert.True(wrong.Count == 0, string.Join("\n\n", wrong));
+            Assert.InRange(most, 8, 13); // it was up to 17; 13 for a ZIP where Windows offers "Run as administrator" for it
         });
     }
 
@@ -72,6 +75,7 @@ public class MenuInventoryTests
         {
             static HashSet<string> Set(string line) => line[(line.IndexOf(": ", StringComparison.Ordinal) + 2)..].Split(' ').ToHashSet();
             // what is in the Compress/Archive submenu is hidden with that submenu, not one by one: as before
+            var wrong = new List<string>();
             var inArchive = new[] { "extract-here", "extract-to-named", "extract-each", "archive-browse", "compress-quick", "compress-options" };
             foreach (var actions in ContextMenuActions.All.Chunk(3)) // three at a time, from different places
             {
@@ -88,9 +92,10 @@ public class MenuInventoryTests
                         return ids.Contains(id);
                     }
                     var expected = Set(before).Where(e => !Hides(e)).Order().ToList();
-                    Assert.True(expected.SequenceEqual(Set(after).Order()), $"hidden {string.Join(", ", hidden)}; {before.Split(':')[0]}\nexpected {string.Join(" ", expected)}\nis       {string.Join(" ", Set(after).Order())}");
+                    if (!expected.SequenceEqual(Set(after).Order())) wrong.Add($"hidden {string.Join(", ", hidden)}; {before.Split(':')[0]}\nexpected {string.Join(" ", expected)}\nis       {string.Join(" ", Set(after).Order())}");
                 }
             }
+            Assert.True(wrong.Count == 0, string.Join("\n\n", wrong));
         });
     }
 

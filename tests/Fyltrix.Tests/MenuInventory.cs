@@ -42,7 +42,7 @@ internal static class MenuInventory
             void Add(string name, IList<FileItem> items)
             {
                 var menu = w.BuildContextMenu(w.View!, items);
-                lines.Add(name + ": " + string.Join(" ", Commands(menu).OrderBy(c => c, StringComparer.Ordinal)));
+                lines.Add(name + ": " + string.Join(" ", Commands(menu, name).OrderBy(c => c, StringComparer.Ordinal)));
                 also?.Invoke(name, menu);
             }
             foreach (var (name, files) in Selections) Add(name, files.Select(f => w.View!.Items.Single(i => i.Name == f)).ToList());
@@ -65,10 +65,12 @@ internal static class MenuInventory
         return lines;
     }
 
-    private static IEnumerable<string> Commands(ContextMenu menu)
+    private static IEnumerable<string> Commands(ContextMenu menu, string name)
     {
         foreach (var b in ContextActionBar.Buttons(menu)) yield return "icon:" + b.Tag + (b.IsEnabled ? "" : "!");
-        foreach (var c in Below(menu, null)) yield return c;
+        foreach (var c in Below(menu, null))
+            // Windows decides for which types it offers this; Windows Server also does for PDF. A program has it everywhere.
+            if (c != "run-as-administrator" || name == "program") yield return c;
     }
 
     private static IEnumerable<string> Below(ItemsControl parent, string? parentId)
