@@ -12,7 +12,8 @@ Status: **Complete locally; owner review pending.** Based on `44e12e8`. Fourth o
 - **Saving:** Apply, Save, Close, the question about unsaved changes, reset, search and live preview work as before. Two things are added to what is previewed: `TextSize` (new setting, Normal by default) and `SidebarCollapsed` (existed). No setting was renamed or removed.
 - **Speed**, medians of nine, last commit and now: opening Settings 39 to 44 ms, now 81 to 94 ms; changing the theme with Settings open 124 to 135 ms, now 172 to 178 ms.
 - **Tests:** 11 new (`ChoiceCardsTests`). All 793 application tests passed; 47 of them again with windows limited to 1040 x 784. Pictures of all three pages in three looks, and of large text, were looked at.
-- **Not checked:** real mouse and keyboard on the screen, Windows display scaling with large text, and a screen reader.
+- **Checked on the screen** with the owner's permission, with real mouse and keyboard on a separate copy: 14 of 14 checks. Theme, colour, sizes, large text, arrow keys, sidebar width and its own button, default view, Discard, Apply and Close.
+- **Not checked:** Windows display scaling with large text, and a screen reader.
 
 ## Themed right-click menu in the address bar (2026-12-29)
 
@@ -25,7 +26,7 @@ Status: **Complete locally; owner review pending.** Third of the owner's six ste
 - **For every text box:** search, rename, Settings and dialogs had the same unthemed menu and get this one too. A text box with a menu of its own keeps it.
 - **Place:** at the pointer, or under the caret for the Menu key and Shift+F10. Windows keeps it on the screen.
 - **Tests:** 7 new (`TextMenuTests`): dark, light and system theme, contrast, empty, selected, read-only and clipboard states, selection and caret, a second right-click, going elsewhere. 781 of 782 application tests passed; `PdfCommentSyncTests`, known to fail at random under load, failed once and was run again alone (see the regression matrix). Pictures of the menu at 100 % and 150 % were looked at.
-- **Not checked:** a real right-click on the screen, near its edges, and with real text on the clipboard.
+- **Checked on the screen** in the same way, with the real clipboard: 18 of 18 checks. All four commands, highlighted and empty text, an empty clipboard, undo, Esc, Shift+F10, a second right-click, clicking away, the right and bottom screen edges, and the search box.
 
 ## Copying from the preview (2026-12-29)
 
