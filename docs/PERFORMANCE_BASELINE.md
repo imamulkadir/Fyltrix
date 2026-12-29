@@ -193,3 +193,31 @@ Measured 2026-12-29 on the same computer, .NET 10. Three runs for 1,000 and 10,0
 The proposed Select All budget (100 ms for 1,000 files, 500 ms for 10,000) is met. The file checks still run, but in the background; for 100,000 files they can take over a minute there, and a new selection cancels them.
 
 Known limit: restoring a *partial* selection still slows down with size. Half of 10,000 files is quick (209–251 ms including the listing); a large part of 100,000 was not measured.
+
+## 13. Large folders after Stage 4B
+
+Measured 2026-12-30 on the same computer, .NET 10, before (`8fee4f5`) and after, one directly after the other. Five rounds each in one window; medians, worst value in brackets. New command: `scale-pause <root> <result.json> <1000|10000|100000>`. "Wait" is the longest time an input would have waited; "total" is until the rows are on screen.
+
+100,000 files:
+
+| Action | Wait before | Wait after | Total before | Total after |
+|---|---:|---:|---:|---:|
+| Open | 393 ms (519) | 65 ms (127) | 708 ms | 550 ms |
+| Refresh | 380 ms (489) | 50 ms (110) | 756 ms | 567 ms |
+| Sort by name | 569 ms (788) | 63 ms (105) | 567 ms | 359 ms |
+| Sort by type | 427 ms (640) | 63 ms (96) | 426 ms | 220 ms |
+| Sort by size | 253 ms (379) | 64 ms (109) | 258 ms | 172 ms |
+| Sort by date | 96 ms (221) | 63 ms (126) | 98 ms | 94 ms |
+| Group by date | 442 ms (645) | 105 ms (151) | 449 ms | 222 ms |
+| Stop grouping | 317 ms (318) | 79 ms (95) | 311 ms | 173 ms |
+
+10,000 files: opening waits 54 ms instead of 128 ms, sorting by name 59 ms instead of 88 ms. The other sorts were already short; they gain little (sorting by date takes 78 ms in total instead of 49 ms, because it now goes through the background).
+
+**With many files selected**, WPF looked for each selected file in the whole list. This was the known limit of section 12. 100,000 files, one run, longest wait:
+
+| Selected | Sort before | Sort after | Refresh before | Refresh after |
+|---|---:|---:|---:|---:|
+| 10,000 files | 3.6 s | 0.17 s | 0.42 s | 0.15 s |
+| 50,000 files | 22.1 s | 0.35 s | 4.9 s | 0.32 s |
+
+Scrolling, filtering and Select All did not change. In a single round, scrolling in Details looked slower (11 ms a page before, 18 ms after). Repeating it six times in one window gave 16–18 ms for both versions from the second round on, so this is an effect of the first measurement.

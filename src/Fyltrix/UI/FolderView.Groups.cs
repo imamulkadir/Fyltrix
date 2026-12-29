@@ -31,14 +31,6 @@ public sealed partial class FolderView
 
     private bool WantsDateGroups => CanGroupByDate && GroupByDateFor?.Invoke(CurrentPath) == true;
 
-    /// <summary>Group rank first when grouping (newest group first; oldest first when sorted by date ascending), then the column sort.</summary>
-    private int GroupRankCompare(FileItem a, FileItem b)
-    {
-        if (!WantsDateGroups) return 0;
-        int r = DateGroups.Rank(a.Modified, _groupNow).CompareTo(DateGroups.Rank(b.Modified, _groupNow));
-        return Sort == SortColumn.Modified && Ascending ? -r : r;
-    }
-
     /// <summary>Called after the items are set: adds or removes the date groups.</summary>
     private void ApplyGrouping()
     {
@@ -51,10 +43,16 @@ public sealed partial class FolderView
         }
         var view = CollectionViewSource.GetDefaultView(Items);
         if (view == null) return;
-        view.GroupDescriptions.Clear();
         IsGroupedByDate = WantsDateGroups;
         var now = _groupNow;
-        if (IsGroupedByDate && Mode == ViewMode.Details) view.GroupDescriptions.Add(new DateGroupDescription(now));
+        // each change makes WPF go through the whole list: only when something is different
+        var groups = view.GroupDescriptions.OfType<DateGroupDescription>().FirstOrDefault();
+        if (IsGroupedByDate && Mode == ViewMode.Details ? groups?.Now != now : groups != null)
+            using (view.DeferRefresh())
+            {
+                view.GroupDescriptions.Clear();
+                if (IsGroupedByDate && Mode == ViewMode.Details) view.GroupDescriptions.Add(new DateGroupDescription(now));
+            }
         VirtualizingWrapPanel.SetGroupKey(List, IsGroupedByDate && Mode == ViewMode.Tiles
             ? item => item is FileItem f ? DateGroups.Name(f.Modified, now) : ""
             : null);
@@ -66,8 +64,7 @@ public sealed partial class FolderView
     {
         CancelMarquee();
         if (IsSearchResults || Items.Count == 0) { ApplyGrouping(); return; }
-        var selected = SelectedItems.Select(i => i.FullPath).ToList();
-        SetItems(SortItems(Items.ToList()), selected, scrollToSelection: selected.Count > 0);
+        SortAgain(selected => selected > 0);
     }
 
     /// <summary>"Today" becomes "Yesterday" at midnight: regroup then (only while grouped).</summary>
@@ -117,6 +114,7 @@ public sealed partial class FolderView
     /// <summary>Puts each item in its date group, using one "now" for the whole list.</summary>
     private sealed class DateGroupDescription(DateTime now) : GroupDescription
     {
+        internal DateTime Now => now;
         public override object GroupNameFromItem(object item, int level, CultureInfo culture) =>
             item is FileItem f ? DateGroups.Name(f.Modified, now) : "";
     }

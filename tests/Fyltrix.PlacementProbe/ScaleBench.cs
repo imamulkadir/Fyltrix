@@ -18,6 +18,7 @@ namespace Fyltrix.PlacementProbe;
 /// generated below the given roots (which must be new or made by this tool). Never uses the Recycle Bin or shows shell UI.
 ///   Fyltrix.PlacementProbe scale-data &lt;root&gt; &lt;result.json&gt;
 ///   Fyltrix.PlacementProbe scale-list &lt;root&gt; &lt;result.json&gt; &lt;1000|10000|100000&gt;
+///   Fyltrix.PlacementProbe scale-pause &lt;root&gt; &lt;result.json&gt; &lt;1000|10000|100000&gt;
 ///   Fyltrix.PlacementProbe scale-search &lt;root&gt; &lt;result.json&gt;
 ///   Fyltrix.PlacementProbe scale-ops &lt;root&gt; &lt;result.json&gt; [root on another drive]
 /// </summary>
@@ -48,6 +49,7 @@ internal static class ScaleBench
             {
                 case "scale-data": MakeData(root); break;
                 case "scale-list": List(root, int.Parse(args[3])); break;
+                case "scale-pause": Pause(root, int.Parse(args[3])); break;
                 case "scale-search": Search(root); break;
                 case "scale-ops": Ops(root, args.Length > 3 ? Own(args[3]) : null); break;
                 default: throw new ArgumentException(args[0]);
@@ -137,7 +139,13 @@ internal static class ScaleBench
 
         Step("sort");
         foreach (var col in new[] { SortColumn.Modified, SortColumn.Size, SortColumn.Type, SortColumn.Name })
-            R["sort" + col + "Ms"] = Blocked(w, () => view.SortBy(col, true));
+            {
+            bool sorted = false; // a large folder is sorted beside the window
+            EventHandler h = (_, _) => sorted = true;
+            view.ItemsLoaded += h;
+            R["sort" + col + "Ms"] = Blocked(w, () => { view.SortBy(col, true); WaitUntil(() => sorted, 60_000); });
+            view.ItemsLoaded -= h;
+        }
         Step("filter");
         R["filterMs"] = Blocked(w, () => view.SetFilter("part42"));
         R["filterClearMs"] = Blocked(w, () => view.SetFilter(""));
@@ -182,6 +190,57 @@ internal static class ScaleBench
         Step("close");
         w.Close();
         Step("done");
+    }
+
+    /// <summary>How long the window doesn't answer while a folder opens, is read again, sorted, grouped and filtered (roadmap Stage 4B).
+    /// "total" is until the rows are on screen, "wait" the longest an input would have waited meanwhile.</summary>
+    private static void Pause(string root, int n)
+    {
+        string dir = Flat(root, n), small = Path.Combine(root, "small");
+        Directory.CreateDirectory(small);
+        if (!File.Exists(Path.Combine(small, "a.txt"))) File.WriteAllText(Path.Combine(small, "a.txt"), "a");
+        var w = Open(small);
+        var view = w.View!;
+        bool grouped = false;
+        view.GroupByDateFor = _ => grouped;
+        var results = new Dictionary<string, (List<double> Total, List<double> Wait)>();
+        void Time(string name, Action action, bool lists = true)
+        {
+            Step(name);
+            if (!results.TryGetValue(name, out var r)) results[name] = r = (new(), new());
+            Pump(150);
+            bool loaded = !lists;
+            EventHandler h = (_, _) => loaded = true;
+            view.ItemsLoaded += h;
+            using var lag = new Lag(w.Dispatcher);
+            Pump(50);
+            var watch = Stopwatch.StartNew();
+            action();
+            WaitUntil(() => loaded, 120_000);
+            w.Dispatcher.Invoke(() => { }, DispatcherPriority.Loaded);
+            r.Total.Add(watch.Elapsed.TotalMilliseconds);
+            Pump(100);
+            view.ItemsLoaded -= h;
+            r.Wait.Add(lag.Longest());
+        }
+        for (int i = 0; i < 5; i++)
+        {
+            Navigate(w, small);
+            Time("open", () => view.Navigate(dir));
+            if (view.Items.Count != n) throw new InvalidDataException("Listing is incomplete.");
+            Time("refresh", () => _ = view.Refresh());
+            foreach (var col in new[] { SortColumn.Modified, SortColumn.Size, SortColumn.Type, SortColumn.Name })
+                Time("sort" + col, () => view.SortBy(col, true));
+            Time("filter", () => view.SetFilter("part42"), lists: false);
+            Time("filterClear", () => view.SetFilter(""), lists: false);
+            grouped = true;
+            Time("group", view.RefreshGrouping);
+            grouped = false;
+            Time("ungroup", view.RefreshGrouping);
+            Time("leave", () => view.Navigate(small));
+        }
+        foreach (var (name, (total, wait)) in results) R[name] = new { totalMs = Stats(total), waitMs = Stats(wait) };
+        w.Close();
     }
 
     /// <summary>One page at a time: from the scroll call until layout and render work for it has been done on the UI thread.</summary>
@@ -338,6 +397,7 @@ internal static class ScaleBench
             _thread.Start();
         }
         internal object Stop() { _stop = true; lock (_ms) return new { stats = Stats(_ms), over100ms = _ms.Count(m => m > 100) }; }
+        internal double Longest() { _stop = true; lock (_ms) return _ms.Count > 0 ? _ms.Max() : 0; }
         public void Dispose() => _stop = true;
     }
 

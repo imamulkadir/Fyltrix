@@ -69,7 +69,7 @@ public sealed partial class FolderView : Grid, ILookChanged
     private bool _closed;
     public string Filter => _filter;
 
-    public ObservableCollection<FileItem> Items { get; private set; } = new();
+    public ObservableCollection<FileItem> Items { get; private set; } = new FileItemList();
     public string CurrentPath { get; private set; } = ThisPC;
     public bool IsSearchResults { get; private set; }
     public string SearchQuery { get; private set; } = "";
@@ -444,8 +444,7 @@ public sealed partial class FolderView : Grid, ILookChanged
         if (Sort == col) Ascending = !Ascending;
         else { Sort = col; Ascending = col != SortColumn.Modified; }
         UpdateHeaders();
-        var selected = SelectedItems.Select(i => i.FullPath).ToList();
-        SetItems(SortItems(Items.ToList()), selected);
+        SortAgain(_ => true);
     }
 
     /// <summary>Goes on as the tab this folder was moved from.</summary>
@@ -466,30 +465,7 @@ public sealed partial class FolderView : Grid, ILookChanged
         Sort = col;
         Ascending = ascending;
         UpdateHeaders();
-        SetItems(SortItems(Items.ToList()), SelectedItems.Select(i => i.FullPath).ToList());
-    }
-
-    private List<FileItem> SortItems(List<FileItem> items)
-    {
-        _groupNow = DateTime.Now;
-        int Cmp(FileItem a, FileItem b)
-        {
-            int g = GroupRankCompare(a, b);
-            if (g != 0) return g;
-            if (a.IsDirectory != b.IsDirectory && Sort != SortColumn.Folder) return a.IsDirectory ? -1 : 1;
-            int r = Sort switch
-            {
-                SortColumn.Modified => a.Modified.CompareTo(b.Modified),
-                SortColumn.Type => string.Compare(a.TypeName, b.TypeName, StringComparison.CurrentCultureIgnoreCase),
-                SortColumn.Size => a.Size.CompareTo(b.Size),
-                SortColumn.Folder => string.Compare(a.Folder, b.Folder, StringComparison.CurrentCultureIgnoreCase),
-                _ => 0,
-            };
-            if (r == 0) r = NameCompare(a.Name, b.Name);
-            return Ascending ? r : -r;
-        }
-        items.Sort(Cmp);
-        return items;
+        SortAgain(_ => true);
     }
 
     private static bool _logicalAvailable = true;
@@ -609,6 +585,7 @@ public sealed partial class FolderView : Grid, ILookChanged
         var archive = ArchiveFile;
         var inner = ArchiveInner;
         LoadError = null;
+        var order = OrderNow();
         List<FileItem> items;
         while (true)
         {
@@ -620,7 +597,7 @@ public sealed partial class FolderView : Grid, ILookChanged
                     // icons, type names and tags here too, not on the UI thread (per-file icons of .exe/.lnk read the file)
                     var tags = Core.Tools.TagStore.Shared;
                     foreach (var it in list) { it.LoadShellInfo(); it.ApplyTags(tags.Get(it.FullPath)); }
-                    return list;
+                    return Sorted(list, order);
                 });
             }
             catch (ArchivePasswordException ex)
@@ -635,7 +612,14 @@ public sealed partial class FolderView : Grid, ILookChanged
             catch (Exception ex) { items = new(); LoadError = archive != null ? "This archive can't be opened: " + ex.Message : ex.Message; }
             break;
         }
-        if (v != _loadVersion || _closed || IsSearchResults) return;
+        while (true)
+        {
+            if (v != _loadVersion || _closed || IsSearchResults) return;
+            if (OrderNow() is var now && now.SameAs(order)) break;
+            order = now; // sorted or grouped differently meanwhile
+            items = await Task.Run(() => Sorted(items, order));
+        }
+        _groupNow = order.Now;
 
         if (keepScroll && _askedToSelect is { } asked && asked.Path == path) (select, keepScroll) = (asked.Select, false);
         _askedToSelect = null;
@@ -643,7 +627,7 @@ public sealed partial class FolderView : Grid, ILookChanged
         double offset = scroller?.VerticalOffset ?? 0;
         // a refresh keeps what is selected now, not what was when it began: the user goes on meanwhile
         if (keepScroll) select = SelectedItems.Select(i => i.FullPath).ToList();
-        SetItems(SortItems(items), select, scrollToSelection: !keepScroll);
+        SetItems(items, select, scrollToSelection: !keepScroll);
         _publishedLoadVersion = v;
         if (scroller != null && offset > 0)
             _ = Dispatcher.BeginInvoke(new Action(() => scroller.ScrollToVerticalOffset(offset)), DispatcherPriority.Loaded);
@@ -741,12 +725,13 @@ public sealed partial class FolderView : Grid, ILookChanged
         var renaming = Renaming;
         if (renaming != null) renaming.Moving = true;
         var typed = renaming?.Box is { } box ? (box.SelectionStart, box.SelectionLength) : ((int, int)?)null;
-        Items = new ObservableCollection<FileItem>(items);
+        Items = new FileItemList(items);
+        PrepareView(Items);
+        _list.Forget(ref _selectingTogether);
         List.ItemsSource = Items;
-        ApplyFilter();
         ApplyGrouping();
         FitTypeColumn(items, reset: true);
-        if (select != null)
+        if (select != null && select.Any())
         {
             var set = new HashSet<string>(select, StringComparer.OrdinalIgnoreCase);
             var toSelect = Items.Where(i => set.Contains(i.FullPath)).ToList();
@@ -831,9 +816,21 @@ public sealed partial class FolderView : Grid, ILookChanged
         internal void Select(List<FileItem> items)
         {
             if (Items.Filter is { } shown) items = items.Where(i => shown(i)).ToList(); // one hidden item would make WPF refuse them all
+            if (items.Count > 1 && SelectedItems.Count > 1 && items.Count != Items.Count) UnselectAll(); // or WPF compares the old selection with the new one, item by item
             if (items.Count == 0) UnselectAll();
             else if (items.Count > 1 && items.Count == Items.Count) SelectAll();
             else SetSelectedItems(items);
+        }
+
+        /// <summary>The list is about to be replaced. WPF would look for each selected item in the new one: seconds for thousands. What
+        /// stays selected is selected again afterwards, so nobody is told about this.</summary>
+        internal void Forget(ref bool quietly)
+        {
+            if (SelectedItems.Count <= 1) return;
+            bool outer = quietly;
+            quietly = true;
+            try { UnselectAll(); }
+            finally { quietly = outer; }
         }
     }
 
@@ -908,14 +905,17 @@ public sealed partial class FolderView : Grid, ILookChanged
         CancelMarquee();
         var view = CollectionViewSource.GetDefaultView(Items);
         if (view == null) return;
-        if (string.IsNullOrEmpty(_filter) || IsSearchResults) view.Filter = null;
-        else
-        {
-            var f = _filter;
-            var finds = _host.Settings.SearchFinds; // the filter respects "Search finds: files / folders / both" too
-            view.Filter = o => o is FileItem i && i.Name.Contains(f, StringComparison.OrdinalIgnoreCase)
-                               && (finds == Core.Tools.ItemTypeFilter.All || (finds == Core.Tools.ItemTypeFilter.FoldersOnly) == i.IsDirectory);
-        }
+        var filter = FilterNow();
+        if (filter != null || view.Filter != null) view.Filter = filter;
+    }
+
+    private Predicate<object>? FilterNow()
+    {
+        if (string.IsNullOrEmpty(_filter) || IsSearchResults) return null;
+        var f = _filter;
+        var finds = _host.Settings.SearchFinds; // the filter respects "Search finds: files / folders / both" too
+        return o => o is FileItem i && i.Name.Contains(f, StringComparison.OrdinalIgnoreCase)
+                    && (finds == Core.Tools.ItemTypeFilter.All || (finds == Core.Tools.ItemTypeFilter.FoldersOnly) == i.IsDirectory);
     }
 
     private void ShowFolderColumn(bool show)
@@ -950,7 +950,6 @@ public sealed partial class FolderView : Grid, ILookChanged
         // plain name searches let the file system do the matching (much faster); everything else is checked per item
         bool simple = criteria.NameMode == Core.Tools.NameMatch.Wildcard && criteria.Name.Length > 0;
         var pattern = !simple ? "*" : criteria.Name.IndexOfAny(new[] { '*', '?' }) >= 0 ? criteria.Name : "*" + criteria.Name + "*";
-        var target = Items;
         const int Max = 100_000; // only a guard against runaway searches (a whole drive); lists of this size stay fast
 
         Task.Run(() =>
@@ -996,7 +995,7 @@ public sealed partial class FolderView : Grid, ILookChanged
             foreach (var it in items) { it.LoadShellInfo(); it.ApplyTags(Core.Tools.TagStore.Shared.Get(it.FullPath)); }
             Dispatcher.BeginInvoke(new Action(() =>
             {
-                if (cts.IsCancellationRequested || !ReferenceEquals(target, Items)) return;
+                if (cts.IsCancellationRequested) return; // sorting meanwhile puts another list in place; results go on into that one
                 CancelMarquee();
                 foreach (var it in items) Items.Add(it);
                 FitTypeColumn(items, reset: false);
@@ -1004,6 +1003,7 @@ public sealed partial class FolderView : Grid, ILookChanged
                 if (done)
                 {
                     IsSearching = false;
+                    if (_sortWhenFound) { _sortWhenFound = false; SortAgain(count => count > 0); }
                     _host.SetStatus(total >= Max ? $"Showing the first {Max:N0} matches." : $"Search finished: {total:N0} match{(total == 1 ? "" : "es")}.");
                 }
                 UpdateEmpty();
@@ -1046,6 +1046,7 @@ public sealed partial class FolderView : Grid, ILookChanged
         if (!IsSearchResults) { _back.Push(CurrentPath); _forward.Clear(); }
         IsSearchResults = true;
         SearchQuery = label;
+        _sortWhenFound = false;
         _filter = "";
         LocationChanging?.Invoke(this);
         _watcher?.Dispose();
@@ -1053,7 +1054,7 @@ public sealed partial class FolderView : Grid, ILookChanged
         ShowFolderColumn(true);
         FitTypeColumn(Array.Empty<FileItem>(), reset: true); // grows as results arrive
         LoadError = null;
-        Items = new ObservableCollection<FileItem>();
+        Items = new FileItemList();
         List.ItemsSource = Items;
         ApplyFilter();
         ApplyGrouping();

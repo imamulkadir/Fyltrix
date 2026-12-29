@@ -20,12 +20,14 @@ The release workflow uses that exact section as the GitHub release notes.
 
 - Updates are in one place, Settings > Updates, with one button: check, download, install and restart. The notice above the files has it too.
 - Install and restart does the rest by itself: it waits for running file operations, pauses automation, closes all Fyltrix windows and opens every tab again afterwards. It only asks about unsaved settings and active shares.
+- Folders with tens of thousands of files open, refresh, sort and group without a pause, and faster, also when thousands of files are selected.
 - Deleting files, removing duplicates and undoing no longer block the window. Undo right after a delete waits for it and brings those files back.
 
 ### Fixed
 
 - An update no longer fails because a second Fyltrix window is open.
 - With Fyltrix open more than once, automation rules run in one window only, and closing one window no longer affects shares of another.
+- Sorting while a search is running no longer loses results found after it.
 - Ctrl+Shift+F opens the advanced search, as the menus say.
 - Characters typed with AltGr no longer run a shortcut or switch tabs.
 - Files that were just pasted or dropped are always selected; sometimes they were not.

@@ -106,7 +106,7 @@ public sealed class FileItem : INotifyPropertyChanged
 
     private bool _isCut;
     /// <summary>Dimmed while it sits on the clipboard as "cut".</summary>
-    public bool IsCut { get => _isCut; set { _isCut = value; Raise(); Raise(nameof(ItemOpacity)); } }
+    public bool IsCut { get => _isCut; set { if (_isCut == value) return; _isCut = value; Raise(); Raise(nameof(ItemOpacity)); } }
     public double ItemOpacity => IsCut ? 0.45 : Opacity;
 
     private Brush? _labelBrush;

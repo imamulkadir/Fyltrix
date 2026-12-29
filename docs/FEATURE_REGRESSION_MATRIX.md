@@ -70,9 +70,9 @@ Not run in Stage 0: `tests/installer/verify_*.py`, building or running Setup, an
 | Feature | Code | Tests | Gaps and manual checks |
 |---|---|---|---|
 | Details and four icon sizes, per-folder views | `FolderView.Tiles.cs`, `.View.cs` | Auto: `FolderViewUiTests`, `FolderViewStorageTests`, `ThumbnailGridTests` | – |
-| Sort, filter, group by date | `FolderView.cs`, `.Groups.cs` | Auto: `DateGroupTests`, `DateGroupUiTests` | Add: sort order test for all columns |
+| Sort, filter, group by date | `FolderView.cs`, `.Sorting.cs`, `.Groups.cs` | Auto: `DateGroupTests`, `DateGroupUiTests`, `LargeFolderTests` (all columns) | – |
 | Marquee, Ctrl and Shift selection | `FolderView.Marquee.cs` | Auto: `MarqueeSelectionTests` | Manual: feel, auto-scroll speed |
-| Large folders | `VirtualizingWrapPanel.cs` | Auto (5,000 files); benchmark (100,000) | Large selections: `ReliabilityTests`, benchmark |
+| Large folders | `VirtualizingWrapPanel.cs`, `FolderView.Sorting.cs`, `FileItemList.cs` | Auto (5,000 files), `LargeFolderTests`; benchmark (100,000) | Large selections: `ReliabilityTests`, benchmark |
 | Thumbnails and icons | `ThumbnailService.cs`, `ThumbnailImage.cs` | Auto: `ThumbnailPipelineTests`, `DetailsIconTests` | Manual: third-party codecs |
 
 ### File operations

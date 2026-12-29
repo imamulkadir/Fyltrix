@@ -2,7 +2,7 @@
 
 Tracks the stages in the [roadmap](FYLTRIX_AGENT_IMPLEMENTATION_ROADMAP.md). The roadmap defines the scope; this file only records progress. A stage may start only when the owner approves **that** stage.
 
-**Current position (2026-12-30):** Stages 0 to 1C are complete, committed by the owner and released in 0.1.15. A few manual checks are open, see below. 2A, two folders side by side, is complete, committed and checked on the owner's screen; it is released in 0.1.17. 2B, advanced tabs, is complete. 2C, custom shortcuts, is complete. Of 3A, deleting and undoing in the background is complete. 3C, one button for updates, is complete locally. The owner wants 4B, 4A and 6 before release 0.1.18, one at a time, and 5A and 5B in the release after it. For 6 the owner decided: folders from other programs and Win+E open in Fyltrix, each with its own choice in Settings. **No later stage is authorized.**
+**Current position (2026-12-30):** Stages 0 to 1C are complete, committed by the owner and released in 0.1.15. A few manual checks are open, see below. 2A, two folders side by side, is complete, committed and checked on the owner's screen; it is released in 0.1.17. 2B, advanced tabs, is complete. 2C, custom shortcuts, is complete. Of 3A, deleting and undoing in the background is complete. 3C, one button for updates, is complete. 4B, very large folders, is complete locally. The owner wants 4A and 6 before release 0.1.18, one at a time, and 5A and 5B in the release after it. For 6 the owner decided: folders from other programs and Win+E open in Fyltrix, each with its own choice in Settings. **No later stage is authorized.**
 
 | Stage | Title | Status | Date | Source |
 |---|---|---|---|---|
@@ -17,9 +17,9 @@ Tracks the stages in the [roadmap](FYLTRIX_AGENT_IMPLEMENTATION_ROADMAP.md). The
 | 2C | Custom shortcuts; those of Windows stay fixed (owner's choice) | Complete; committed by the owner | 2026-12-29 | `e3158c0` |
 | 3A | Transfer worker | Owner chose a small part: deleting and undoing in the background. Complete; a check on a screen is open. The separate worker process is not authorized | 2026-12-29 | `11e6137` |
 | 3B | Transfer center | Not authorized | – | – |
-| 3C | Unified updates | Complete locally; owner review pending. An update of the installed copy is open (from 0.1.18 on) | 2026-12-30 | – |
+| 3C | Unified updates | Complete. An update of the installed copy is open (from 0.1.18 on) | 2026-12-30 | `8fee4f5` |
 | 4A | Indexed search | Approved, not started | – | – |
-| 4B | Performance optimization | Approved, not started | – | – |
+| 4B | Performance optimization | Very large folders complete locally; owner review pending | 2026-12-30 | – |
 | 5A | FTP / SFTP | Approved, not started | – | – |
 | 5B | Cloud storage | Approved, not started | – | – |
 | 6 | Default file manager | Approved, not started | – | – |
@@ -45,13 +45,12 @@ Six steps, each approved on its own. All are complete and released in 0.1.16. De
 
 ## Open findings of the audit
 
-[ARCHITECTURE_AUDIT.md](ARCHITECTURE_AUDIT.md) describes them. Fixed: R1, R2, R3, R5, R6, R8, R13.
+[ARCHITECTURE_AUDIT.md](ARCHITECTURE_AUDIT.md) describes them. Fixed: R1, R2, R3, R5, R6, R8, R9, R13.
 
 | Finding | Short | Belongs to |
 |---|---|---|
 | R4 | A setting must never be renamed or removed | A rule for every stage; a test guards it |
 | R7 | The updater finds running copies by name (since 3C, Fyltrix asks all copies to close first; the check itself is unchanged) | 3A |
-| R9 | Folders with 100,000 files pause for 0.7 to 0.8 s | 4B |
 | R10 | No high contrast (the keyboard part is fixed) | Open |
 | R11 | An unreachable network folder could freeze the window (not measured) | Open |
 | R12 | A few PDF, media and menu tests fail at random | Open; see the [matrix](FEATURE_REGRESSION_MATRIX.md) |

@@ -1,8 +1,23 @@
 # Installation and update infrastructure progress
 
+## Very large folders without a pause (2026-12-30)
+
+Status: **Complete locally; owner review pending.** Based on `8fee4f5`. Roadmap Stage 4B; finding R9.
+
+- **Sorting left the window's thread** (`FolderView.Sorting.cs`). A folder being read is sorted where it is read; one already shown, from 3,000 items on, is sorted beside the window, which keeps the old order until the new one is ready. Very large folders are sorted in four parts at once.
+- **The rules of the order did not change;** a test compares every column, direction and grouping with the earlier code.
+- **The last choice wins:** another column, grouping, folder or refresh chosen meanwhile is used. The selection is the one at the moment the new order shows.
+- **Thousands of selected files** no longer make sorting or refreshing slow: the list knows where each item is (`FileItemList.cs`), and the old selection is cleared before the list is replaced.
+- **Less work in the window:** filter and groups are applied once instead of twice; files that are not cut are not repainted.
+- **Fixed on the way:** sorting while a search was running lost the results found after it.
+- **100,000 files:** the longest wait went from 0.39 to 0.07 s when opening, 0.57 to 0.06 s when sorting by name, 22 to 0.35 s when sorting with half of them selected. All numbers: [PERFORMANCE_BASELINE.md](PERFORMANCE_BASELINE.md), section 13.
+- **Settings:** none new, renamed or removed.
+- **Tests, with windows limited to 1040 x 784:** `LargeFolderTests` (10); application 916, updater 136, packaging 39, installer script 10, release scripts 14, all passed.
+- **Not verified:** a very large folder on a screen, a network folder.
+
 ## One button for updates, and nothing to close by hand (2026-12-30)
 
-Status: **Complete locally; owner review pending.** Based on `11e6137` plus the keyboard work below, which is not committed yet. Roadmap Stage 3C.
+Status: **Complete locally; owner review pending.** Committed by the owner as `8fee4f5`, together with the keyboard work below. Roadmap Stage 3C.
 
 - **One place, one button:** Settings > Updates shows the state, what is new, and a button for the next step: Check for updates, Download, Install and restart, or Cancel. The separate update window is removed. The notice above the files has the same button. Tools > Check for updates opens the page and looks at once.
 - **Nothing to close or switch off by hand:** Install and restart waits for running file operations (it can be cancelled meanwhile), pauses automation, closes tool windows and every other Fyltrix window, and restarts.
