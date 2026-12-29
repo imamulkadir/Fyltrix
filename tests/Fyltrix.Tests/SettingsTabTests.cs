@@ -57,7 +57,7 @@ public class SettingsTabTests
         Assert.True(w.SidebarRowElements[0].IsVisible);
         Assert.Null(w.SelectedSidebarRow);
         Assert.True(page.SearchBox.IsVisible);
-        Assert.True(page.ActualWidth > 900, $"{page.ActualWidth}"); // the preview's room too
+        Assert.True(page.ActualWidth > w.ActualWidth - 300, $"{page.ActualWidth} of {w.ActualWidth}"); // all but the sidebar: the preview's room too
         Sta.Render(w, "settings-tab");
 
         w.ActivateTabForTest(0);

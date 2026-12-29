@@ -128,25 +128,26 @@ public class TitleBarUiTests
                 var root = (UIElement)w.Content;
                 List<Border> Tabs() { Sta.DoEvents(100); w.UpdateLayout(); return VisualTree.FindDescendants<Border>(w).Where(b => System.Windows.Automation.AutomationProperties.GetName(b).StartsWith("Tab: ")).ToList(); }
                 Assert.All(Tabs(), tab => Assert.Equal(200, tab.ActualWidth));
-                while (w.TabCountForTest < 10) w.AddTabForTest(t.Dir($"Folder number {w.TabCountForTest:00}"));
-                var ten = Tabs();
-                Assert.Equal(10, ten.Count);
+                // until they are narrower than 130; how many that takes depends on the screen, which limits the window (GitHub's is small)
+                while (Tabs()[0].ActualWidth >= 130) w.AddTabForTest(t.Dir($"Folder number {w.TabCountForTest:00}"));
+                var many = Tabs();
+                Assert.InRange(many.Count, 5, 12);
                 Assert.Equal(Visibility.Collapsed, w.OverflowButton.Visibility); // all fit, no list needed
-                Assert.InRange(ten[0].ActualWidth, 96, 130);
-                Assert.All(ten, tab => Assert.Equal(ten[0].ActualWidth, tab.ActualWidth));
-                Assert.True(ten[0].TranslatePoint(new Point(), root).X >= 0, "the first tab is fully visible");
-                Assert.True(ten[^1].TranslatePoint(new Point(ten[^1].ActualWidth, 0), root).X <= w.NewTabButton.TranslatePoint(new Point(), root).X + 0.5);
+                Assert.InRange(many[0].ActualWidth, 96, 130);
+                Assert.All(many, tab => Assert.Equal(many[0].ActualWidth, tab.ActualWidth));
+                Assert.True(many[0].TranslatePoint(new Point(), root).X >= 0, "the first tab is fully visible");
+                Assert.True(many[^1].TranslatePoint(new Point(many[^1].ActualWidth, 0), root).X <= w.NewTabButton.TranslatePoint(new Point(), root).X + 0.5);
                 bool Closable(Border tab) => VisualTree.FindDescendants<Button>(tab).Any(b => b.IsVisible);
-                Assert.Equal(ten[^1], Assert.Single(ten, Closable)); // the active tab; the others need the room for their names
-                Sta.Render(w, "titlebar-ten-tabs");
-                Assert.Equal(((SolidColorBrush)Theme.Brush("Bg1")).Color, ((SolidColorBrush)ten[^1].Background).Color);
-                Assert.All(ten.SkipLast(1), tab => Assert.Equal(Colors.Transparent, ((SolidColorBrush)tab.Background).Color));
+                Assert.Equal(many[^1], Assert.Single(many, Closable)); // the active tab; the others need the room for their names
+                Sta.Render(w, "titlebar-many-tabs");
+                Assert.Equal(((SolidColorBrush)Theme.Brush("Bg1")).Color, ((SolidColorBrush)many[^1].Background).Color);
+                Assert.All(many.SkipLast(1), tab => Assert.Equal(Colors.Transparent, ((SolidColorBrush)tab.Background).Color));
 
-                w.Width = 800; // too narrow for ten readable tabs
+                w.Width = 800; // too narrow for so many readable tabs
                 Assert.All(Tabs(), tab => Assert.Equal(96, tab.ActualWidth));
                 Assert.Equal(Visibility.Visible, w.OverflowButton.Visibility);
                 w.Width = 1300;
-                Assert.Equal(ten[0].ActualWidth, Tabs()[0].ActualWidth);
+                Assert.Equal(many[0].ActualWidth, Tabs()[0].ActualWidth);
                 Assert.Equal(Visibility.Collapsed, w.OverflowButton.Visibility);
                 while (w.TabCountForTest > 3) w.CloseTabForTest(w.TabCountForTest - 1);
                 Assert.All(Tabs(), tab => { Assert.Equal(200, tab.ActualWidth); Assert.True(Closable(tab)); });

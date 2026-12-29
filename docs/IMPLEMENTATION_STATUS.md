@@ -4,6 +4,15 @@ Keep this file current. An agent resuming after context compaction should read i
 
 ## Current state (read first)
 
+### Release 0.1.15: first Release run failed in the tests (2026-12-29)
+
+The run on `e605f35` (52484035532) stopped at the test step. Its test names need a GitHub sign-in, so the cause was found by limiting test windows to 1040 x 784 here, as on the runner's small screen: two new tests assumed a larger window.
+
+- `Tabs_shrink_to_fit_before_they_scroll_and_grow_back` now adds tabs until they get narrow, instead of always ten.
+- `Settings_replaces_the_folder_parts_keeps_the_sidebar_and_leads_back` compares the page with the window, not with 900.
+- The application did not change. No tag exists; the version stays 0.1.15.
+- After the PC reset the signing key has to be restored from `D:\Fyltrix-Key-Backups` before signing.
+
 ### Release 0.1.15 prepared; display scaling checked (2026-12-29)
 
 Status: **Prepared locally. The owner commits, runs the Release workflow, tags, uploads and publishes** ([RELEASING.md](RELEASING.md)). Based on `cac279f`.
