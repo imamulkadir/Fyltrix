@@ -1,5 +1,14 @@
 # Installation and update infrastructure progress
 
+## Release 0.1.16 published (2026-12-29)
+
+Status: **Published by the owner as Latest at 13:06 UTC.** Tag `v0.1.16` at `9819444`.
+
+- **Runs:** the manual run 52523001408 and the tag run 52524968184 were green on that commit. The first manual run had failed in a new test, see below. The changed Setup compiled.
+- **Checked before signing:** checksums and provenance of ZIP and Setup for this tag and commit, ZIP contents, version, the new logo in launcher, application and Setup, and the notes.
+- **Checked after publication:** six files; manifest and signature are byte for byte the signed ones; the package digests match the manifest; the public check offers 0.1.16 to 0.1.14 and 0.1.15, and reports 0.1.16 as up to date.
+- **Open:** the update from inside the owner's installed 0.1.15, which has a taskbar pin, and the logo afterwards.
+
 ## Release 0.1.16: first Release run failed in the tests (2026-12-29)
 
 The manual run 52521201406 on `3fcd434` stopped at the test step: 802 of 804 passed, two of the new `MenuInventoryTests` failed. Packaging and the first compilation of the changed Setup were not reached. No tag exists; the version stays 0.1.16.

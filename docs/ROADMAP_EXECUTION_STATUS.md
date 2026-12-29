@@ -26,7 +26,7 @@ Tracks the stages in the [roadmap](FYLTRIX_AGENT_IMPLEMENTATION_ROADMAP.md). The
 
 ## Outside the roadmap: the owner's work order of 2026-12-29
 
-Six steps, each approved on its own. All are complete and committed; they are prepared for 0.1.16. Details: [PROJECT_PROGRESS.md](PROJECT_PROGRESS.md).
+Six steps, each approved on its own. All are complete and released in 0.1.16. Details: [PROJECT_PROGRESS.md](PROJECT_PROGRESS.md).
 
 | Step | Content | Checked on the screen |
 |---|---|---|
@@ -35,7 +35,7 @@ Six steps, each approved on its own. All are complete and committed; they are pr
 | C | Themed right-click menu in text boxes | 18 of 18 |
 | D | Settings with cards, text size | 14 of 14 |
 | E | Grouped file menu | 33 of 33 |
-| F | Logo of shortcuts and pins | Needs a published release |
+| F | Logo of shortcuts and pins | Open: after the owner's update to 0.1.16 |
 
 ## Open manual checks
 

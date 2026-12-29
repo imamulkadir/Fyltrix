@@ -11,9 +11,9 @@ Fyltrix follows DyanamicEye's release model: **edit the changelog, prepare the v
 
 ## Prepare each release
 
-**Current published release: 0.1.15** (published 2026-12-29; signed metadata verified). Historical draft, signature and public-feed verification records are retained in [PROJECT_PROGRESS.md](PROJECT_PROGRESS.md).
+**Current published release: 0.1.16** (published 2026-12-29; signed metadata verified). Historical draft, signature and public-feed verification records are retained in [PROJECT_PROGRESS.md](PROJECT_PROGRESS.md).
 
-**Next candidate: 0.1.16** (prepared 2026-12-29; commit, workflow run and tag by the owner). Earlier: 0.1.14 (published 2026-11-30), 0.1.13 (2026-11-15), 0.1.12 (2026-11-13); `v0.1.11` is an unused failed tag.
+**Next candidate: 0.1.17** (not prepared). Earlier: 0.1.15 (published 2026-12-29), 0.1.14 (published 2026-11-30), 0.1.13 (2026-11-15), 0.1.12 (2026-11-13); `v0.1.11` is an unused failed tag.
 
 **Previous candidate: 0.1.10, uploaded assets verified on 2026-11-05 (since published).** The stable draft has all six expected assets. Downloaded manifest/signature bytes match the locally signed files and GitHub sizes/digests exactly; the original four package/checksum identities and digests are unchanged. The verifier shipped in the ZIP accepts uploaded metadata and both packages with production pinning, and rejects tampering. The owner may now publish the existing stable draft as latest, then request live public-feed verification. Nothing has been published by the agent. See [PROJECT_PROGRESS.md](PROJECT_PROGRESS.md).
 
