@@ -170,7 +170,7 @@ public class SettingsTabTests
         page.SearchBox.Text = "no such thing";
         Assert.Contains("no such thing", page.NoMatchText);
         page.SearchBox.Text = "";
-        Assert.Equal(9, Shown().Count);
+        Assert.Equal(10, Shown().Count);
         Assert.Null(page.NoMatchText);
         Assert.Equal(Visibility.Visible, Box(page, "Show hidden files").Visibility);
         Assert.Empty(page.UnsavedChanges); // searching changes nothing

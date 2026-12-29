@@ -58,6 +58,7 @@ public sealed partial class MainWindow
             view.Navigate(path);
             view.FocusList();
         };
+        ShowsKeys(() => System.Windows.Automation.AutomationProperties.SetHelpText(bar.Crumbs, "Each part of the path goes to that folder." + (Keys("Focus address bar") is { } keys ? $" {keys} types a path." : "")));
         bar.Crumbs.EditRequested += () => { FocusSide(side); EditAddress(); };
         bar.Crumbs.FillMenu = FillCrumbMenu;
         host.Children.Add(bar.Address);

@@ -123,7 +123,7 @@ public sealed partial class MainWindow
         menu.Items.Add(Option("This folder and subfolders", SearchScope.Subfolders, "Typing filters this folder at once; Enter searches every subfolder too. Ctrl+Enter opens the results in a new tab."));
         menu.Items.Add(Option("This folder only", SearchScope.CurrentFolder, "Typing filters the items in this folder. Nothing below it is searched."));
         menu.Items.Add(new Separator());
-        menu.Items.Add(Theme.MenuItem("Advanced search…", "", AdvancedSearch, "Ctrl+Shift+F", CurrentFolder != null));
+        menu.Items.Add(Theme.MenuItem("Advanced search…", "", AdvancedSearch, Keys("Advanced search…"), CurrentFolder != null));
         menu.IsOpen = true;
     }
 

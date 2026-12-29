@@ -322,6 +322,7 @@ public sealed partial class MainWindow : Window, IFolderHost, ILookChanged
             b.HorizontalContentAlignment = HorizontalAlignment.Center;
             System.Windows.Automation.AutomationProperties.SetName(b, name);
             ToolTipService.SetShowOnDisabled(b, true);
+            if (id is "newfolder" or "cut" or "copy" or "paste" or "rename" or "delete" or "undo" or "quickview" or "compare" or "sides" or "preview") ShowsKeys(() => b.ToolTip = ToolbarTip(id, tip));
             b.Click += (_, _) => { if (CanExecute(id)) act(); };
             keep?.Invoke(b);
             if (id is "preview" or "settings" or "sides") rightCommands.Children.Add(b);
@@ -334,17 +335,17 @@ public sealed partial class MainWindow : Window, IFolderHost, ILookChanged
             cmd.Children.Add(sep);
             _toolbar.Add((null, "", sep));
         }
-        Cmd("newfolder", "New folder", "\uE8F4", "New folder", "New folder (Ctrl+Shift+N)", NewFolder);
+        Cmd("newfolder", "New folder", "\uE8F4", "New folder", "New folder", NewFolder);
         Button? newBtn = null;
         Cmd("new", "New (file from a template)", "\uE710", "New", "Create a new file from a template", () => ShowNewMenu(newBtn!), b => newBtn = b);
         Sep();
-        Cmd("cut", "Cut", "\uE8C6", "", "Cut (Ctrl+X)", () => CopySelection(cut: true));
-        Cmd("copy", "Copy", "\uE8C8", "", "Copy (Ctrl+C)", () => CopySelection(cut: false));
-        Cmd("paste", "Paste", "\uE77F", "", "Paste (Ctrl+V)", Paste);
-        Cmd("rename", "Rename", "\uE8AC", "", "Rename (F2)", RenameSelection);
-        Cmd("delete", "Delete", "\uE74D", "", "Delete to Recycle Bin (Del). Shift+Del deletes permanently.", () => DeleteSelection(permanent: false));
+        Cmd("cut", "Cut", "\uE8C6", "", "Cut", () => CopySelection(cut: true));
+        Cmd("copy", "Copy", "\uE8C8", "", "Copy", () => CopySelection(cut: false));
+        Cmd("paste", "Paste", "\uE77F", "", "Paste", Paste);
+        Cmd("rename", "Rename", "\uE8AC", "", "Rename", RenameSelection);
+        Cmd("delete", "Delete", "\uE74D", "", "Delete to Recycle Bin", () => DeleteSelection(permanent: false));
         Sep();
-        Cmd("undo", "Undo", "\uE7A7", "Undo", "Undo (Ctrl+Z)", Undo, b => _btnUndo = b);
+        Cmd("undo", "Undo", "\uE7A7", "Undo", "Undo", Undo, b => _btnUndo = b);
         Sep();
         Button? toolsBtn = null;
         Cmd("tools", "Tools menu", "\uE90F", "Tools", "Batch rename, duplicates, folder sizes, search, checksums…", () => ShowToolsMenu(toolsBtn!), b => toolsBtn = b);
@@ -352,9 +353,9 @@ public sealed partial class MainWindow : Window, IFolderHost, ILookChanged
         Button? sortBtn = null;
         Cmd("sort", "Sort", "\uE8CB", "Sort", "Sort files and folders", () => ShowSortMenu(sortBtn!), b => sortBtn = b);
         Button? viewBtn = null;
-        Cmd("view", "View menu", "\uE8FD", "View", "Details or thumbnails (Ctrl+Shift+1\u20264, Ctrl+Shift+6; Ctrl+mouse wheel)", () => ShowViewMenu(viewBtn!), b => viewBtn = b);
-        Cmd("quickview", "Quick view", "\uE7B3", "Quick view", "Quick View (Space)", () => ToggleQuickView(null));
-        Cmd("compare", "Compare", "\uE8AB", "Compare", "Compare two files (Ctrl+D)", CompareSelection);
+        Cmd("view", "View menu", "\uE8FD", "View", "Details or thumbnails (Ctrl+mouse wheel)", () => ShowViewMenu(viewBtn!), b => viewBtn = b);
+        Cmd("quickview", "Quick view", "\uE7B3", "Quick view", "Quick View", () => ToggleQuickView(null));
+        Cmd("compare", "Compare", "\uE8AB", "Compare", "Compare two files", CompareSelection);
         Sep();
         Cmd("favourite", "Favourite (star)", LocationIcons.FavouriteOutline, "", "Add this folder to Favourites", () => { if (View != null) ToggleFavourite(View.CurrentPath); }, b => _favButton = b);
         Cmd("explorer", "Open in File Explorer", "\uE838", "", "Open this folder in File Explorer", () => { if (View != null && View.CurrentPath != FolderView.ThisPC) Shell.ShowInExplorer(View.CurrentPath); });
@@ -364,9 +365,9 @@ public sealed partial class MainWindow : Window, IFolderHost, ILookChanged
         Button? moreBtn = null;
         Cmd("more", "More actions (…)", "\uE712", "", "More actions for this folder (New, Paste, Refresh\u2026)", () => View?.ShowBackgroundMenu(moreBtn!), b => { moreBtn = b; _folderMenuButton = b; System.Windows.Automation.AutomationProperties.SetName(b, "More actions for this folder"); });
         cmd.Children.Add(_toolbarExtras); // commands added in Settings → Toolbar
-        Cmd("sides", "Two folders side by side", "\uE89A", "Two sides", "Two folders side by side (Ctrl+Shift+D). F6 goes to the other side.", ToggleSides, b => { _btnSides = b; var icon = ((StackPanel)b.Content).Children; icon.RemoveAt(0); icon.Insert(0, SidesIcon()); });
+        Cmd("sides", "Two folders side by side", "\uE89A", "Two sides", "Two folders side by side", ToggleSides, b => { _btnSides = b; var icon = ((StackPanel)b.Content).Children; icon.RemoveAt(0); icon.Insert(0, SidesIcon()); });
         Cmd("settings", "Settings", "\uE713", "Settings", "Settings", OpenSettings);
-        Cmd("preview", "Preview pane", "\uE8A1", "Preview", "Show/hide the preview pane (Ctrl+P)", () => SetPreviewVisible(!Settings.PreviewVisible), b => _btnPreview = b);
+        Cmd("preview", "Preview pane", "\uE8A1", "Preview", "Show/hide the preview pane", () => SetPreviewVisible(!Settings.PreviewVisible), b => _btnPreview = b);
         var toolbar = new Border { Child = commandBar, BorderBrush = Theme.Brush("Line"), BorderThickness = new Thickness(0, 0, 0, 1) }; // on top of the file panel
         var updateNotice = BuildUpdateBanner();
         DockPanel.SetDock(updateNotice, Dock.Top);
@@ -482,7 +483,7 @@ public sealed partial class MainWindow : Window, IFolderHost, ILookChanged
     private Tab NewTab(ITabContent content)
     {
         var title = new TextBlock { VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis, Margin = new Thickness(6, 0, 4, 0) };
-        var close = new Button { Content = "\uE711", FontFamily = new FontFamily(Theme.IconFont), FontSize = 10, ToolTip = "Close tab (Ctrl+W)", VerticalAlignment = VerticalAlignment.Center };
+        var close = new Button { Content = "\uE711", FontFamily = new FontFamily(Theme.IconFont), FontSize = 10, ToolTip = WithKeys("Close tab", "Close tab"), VerticalAlignment = VerticalAlignment.Center };
         close.SetResourceReference(StyleProperty, "FlTabClose");
         var icon = Theme.Icon(LocationIcons.Folder, 13, LocationIcons.Brush); // set per location in UpdateTabHeader
         var sp = new Grid { Margin = new Thickness(12, 0, 6, 0) };
@@ -853,7 +854,7 @@ public sealed partial class MainWindow : Window, IFolderHost, ILookChanged
             m.Items.Add(Theme.MenuItem("Extract all here", "\uE8B7", () => _ = ExtractAsync(archive, dir, null, ConflictPolicy.Ask, null, null, true, false)).Id("extract-all-here"));
             m.Items.Add(Theme.MenuItem("Extract all to…", "\uE8B7", () => ExtractWithDialog(archive, null, null)).Id("extract-all-to"));
             m.Items.Add(new Separator());
-            m.Items.Add(Theme.MenuItem("Refresh", "\uE72C", RefreshActive, "F5").Id("refresh"));
+            m.Items.Add(Theme.MenuItem("Refresh", "\uE72C", RefreshActive, Keys("Refresh")).Id("refresh"));
             m.Items.Add(Theme.MenuItem("Close archive", "\uE74A", () => { view.Navigate(dir, select: archive); view.FocusList(); }).Id("archive-close"));
             m.Items.Add(Theme.MenuItem("Copy archive path", "\uE8C8", () => SetClipboardText(archive)).Id("copy-archive-path"));
             return m;
@@ -864,12 +865,12 @@ public sealed partial class MainWindow : Window, IFolderHost, ILookChanged
             bool real = view.CanModify;
             // Windows 11 style: a row of icons on top; on the background only Paste (into the folder shown).
             AddActionBar(m, BackgroundActions(canPaste));
-            m.Items.Add(Theme.MenuItem("New folder", "\uE8F4", NewFolder, "Ctrl+Shift+N", real).Id("new-folder"));
+            m.Items.Add(Theme.MenuItem("New folder", "\uE8F4", NewFolder, Keys("New folder"), real).Id("new-folder"));
             m.Items.Add(Theme.SubMenu("New", "\uE710", real ? NewMenuItems() : Array.Empty<object>(), real).Id("new"));
-            m.Items.Add(Theme.MenuItem(_undo.CanUndo ? "Undo: " + Shorten(_undo.NextDescription!) : "Undo", "\uE7A7", Undo, "Ctrl+Z", _undo.CanUndo).Id("undo"));
+            m.Items.Add(Theme.MenuItem(_undo.CanUndo ? "Undo: " + Shorten(_undo.NextDescription!) : "Undo", "\uE7A7", Undo, Keys("Undo"), _undo.CanUndo).Id("undo"));
             m.Items.Add(new Separator());
-            m.Items.Add(Theme.MenuItem("Refresh", "\uE72C", RefreshActive, "F5").Id("refresh"));
-            m.Items.Add(Theme.MenuItem(Settings.ShowHidden ? "Hide hidden files" : "Show hidden files", "\uE890", ToggleHidden, "Ctrl+H").Id("show-hidden"));
+            m.Items.Add(Theme.MenuItem("Refresh", "\uE72C", RefreshActive, Keys("Refresh")).Id("refresh"));
+            m.Items.Add(Theme.MenuItem(Settings.ShowHidden ? "Hide hidden files" : "Show hidden files", "\uE890", ToggleHidden, Keys("Show hidden files")).Id("show-hidden"));
             if (real)
             {
                 var here = view.CurrentPath;
@@ -878,7 +879,7 @@ public sealed partial class MainWindow : Window, IFolderHost, ILookChanged
                 m.Items.Add(Theme.MenuItem("Copy folder path", "\uE8C8", () => SetClipboardText(here)).Id("copy-folder-path"));
                 m.Items.Add(Theme.MenuItem("Add folder to Favourites", "\uE734", () => AddFavourite(here)).Id("favourite-add-folder"));
                 m.Items.Add(MenuGroup.Create("Tools", "\uE90F", "group-tools",
-                    Theme.MenuItem("Advanced search here…", "\uE721", AdvancedSearch, "Ctrl+Shift+F").Id("search-here"),
+                    Theme.MenuItem("Advanced search here…", "\uE721", AdvancedSearch, Keys("Advanced search…")).Id("search-here"),
                     Theme.MenuItem("Find duplicates here…", "\uE8C8", () => FindDuplicates(new[] { here })).Id("duplicates-here"),
                     Theme.MenuItem("Folder sizes…", "\uEDA2", () => FolderSizes(here)).Id("folder-sizes")));
                 m.Items.Add(new Separator());
@@ -908,21 +909,21 @@ public sealed partial class MainWindow : Window, IFolderHost, ILookChanged
         if (view.IsSearchResults)
             m.Items.Add(Theme.MenuItem("Open file location", "\uE838", () => { var p = first.FullPath; view.Navigate(first.Folder, select: p); }).Id("open-location"));
         if (files.Count >= 1)
-            m.Items.Add(Theme.MenuItem("Quick view", "\uE7B3", () => ToggleQuickView(files[0].FullPath), "Space").Id("quick-view"));
+            m.Items.Add(Theme.MenuItem("Quick view", "\uE7B3", () => ToggleQuickView(files[0].FullPath), Keys("Quick view")).Id("quick-view"));
         if (view.IsArchive)
         {
             m.Items.Add(new Separator());
-            m.Items.Add(Theme.MenuItem("Copy", "\uE8C8", () => CopyVirtual(view, sel), "Ctrl+C").Id("copy"));
-            m.Items.Add(Theme.MenuItem("Copy path", "\uE71B", () => SetClipboardText(string.Join(Environment.NewLine, sel.Select(s => s.FullPath))), "Ctrl+Shift+C").Id("copy-path"));
+            m.Items.Add(Theme.MenuItem("Copy", "\uE8C8", () => CopyVirtual(view, sel), Keys("Copy")).Id("copy"));
+            m.Items.Add(Theme.MenuItem("Copy path", "\uE71B", () => SetClipboardText(string.Join(Environment.NewLine, sel.Select(s => s.FullPath))), Keys("Copy path")).Id("copy-path"));
             AddArchiveMenuItems(m, view, sel);
             return m;
         }
         if (files.Count == 2 && sel.Count == 2)
-            m.Items.Add(Theme.MenuItem("Compare these two", "\uE8AB", CompareSelection, "Ctrl+D").Id("compare"));
+            m.Items.Add(Theme.MenuItem("Compare these two", "\uE8AB", CompareSelection, Keys("Compare files")).Id("compare"));
 
         var onDisk = sel.Where(i => !i.IsDrive && !i.IsVirtual).ToList();
         m.Items.Add(new Separator());
-        m.Items.Add(Theme.MenuItem("Copy path", "\uE71B", () => SetClipboardText(string.Join(Environment.NewLine, sel.Select(s => s.FullPath))), "Ctrl+Shift+C").Id("copy-path"));
+        m.Items.Add(Theme.MenuItem("Copy path", "\uE71B", () => SetClipboardText(string.Join(Environment.NewLine, sel.Select(s => s.FullPath))), Keys("Copy path")).Id("copy-path"));
         var targets = sel.Select(s => s.FullPath).ToList(); // in selection order
         m.Items.Add(MenuGroup.Create("Send to", "\uE724", "group-send",
             CanSendToDesktop(sel) ? Theme.MenuItem("Desktop (create shortcut)", "\uE7F4", () => _ = SendToDesktopAsync(targets)).Id("send-to-desktop").Alone("Send to Desktop (create shortcut)") : null,
@@ -936,14 +937,14 @@ public sealed partial class MainWindow : Window, IFolderHost, ILookChanged
         {
             anyBlocked ? Theme.MenuItem("Unblock (downloaded-file mark)", "\uEA18", () => UnblockSelection()).Id("unblock") : null,
             new Separator(),
-            first.IsDrive ? null : Theme.MenuItem("Delete permanently", "\uE74D", () => DeleteSelection(true), "Shift+Del").Id("delete-permanently"),
+            first.IsDrive ? null : Theme.MenuItem("Delete permanently", "\uE74D", () => DeleteSelection(true), Keys("Delete permanently")).Id("delete-permanently"),
         }).ToArray()));
         if (CustomActionsMenu(onDisk) is { } actions) m.Items.Add(actions);
 
         m.Items.Add(new Separator());
         if (!first.IsDrive && !(sel.Count == 1 && first.IsDirectory)) // one folder has it in "Open in"
             m.Items.Add(Theme.MenuItem("Show in File Explorer", "\uE838", () => Shell.ShowInExplorer(first.FullPath)).Id("show-in-explorer"));
-        m.Items.Add(Theme.MenuItem("Properties", "\uE946", () => Shell.Properties(first.FullPath, this), "Alt+Enter").Id("properties"));
+        m.Items.Add(Theme.MenuItem("Properties", "\uE946", () => Shell.Properties(first.FullPath, this), Keys("Properties")).Id("properties"));
         return m;
     }
 
@@ -1029,7 +1030,7 @@ public sealed partial class MainWindow : Window, IFolderHost, ILookChanged
         ShowBarButtons(Bar, View);
         _btnUndo.IsEnabled = _undo.CanUndo;
         UpdateToolbarStates();
-        _btnUndo.ToolTip = _undo.CanUndo ? $"Undo: {_undo.NextDescription} (Ctrl+Z)" : "Nothing to undo";
+        _btnUndo.ToolTip = _undo.CanUndo ? WithKeys($"Undo: {_undo.NextDescription}", "Undo") : "Nothing to undo";
         UpdateFavouriteButton();
     }
 
@@ -1280,7 +1281,7 @@ public sealed partial class MainWindow : Window, IFolderHost, ILookChanged
         if (FolderViews.Contains(view)) _ = view.Refresh(next != null ? new[] { next } : Array.Empty<string>());
         RefreshOtherViews(view, view.CurrentPath);
         SetStatus(ok && gone.Count == paths.Count
-            ? $"{(permanent ? "Permanently deleted" : "Moved to Recycle Bin:")} {gone.Count} item{(gone.Count == 1 ? "" : "s")}.{(permanent ? "" : "  Ctrl+Z to undo.")}"
+            ? $"{(permanent ? "Permanently deleted" : "Moved to Recycle Bin:")} {gone.Count} item{(gone.Count == 1 ? "" : "s")}.{(permanent ? "" : UndoHint)}"
             : $"Delete stopped. {gone.Count} item{(gone.Count == 1 ? "" : "s")} deleted; {paths.Count - gone.Count} remaining.");
     }
 
@@ -1297,13 +1298,13 @@ public sealed partial class MainWindow : Window, IFolderHost, ILookChanged
             RequestDriveRefresh(immediate: true); // an undone copy, move or delete changes free space
             RefreshFolders(action.AffectedFolders);
             if (error == null) { SetStatus("Undone: " + action.Description); return; }
-            if (error == UndoManager.Cancelled) { SetStatus("Undo was cancelled. Ctrl+Z tries again."); return; }
+            if (error == UndoManager.Cancelled) { SetStatus("Undo was cancelled. Undo tries again."); return; }
             // The step is still there. Skipping it is the way to the older steps when it can never work.
             var choice = UndoFailedForTest?.Invoke(error) ?? (UndoFailedChoice)Dialogs.Choose(this, "Undo",
                 $"This could not be undone completely:\n\n{error}", "Try again", "Skip this step", "Close");
             if (choice == UndoFailedChoice.TryAgain) continue;
             if (choice == UndoFailedChoice.Skip) { _undo.Skip(action); SetStatus("Skipped: " + action.Description); }
-            else SetStatus("Not undone. Ctrl+Z tries again.");
+            else SetStatus("Not undone. Undo tries again.");
             return;
         }
     }
@@ -1528,31 +1529,16 @@ public sealed partial class MainWindow : Window, IFolderHost, ILookChanged
         bool inText = Keyboard.FocusedElement is TextBox ||
                       (Keyboard.FocusedElement is DependencyObject fd && VisualTree.FindAncestor<PreviewPane>(fd) != null);
 
-        // ---- global shortcuts (work even while typing) ----
-        if (ctrl && key == Key.T) { if (shift) ReopenTab(); else OpenNewTab(); e.Handled = true; return; }
+        if (SettingsTab is { IsVisible: true, ReadsKeys: true }) return; // a shortcut is being chosen there
         if (key == Key.Escape && _pressedTab is { Moving: true }) { DropTab(keep: false); e.Handled = true; return; }
-        if (ctrl && key == Key.W) { if (_active != null) CloseTab(_active); e.Handled = true; return; }
-        if (ctrl && key == Key.Tab) { CycleTab(shift ? -1 : 1); e.Handled = true; return; }
-        if (ctrl && !shift && key >= Key.D1 && key <= Key.D9) { int i = key - Key.D1; if (i < _tabs.Count) ActivateTab(_tabs[i]); e.Handled = true; return; }
-        if (SettingsTab is { IsVisible: true } settingsPage)
-        {
-            // the shortcuts below are for a folder
-            if (ctrl && !shift && key is Key.F or Key.E || key == Key.F3) { settingsPage.FocusSearch(); e.Handled = true; }
-            else if (ctrl && shift && key == Key.P) { ShowPalette(); e.Handled = true; }
-            return;
-        }
-        if (!inText && HandleViewKeys(key, ctrl, shift)) { e.Handled = true; return; }
-        if ((ctrl && key == Key.L) || (alt && key == Key.D) || key == Key.F4 && !alt) { EditAddress(); e.Handled = true; return; }
-        if ((ctrl && key == Key.F) || key == Key.F3 || (ctrl && key == Key.E)) { _search.Focus(); _search.SelectAll(); e.Handled = true; return; }
-        if (alt && key == Key.Left || key == Key.BrowserBack) { View?.GoBack(); e.Handled = true; return; }
-        if (alt && key == Key.Right || key == Key.BrowserForward) { View?.GoForward(); e.Handled = true; return; }
-        if (alt && key == Key.Up) { View?.GoUp(); e.Handled = true; return; }
-        if (key == Key.F5) { RefreshActive(); e.Handled = true; return; }
-        if (ctrl && shift && key == Key.D) { ToggleSides(); e.Handled = true; return; }
-        if (key == Key.F6 && !ctrl && !alt && TwoSides) { SwitchSide(); e.Handled = true; return; }
-        if (ctrl && shift && key == Key.P) { ShowPalette(); e.Handled = true; return; }
-        if (ctrl && shift && key == Key.F) { AdvancedSearch(); e.Handled = true; return; }
-        if (ctrl && key == Key.P) { SetPreviewVisible(!Settings.PreviewVisible); e.Handled = true; return; }
+        if (ctrl && !alt && key == Key.Tab) { CycleTab(shift ? -1 : 1); e.Handled = true; return; }
+        if (ctrl && !shift && !alt && key >= Key.D1 && key <= Key.D9) { int i = key - Key.D1; if (i < _tabs.Count) ActivateTab(_tabs[i]); e.Handled = true; return; }
+
+        // A web page, PDF or Office preview has the keyboard without WPF knowing: nothing is focused then, and only the key's
+        // source tells. What is highlighted there is copied by the preview itself; Delete there must not delete the file.
+        bool typing = inText || InPreview(e.OriginalSource);
+        if (RunShortcut(key, mods, typing, files: !typing && View != null)) { e.Handled = true; return; }
+        if (SettingsTab is { IsVisible: true }) return; // the rest is for a folder
 
         // Esc only ends the preview's full screen. The page does that itself, and may be done before the key arrives here.
         if (key == Key.Escape && (_fullScreen != null || Environment.TickCount64 - _fullScreenLeft < 600))
@@ -1561,18 +1547,10 @@ public sealed partial class MainWindow : Window, IFolderHost, ILookChanged
             return;
         }
 
-        // A web page, PDF or Office preview has the keyboard without WPF knowing: nothing is focused then, and only the key's
-        // source tells. What is highlighted there is copied by the preview itself; Delete there must not delete the file.
-        if (inText || InPreview(e.OriginalSource) || View == null) return;
+        if (typing || View == null) return;
 
-        // ---- file list shortcuts ----
-        if (HandleFileShortcut(key, ctrl, shift)) { e.Handled = true; return; }
-        if (ctrl && shift && key == Key.C) { SetClipboardText(string.Join(Environment.NewLine, View.SelectedItems.Select(s => s.FullPath))); SetStatus("Path copied."); e.Handled = true; }
-        else if (ctrl && key == Key.Z) { Undo(); e.Handled = true; }
-        else if (ctrl && key == Key.H) { ToggleHidden(); e.Handled = true; }
-        else if (key == Key.Back) { View.GoUp(); e.Handled = true; }
-        else if (alt && key == Key.Enter) { var f = View.FocusedItem; if (f != null && !f.IsVirtual) Shell.Properties(f.FullPath, this); e.Handled = true; }
-        else if (key == Key.Enter && !ctrl && !alt)
+        // ---- file list ----
+        if (key == Key.Enter && !ctrl && !alt)
         {
             var sel = View.SelectedItems;
             if (sel.Count == 1) OpenItem(View, sel[0]);

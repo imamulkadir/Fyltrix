@@ -99,6 +99,7 @@ public sealed partial class MainWindow
     /// <summary>Puts settings into effect without a restart. A preview (not <paramref name="applied"/>) only changes what is seen.</summary>
     internal void ApplySettings(bool relist = true, bool refilter = true, bool applied = true)
     {
+        RefreshShortcutTexts();
         if (applied) ReloadTemplates(); // New-menu visibility applies to the next menu
         FileItem.HideExtensions = !Settings.ShowExtensions;
         if (relist) foreach (var view in FolderViews) _ = view.Refresh(); // names with/without extensions, hidden files
@@ -123,6 +124,7 @@ public sealed partial class MainWindow
         var list = new List<PaletteEntry>();
         void Cmd(string title, string category, Action run, string? gesture = null, bool when = true, string? detail = null, string? id = null)
         {
+            if (ShortcutMap.Command(id ?? title) != null) gesture = Keys(id ?? title); // the user may have chosen others
             if (when) list.Add(new PaletteEntry(title, category, run, gesture, detail) { Id = id ?? title });
         }
 
@@ -136,28 +138,28 @@ public sealed partial class MainWindow
         }
 
         // navigation and view
-        Cmd("Back", "Navigate", () => view?.GoBack(), "Alt+Left", view?.CanGoBack == true);
-        Cmd("Forward", "Navigate", () => view?.GoForward(), "Alt+Right", view?.CanGoForward == true);
-        Cmd("Up one level", "Navigate", () => view?.GoUp(), "Alt+Up", view?.CanGoUp == true);
-        Cmd("Refresh", "View", RefreshActive, "F5");
-        Cmd("New tab", "Tabs", OpenNewTab, "Ctrl+T");
-        Cmd("Reopen closed tab", "Tabs", ReopenTab, "Ctrl+Shift+T", _closedTabs.Count > 0);
+        Cmd("Back", "Navigate", () => view?.GoBack(), null, view?.CanGoBack == true);
+        Cmd("Forward", "Navigate", () => view?.GoForward(), null, view?.CanGoForward == true);
+        Cmd("Up one level", "Navigate", () => view?.GoUp(), null, view?.CanGoUp == true);
+        Cmd("Refresh", "View", RefreshActive, null);
+        Cmd("New tab", "Tabs", OpenNewTab, null);
+        Cmd("Reopen closed tab", "Tabs", ReopenTab, null, _closedTabs.Count > 0);
         Cmd(_active is { Pinned: true } ? "Unpin tab" : "Pin tab", "Tabs", () => { if (_active is { IsFolder: true } t) PinTab(t, !t.Pinned); }, null, _active is { IsFolder: true }, id: "Pin tab");
         Cmd("Move tab to new window", "Tabs", () => { if (_active != null) { var at = PointToScreen(new Point(140, 80)); MoveOut(_active, (int)at.X, (int)at.Y); } }, null, _active != null && CanMoveOut(_active));
         Cmd("Move tab left", "Tabs", () => { if (_active != null) MoveTab(_active, _tabs.IndexOf(_active) - 1); }, null, _tabs.Count > 1);
         Cmd("Move tab right", "Tabs", () => { if (_active != null) MoveTab(_active, _tabs.IndexOf(_active) + 1); }, null, _tabs.Count > 1);
-        Cmd("Close tab", "Tabs", () => { if (_active != null) CloseTab(_active); }, "Ctrl+W");
-        Cmd(Settings.PreviewVisible ? "Hide preview pane" : "Show preview pane", "View", () => SetPreviewVisible(!Settings.PreviewVisible), "Ctrl+P", id: "Show preview pane");
+        Cmd("Close tab", "Tabs", () => { if (_active != null) CloseTab(_active); }, null);
+        Cmd(Settings.PreviewVisible ? "Hide preview pane" : "Show preview pane", "View", () => SetPreviewVisible(!Settings.PreviewVisible), null, id: "Show preview pane");
         Cmd(Settings.SidebarCollapsed ? "Expand sidebar" : "Collapse sidebar", "View", ToggleSidebar, id: "Collapse sidebar");
-        Cmd(Settings.ShowHidden ? "Hide hidden files" : "Show hidden files", "View", ToggleHidden, "Ctrl+H", id: "Show hidden files");
-        foreach (var (name, size, keys) in ViewChoices) Cmd($"{name} (this folder)", "View", () => SetView(size), keys, available.View);
+        Cmd(Settings.ShowHidden ? "Hide hidden files" : "Show hidden files", "View", ToggleHidden, null, id: "Show hidden files");
+        foreach (var (name, size) in ViewChoices) Cmd($"{name} (this folder)", "View", () => SetView(size), null, available.View);
         Cmd("Reset this folder's view", "View", ResetFolderView, null, view != null && Settings.HasOwnView(ViewKey(view)));
-        Cmd("Quick view", "View", () => ToggleQuickView(null), "Space", available.QuickView);
-        Cmd(TwoSides ? "Show one folder" : "Two folders side by side", "View", ToggleSides, "Ctrl+Shift+D", id: "Two folders side by side");
-        Cmd("Go to the other side", "Navigate", SwitchSide, "F6", TwoSides);
-        Cmd("Focus address bar", "Navigate", EditAddress, "Ctrl+L");
-        Cmd("Search this folder", "Search", () => { _search.Focus(); _search.SelectAll(); }, "Ctrl+F");
-        Cmd("Advanced search…", "Search", AdvancedSearch, "Ctrl+Shift+F", canModify);
+        Cmd("Quick view", "View", () => ToggleQuickView(null), null, available.QuickView);
+        Cmd(TwoSides ? "Show one folder" : "Two folders side by side", "View", ToggleSides, null, id: "Two folders side by side");
+        Cmd("Go to the other side", "Navigate", SwitchSide, null, TwoSides);
+        Cmd("Focus address bar", "Navigate", EditAddress, null);
+        Cmd("Search this folder", "Search", () => { _search.Focus(); _search.SelectAll(); }, null);
+        Cmd("Advanced search…", "Search", AdvancedSearch, null, canModify);
         foreach (var s in Settings.SavedSearches)
         {
             var saved = s;
@@ -165,32 +167,32 @@ public sealed partial class MainWindow
         }
 
         // files
-        Cmd("New folder", "New", NewFolder, "Ctrl+Shift+N", available.New);
+        Cmd("New folder", "New", NewFolder, null, available.New);
         foreach (var t in _templates.Where(t => t.Enabled))
         {
             var template = t;
             Cmd($"New {t.Name}", "New", () => CreateFromTemplate(template), t.Extension, available.New);
         }
         Cmd("Manage New-menu templates…", "New", ManageTemplates);
-        Cmd("Rename", "Edit", RenameSelection, "F2", available.Rename);
+        Cmd("Rename", "Edit", RenameSelection, null, available.Rename);
         Cmd("Batch rename…", "Edit", BatchRenameSelection, null, available.Delete);
-        Cmd("Copy", "Edit", () => CopySelection(false), "Ctrl+C", available.Copy);
-        Cmd("Cut", "Edit", () => CopySelection(true), "Ctrl+X", available.Cut);
-        Cmd("Paste", "Edit", Paste, "Ctrl+V", available.Paste);
-        Cmd("Delete to Recycle Bin", "Edit", () => DeleteSelection(false), "Del", available.Delete);
-        Cmd("Copy path", "Edit", () => SetClipboardText(string.Join(Environment.NewLine, sel.Select(s => s.FullPath))), "Ctrl+Shift+C", sel.Count > 0);
-        Cmd(_undo.CanUndo ? $"Undo: {_undo.NextDescription}" : "Undo", "Edit", Undo, "Ctrl+Z", _undo.CanUndo, id: "Undo");
+        Cmd("Copy", "Edit", () => CopySelection(false), null, available.Copy);
+        Cmd("Cut", "Edit", () => CopySelection(true), null, available.Cut);
+        Cmd("Paste", "Edit", Paste, null, available.Paste);
+        Cmd("Delete to Recycle Bin", "Edit", () => DeleteSelection(false), null, available.Delete);
+        Cmd("Copy path", "Edit", () => SetClipboardText(string.Join(Environment.NewLine, sel.Select(s => s.FullPath))), null, sel.Count > 0);
+        Cmd(_undo.CanUndo ? $"Undo: {_undo.NextDescription}" : "Undo", "Edit", Undo, null, _undo.CanUndo, id: "Undo");
         Cmd("Share on this network…", "Tools", () => ShareWith(sel.Select(s => s.FullPath)), null, sel.Count > 0);
         Cmd("Active shares…", "Tools", OpenShares);
         Cmd("Check for updates…", "Application", () => OpenUpdates());
         Cmd("Tags…", "Edit", () => EditTags(sel.Select(s => s.FullPath).ToList()), null, sel.Count > 0);
-        Cmd("Properties", "Edit", () => { if (view?.FocusedItem is { IsVirtual: false } f) Shell.Properties(f.FullPath, this); }, "Alt+Enter", view?.FocusedItem != null);
+        Cmd("Properties", "Edit", () => { if (view?.FocusedItem is { IsVirtual: false } f) Shell.Properties(f.FullPath, this); }, null, view?.FocusedItem != null);
 
         // tools
         Cmd("Find duplicate files…", "Tools", () => FindDuplicates(canModify ? new[] { view!.CurrentPath } : Array.Empty<string>()));
         Cmd("Folder sizes…", "Tools", () => FolderSizes(canModify ? view!.CurrentPath : Environment.GetFolderPath(Environment.SpecialFolder.UserProfile)));
         Cmd("Compare folders…", "Tools", () => CompareFolders(canModify ? view!.CurrentPath : "", ""));
-        Cmd("Compare files", "Tools", CompareSelection, "Ctrl+D", available.Compare);
+        Cmd("Compare files", "Tools", CompareSelection, null, available.Compare);
         Cmd("Checksums…", "Tools", () => Checksums(files), null, files.Count > 0);
         Cmd("Convert…", "Tools", () => Convert(files), null, files.Count > 0 && files.All(f => Core.Imaging.ImageService.CanDecode(f) || FileKinds.KindFor(f, false) is PreviewKind.Media or PreviewKind.NativeMedia));
         Cmd("PDF tools…", "Tools", () => OpenPdfTools(files[0]), null, files.Count == 1 && files[0].EndsWith(".pdf", StringComparison.OrdinalIgnoreCase));

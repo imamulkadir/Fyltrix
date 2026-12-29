@@ -13,7 +13,7 @@ public sealed partial class MainWindow
         selection.Count > 0 && selection.All(s => !s.IsVirtual && !s.IsDrive);
 
     /// <summary>Creates a desktop shortcut for each path, off the UI thread (on the shell's STA thread), and reports the
-    /// outcome in the status bar. Ctrl+Z removes the shortcuts created.</summary>
+    /// outcome in the status bar. Undo removes the shortcuts created.</summary>
     internal Task SendToDesktopAsync(IReadOnlyList<string> paths)
     {
         return SendToTask = Run();
@@ -40,8 +40,8 @@ public sealed partial class MainWindow
             }
             string Name(ShortcutResult r) => Path.GetFileName(r.Source.TrimEnd('\\'));
             SetStatus(failed.Count == 0
-                ? created.Count == 1 ? $"Created '{Path.GetFileName(created[0])}' on the Desktop.  Ctrl+Z to undo."
-                                     : $"Created {created.Count} shortcuts on the Desktop.  Ctrl+Z to undo."
+                ? created.Count == 1 ? $"Created '{Path.GetFileName(created[0])}' on the Desktop.{UndoHint}"
+                                     : $"Created {created.Count} shortcuts on the Desktop.{UndoHint}"
                 : created.Count == 0
                     ? failed.Count == 1 ? $"Couldn't create a shortcut to '{Name(failed[0])}': {failed[0].Error}."
                                         : $"No shortcuts were created. '{Name(failed[0])}': {failed[0].Error}" + (failed.Count > 1 ? $" (and {failed.Count - 1} more)." : ".")

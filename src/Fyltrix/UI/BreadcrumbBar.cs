@@ -58,7 +58,6 @@ public sealed class BreadcrumbBar : Border
         Padding = new Thickness(5, 1, 5, 1);
         Cursor = Cursors.IBeam;
         AutomationProperties.SetName(this, "Address");
-        AutomationProperties.SetHelpText(this, "Each part of the path goes to that folder. Ctrl+L or Alt+D types a path.");
 
         _overflow = MakeButton("…", "Show the folders that don't fit");
         _overflow.Click += (_, _) => ShowOverflow();

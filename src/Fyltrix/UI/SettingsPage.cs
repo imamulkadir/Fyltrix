@@ -422,6 +422,8 @@ public sealed partial class SettingsPage : Grid, ITabContent
             return null;
         });
 
+        BuildShortcutsPage(s, saves);
+
         // ---------------------------------------------------------------- Search
         var search = Page("Search");
         var subfolders = Check(search, "Search subfolders when Enter is pressed (off: the search box only filters the open folder)", s => s.SearchScope == SearchScope.Subfolders, first: true);

@@ -19,7 +19,7 @@ public sealed partial class MainWindow
         var folder = CurrentFolder;
         return new List<object>
         {
-            Theme.MenuItem("Advanced search…", "", AdvancedSearch, "Ctrl+Shift+F", folder != null).Id("search-advanced"),
+            Theme.MenuItem("Advanced search…", "", AdvancedSearch, Keys("Advanced search…"), folder != null).Id("search-advanced"),
             Theme.MenuItem("Batch rename…", "", () => BatchRenameSelection(), null, sel.Count > 0).Id("batch-rename"),
             new Separator(),
             Theme.MenuItem("Find duplicate files…", "", () => FindDuplicates(folder != null ? new[] { folder } : Array.Empty<string>())).Id("duplicates"),
@@ -33,7 +33,7 @@ public sealed partial class MainWindow
             new Separator(),
             Theme.MenuItem("Clean up tags of missing files", "", () => SetStatus($"Removed tags of {TagStore.Shared.RemoveMissing()} missing item(s).")).Id("tags-clean-up"),
             new Separator(),
-            Theme.MenuItem("Command palette…", "\uE721", () => ShowPalette(), "Ctrl+Shift+P").Id("palette"),
+            Theme.MenuItem("Command palette…", "\uE721", () => ShowPalette(), Keys("Command palette")).Id("palette"),
             Theme.MenuItem("Settings…", "\uE713", OpenSettings).Id("settings"),
             Theme.MenuItem("Check for updates…", "\uE895", () => OpenUpdates()).Id("updates"),
             Theme.MenuItem($"About {ProductBranding.Name}", "\uE946", () => AppIcon.ShowAbout(this)).Id("about"),
@@ -124,7 +124,7 @@ public sealed partial class MainWindow
             _undo.Push(new BatchRenameUndo(result.Renamed));
             _ = view.Refresh(result.Renamed.Select(r => r.to));
             RefreshOtherViews(view, view.CurrentPath);
-            SetStatus($"Renamed {result.Renamed.Count} item(s). Ctrl+Z to undo.");
+            SetStatus($"Renamed {result.Renamed.Count} item(s).{UndoHint}");
         };
         w.ShowDialog();
     }

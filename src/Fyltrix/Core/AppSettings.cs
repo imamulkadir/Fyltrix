@@ -199,6 +199,10 @@ public sealed class AppSettings
     /// <summary>Automation rules only run when this is switched on (off by default).</summary>
     public bool AutomationEnabled { get; set; }
 
+    // ---- keyboard ----
+    /// <summary>Shortcuts the user chose: by command, its keys ("Ctrl+Shift+K"), or "" for none. The others have their defaults.</summary>
+    public Dictionary<string, string> Shortcuts { get; set; } = new();
+
     // ---- search, recents ----
     /// <summary>Search box scope: Enter searches subfolders too (default), or typing only filters the current folder.</summary>
     public SearchScope SearchScope { get; set; } = SearchScope.Subfolders;

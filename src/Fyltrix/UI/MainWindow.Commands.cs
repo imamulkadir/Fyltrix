@@ -222,19 +222,9 @@ public sealed partial class MainWindow
     }
 
     // Used by the real keyboard handler as well as off-screen tests; no simulated desktop input is needed.
-    internal bool HandleFileShortcut(System.Windows.Input.Key key, bool ctrl, bool shift)
-    {
-        if (ctrl && shift && key == System.Windows.Input.Key.N) NewFolder();
-        else if (ctrl && !shift && key == System.Windows.Input.Key.C) CopySelection(false);
-        else if (ctrl && key == System.Windows.Input.Key.X) CopySelection(true);
-        else if (ctrl && key == System.Windows.Input.Key.V) Paste();
-        else if (ctrl && key == System.Windows.Input.Key.D) CompareSelection();
-        else if (key == System.Windows.Input.Key.F2) RenameSelection();
-        else if (key == System.Windows.Input.Key.Delete) DeleteSelection(shift);
-        else if (key == System.Windows.Input.Key.Space && !ctrl) ToggleQuickView(null);
-        else return false;
-        return true;
-    }
+    /// <summary>What the keys do in the file list.</summary>
+    internal bool HandleFileShortcut(System.Windows.Input.Key key, bool ctrl, bool shift) =>
+        RunShortcut(key, (ctrl ? System.Windows.Input.ModifierKeys.Control : 0) | (shift ? System.Windows.Input.ModifierKeys.Shift : 0), typing: false, files: true);
 
     private void UpdateToolbarStates()
     {
@@ -247,7 +237,7 @@ public sealed partial class MainWindow
             if (id != null && element is Button button)
             {
                 button.IsEnabled = id == "undo" ? _undo.CanUndo : state.Allows(id);
-                if (id == "compare") button.ToolTip = state.Compare ? "Compare two files (Ctrl+D)" : state.CompareReason;
+                if (id == "compare") button.ToolTip = state.Compare ? ToolbarTip("compare", "Compare two files") : state.CompareReason;
             }
         // Toolbar customization offers actions, not navigation places. Avoid disk/drive queries on each selection/search batch.
         var extraCommands = _toolbarExtras.Children.Count == 0 ? null : PaletteEntries("", state, includePlaces: false).Select(e => e.Id).ToHashSet(StringComparer.OrdinalIgnoreCase);

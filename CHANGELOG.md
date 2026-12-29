@@ -12,11 +12,14 @@ The release workflow uses that exact section as the GitHub release notes.
 - Pin a tab: right-click it. Pinned tabs stay at the left, open at every start, and are not closed by accident.
 - Reopen a closed tab with Ctrl+Shift+T or from the tab's menu, with its folders and its Back and Forward.
 - Move a tab to its own window: drag it out of the row of tabs, or right-click it. It keeps its folders, its Back and Forward and what is selected.
+- Choose your own shortcuts in Settings > Shortcuts, also for commands that had none. The usual Windows shortcuts stay as they are.
 - While you drag files, the folder they would go into is highlighted.
 
 ### Fixed
 
 - With Fyltrix open more than once, automation rules run in one window only, and closing one window no longer affects shares of another.
+- Ctrl+Shift+F opens the advanced search, as the menus say.
+- Characters typed with AltGr no longer run a shortcut or switch tabs.
 - Files that were just pasted or dropped are always selected; sometimes they were not.
 - Dragging a file over another file of the same folder no longer shows that it would be moved.
 

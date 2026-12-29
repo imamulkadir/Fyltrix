@@ -45,7 +45,8 @@ public sealed partial class MainWindow
         _tabScroll.PreviewMouseWheel += (_, e) => { _tabScroll.ScrollToHorizontalOffset(_tabScroll.HorizontalOffset - e.Delta / 3.0); e.Handled = true; };
         _tabStrip.Margin = new Thickness(Metrics.Now.TabCurve, 0, Metrics.Now.TabCurve, 0); // room for the curves of the first and last tab
 
-        _newTabButton = Theme.SmallButton("", "", "New tab (Ctrl+T)");
+        _newTabButton = Theme.SmallButton("", "", "New tab");
+        ShowsKeys(() => _newTabButton.ToolTip = WithKeys("New tab", "New tab"));
         _newTabButton.Click += (_, _) => OpenNewTab();
         _newTabButton.VerticalAlignment = VerticalAlignment.Center;
         _newTabButton.Margin = new Thickness(0);

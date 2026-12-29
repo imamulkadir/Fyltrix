@@ -62,17 +62,18 @@ public sealed partial class MainWindow
         var bar = new FolderBar();
         bar.Root.Background = Theme.Brush("Bg1"); // the active tab's colour
         Sized(() => bar.Root.Height = Metrics.Now.FieldHeight + 12);
-        Button Add(string glyph, string tip, Action<FolderView> act)
+        Button Add(string glyph, string tip, string command, Action<FolderView> act)
         {
             var b = Theme.SmallButton(glyph, "", tip);
+            ShowsKeys(() => b.ToolTip = WithKeys(tip, command));
             b.Click += (_, _) => { FocusSide(side); if (ViewOf(bar) is { } view) act(view); };
             bar.Buttons.Children.Add(b);
             return b;
         }
-        bar.Back = Add("\uE72B", "Back (Alt+Left)", v => v.GoBack());
-        bar.Forward = Add("\uE72A", "Forward (Alt+Right)", v => v.GoForward());
-        bar.Up = Add("\uE74A", "Up (Alt+Up)", v => v.GoUp());
-        bar.Refresh = Add("\uE72C", "Refresh (F5)", _ => RefreshActive());
+        bar.Back = Add("\uE72B", "Back", "Back", v => v.GoBack());
+        bar.Forward = Add("\uE72A", "Forward", "Forward", v => v.GoForward());
+        bar.Up = Add("\uE74A", "Up", "Up one level", v => v.GoUp());
+        bar.Refresh = Add("\uE72C", "Refresh", "Refresh", _ => RefreshActive());
         DockPanel.SetDock(bar.Buttons, Dock.Left);
         bar.Root.Children.Add(bar.Buttons);
         BuildSearchBox(bar, side);

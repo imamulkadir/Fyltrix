@@ -4,6 +4,20 @@ Keep this file current. An agent resuming after context compaction should read i
 
 ## Current state (read first)
 
+### Shortcuts of your own (2026-12-29)
+
+Status: **Complete locally; owner review pending.** Based on `7052697`. Roadmap Stage 2C.
+
+- **Settings > Shortcuts:** 33 commands of Fyltrix's own can have the keys the user wants, or none: click, press the keys, Apply. Among them are 9 with a default (Compare files, preview pane, hidden files, two folders…) and 24 that had no shortcut before (Tags, Batch rename, Folder sizes, Pin tab, terminal…). One can be reset, or the whole page.
+- **The usual Windows shortcuts stay as they are (the owner's decision):** 23 commands with 28 shortcuts, as in File Explorer, such as Ctrl+C, F2, Del, Alt+Left, F5, Ctrl+T and Ctrl+Shift+1. They are listed but can't be changed, no other command can take their keys, and a settings file changed by hand can't do it either.
+- **Refused, with the reason:** keys of Windows, Ctrl+Alt (AltGr), Enter, Esc, Tab, arrows, single letters, and for commands that also work while typing the keys text needs. Keys of another of Fyltrix's commands are taken over only after a question.
+- **One table** (`Shortcuts.cs`) decides what keys do; menus, tooltips and the palette read the same table. It replaces the rules that were written out in the window.
+- **Nothing changed for anyone who changes nothing:** a test compares every key with every combination of Ctrl, Shift and Alt with the earlier rules. Two intended differences, both corrections: **Ctrl+Shift+F** opens the advanced search, as the menus say (it went to the search box), and **AltGr** types its character instead of running a Ctrl shortcut or switching tabs.
+- **Settings:** one new, `Shortcuts`; none renamed or removed. Keys are saved by name, independent of language and keyboard. What can't be read counts as not chosen. Changes show in other open windows.
+- **Import and export** were not built; the roadmap asks for approval first.
+- **Tests:** `ShortcutTests` (28). With windows limited to 1040 x 784: application 882 (one test still expected nine Settings pages; corrected and run again), updater 136, packaging 39, installer script 10, release scripts 14.
+- **Not verified:** real keys on a screen, other keyboard layouts, a screen reader.
+
 ### A tab in a window of its own (2026-12-29)
 
 Status: **Complete locally; owner review pending.** Based on `05f118b`. Second and last part of roadmap Stage 2B; renaming tabs was left out by the owner.

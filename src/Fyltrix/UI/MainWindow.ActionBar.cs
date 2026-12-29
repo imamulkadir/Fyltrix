@@ -21,7 +21,7 @@ public sealed partial class MainWindow
     {
         // Shown only when there is something to paste (as in Windows 11); disabled when the destination can't take it.
         if (_clipboardFiles || _clipboardImage)
-            yield return new ContextAction("paste", "Paste", "", "Paste (Ctrl+V)", canPaste, _ => Paste());
+            yield return new ContextAction("paste", "Paste", "", WithKeys("Paste", "Paste"), canPaste, _ => Paste());
     }
 
     /// <summary>Selected items: Cut, Copy, Paste, Rename, Delete, in that order, with the existing availability rules.
@@ -36,15 +36,15 @@ public sealed partial class MainWindow
             ? (_clipboardFiles || _clipboardImage) && FileAccessPolicy.WritableDirectory(first.FullPath)
             : state.Paste;
         string folderName = Path.GetFileName(first.FullPath.TrimEnd('\\'));
-        yield return new ContextAction("cut", "Cut", "", "Cut (Ctrl+X)", state.Allows("cut"), _ => CopySelection(true));
-        yield return new ContextAction("copy", "Copy", "", "Copy (Ctrl+C)", state.Allows("copy"), _ => CopySelection(false));
+        yield return new ContextAction("cut", "Cut", "", WithKeys("Cut", "Cut"), state.Allows("cut"), _ => CopySelection(true));
+        yield return new ContextAction("copy", "Copy", "", WithKeys("Copy", "Copy"), state.Allows("copy"), _ => CopySelection(false));
         // Shown only when there is something to paste (as in Windows 11); disabled when the destination can't take it.
         if (_clipboardFiles || _clipboardImage)
-            yield return new ContextAction("paste", "Paste", "", intoFolder ? $"Paste into '{folderName}'" : "Paste (Ctrl+V)", pasteEnabled,
+            yield return new ContextAction("paste", "Paste", "", intoFolder ? $"Paste into '{folderName}'" : WithKeys("Paste", "Paste"), pasteEnabled,
                 _ => { if (intoFolder) PasteInto(first.FullPath); else Paste(); });
         yield return new ContextAction("rename", "Rename", "",
-            selection.Count > 1 ? "Rename (F2): numbered names for the selected items" : "Rename (F2)", state.Allows("rename"), _ => RenameSelection());
-        yield return new ContextAction("delete", "Delete", "", "Delete (Del). Shift+click: delete permanently (Shift+Del)", state.Allows("delete"),
+            selection.Count > 1 ? WithKeys("Rename", "Rename") + ": numbered names for the selected items" : WithKeys("Rename", "Rename"), state.Allows("rename"), _ => RenameSelection());
+        yield return new ContextAction("delete", "Delete", "", WithKeys("Delete", "Delete to Recycle Bin") + ". Shift+click: " + WithKeys("delete permanently", "Delete permanently"), state.Allows("delete"),
             shift => DeleteSelection(permanent: shift));
     }
 }

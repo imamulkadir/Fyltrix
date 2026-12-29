@@ -51,7 +51,7 @@ public sealed partial class MainWindow
             _undo.Push(new BatchRenameUndo(result.Renamed));
             _ = view.Refresh(plan.Select(p => p.Target));
             RefreshOtherViews(view, folder);
-            SetStatus($"Renamed {result.Renamed.Count} item(s). Ctrl+Z to undo.");
+            SetStatus($"Renamed {result.Renamed.Count} item(s).{UndoHint}");
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
         { RenameSelectionError(ex.Message); }

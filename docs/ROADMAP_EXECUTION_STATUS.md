@@ -2,7 +2,7 @@
 
 Tracks the stages in the [roadmap](FYLTRIX_AGENT_IMPLEMENTATION_ROADMAP.md). The roadmap defines the scope; this file only records progress. A stage may start only when the owner approves **that** stage.
 
-**Current position (2026-12-29):** Stages 0 to 1C are complete, committed by the owner and released in 0.1.15. A few manual checks are open, see below. 2A, two folders side by side, is complete, committed and checked on the owner's screen; it is released in 0.1.17. 2B, advanced tabs, is in progress. **No later stage is authorized.**
+**Current position (2026-12-29):** Stages 0 to 1C are complete, committed by the owner and released in 0.1.15. A few manual checks are open, see below. 2A, two folders side by side, is complete, committed and checked on the owner's screen; it is released in 0.1.17. 2B, advanced tabs, is complete. 2C, custom shortcuts, is complete locally. 3A, background copying and deleting, was approved by the owner as the next one. **No later stage is authorized.**
 
 | Stage | Title | Status | Date | Source |
 |---|---|---|---|---|
@@ -13,8 +13,8 @@ Tracks the stages in the [roadmap](FYLTRIX_AGENT_IMPLEMENTATION_ROADMAP.md). The
 | 1B | Settings as a tab | Complete; released in 0.1.15 | 2026-12-29 | [Comparison](SETTINGS_PARITY.md) |
 | 1C | Logo | Complete; released in 0.1.15 | 2026-12-29 | "White folder, green branch" |
 | 2A | Dual panes | Complete; committed by the owner, checked on the owner's screen; released in 0.1.17 | 2026-12-29 | `df60b91` |
-| 2B | Advanced tabs, without renaming (owner's choice) | Order, pinning, reopening complete (`05f118b`); a tab in its own window complete (`0cf520f`) and checked on the owner's screen; a fix for quick drags awaits the owner's commit | 2026-12-29 | `05f118b`, `0cf520f` |
-| 2C | Custom shortcuts | Not authorized | – | – |
+| 2B | Advanced tabs, without renaming (owner's choice) | Order, pinning, reopening complete (`05f118b`); a tab in its own window complete (`0cf520f`) and checked on the owner's screen | 2026-12-29 | `05f118b`, `0cf520f`, `7052697` |
+| 2C | Custom shortcuts; those of Windows stay fixed (owner's choice) | Complete locally; owner review pending | 2026-12-29 | based on `7052697` |
 | 3A | Transfer worker | Not authorized | – | – |
 | 3B | Transfer center | Not authorized | – | – |
 | 3C | Unified updates | Not authorized | – | – |

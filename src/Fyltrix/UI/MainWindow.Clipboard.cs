@@ -77,7 +77,7 @@ public sealed partial class MainWindow
         catch (System.Runtime.InteropServices.ExternalException ex) { SetStatus("Clipboard is busy: " + ex.Message); return; }
         _cutPaths.Clear();
         foreach (var v in FolderViews) MarkCut(v);
-        SetStatus($"On the clipboard again: {e.Title}. Paste with Ctrl+V.");
+        SetStatus($"On the clipboard again: {e.Title}. {(Keys("Paste") is { } keys ? $"Paste with {keys}." : "")}");
     }
 
     private object ClipboardHistoryMenu()

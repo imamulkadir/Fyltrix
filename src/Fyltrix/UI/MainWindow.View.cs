@@ -20,13 +20,13 @@ public sealed partial class MainWindow
         menu.IsOpen = true;
     }
 
-    private static readonly (string name, int size, string keys)[] ViewChoices =
+    private static readonly (string name, int size)[] ViewChoices =
     {
-        ("Extra large icons", 256, "Ctrl+Shift+1"),
-        ("Large icons", 160, "Ctrl+Shift+2"),
-        ("Medium icons", 96, "Ctrl+Shift+3"),
-        ("Small icons", 48, "Ctrl+Shift+4"),
-        ("Details", 0, "Ctrl+Shift+6"),
+        ("Extra large icons", 256),
+        ("Large icons", 160),
+        ("Medium icons", 96),
+        ("Small icons", 48),
+        ("Details", 0),
     };
 
     private void ShowViewMenu(UIElement anchor)
@@ -44,8 +44,8 @@ public sealed partial class MainWindow
         int current = view != null ? Settings.ViewFor(ViewKey(view)) : Settings.ViewTileSize;
         bool own = view != null && Settings.HasOwnView(ViewKey(view));
         var menu = new ContextMenu();
-        foreach (var (name, size, keys) in ViewChoices)
-            menu.Items.Add(Theme.MenuItem(name, current == size ? "" : null, () => SetView(size), keys));
+        foreach (var (name, size) in ViewChoices)
+            menu.Items.Add(Theme.MenuItem(name, current == size ? "" : null, () => SetView(size), Keys(name + " (this folder)")));
         menu.Items.Add(new Separator());
         menu.Items.Add(GroupByDateMenuItem());
         menu.Items.Add(new Separator());
@@ -168,22 +168,5 @@ public sealed partial class MainWindow
             foreach (var v in FolderViews.Where(v => v != view && string.Equals(ViewKey(v), key, StringComparison.OrdinalIgnoreCase)))
                 ApplyView(v);
         };
-    }
-
-    private bool HandleViewKeys(System.Windows.Input.Key key, bool ctrl, bool shift)
-    {
-        if (!ctrl || !shift) return false;
-        int size = key switch
-        {
-            System.Windows.Input.Key.D1 => 256,
-            System.Windows.Input.Key.D2 => 160,
-            System.Windows.Input.Key.D3 => 96,
-            System.Windows.Input.Key.D4 => 48,
-            System.Windows.Input.Key.D6 => 0,
-            _ => -1,
-        };
-        if (size < 0) return false;
-        SetView(size);
-        return true;
     }
 }

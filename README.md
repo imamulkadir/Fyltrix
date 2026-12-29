@@ -57,7 +57,7 @@ These are real Fyltrix windows with sample files.
 
 ### Main Interface
 
-Tabs, a compact toolbar, Favourites, tags, and a detailed file list. Show two folders side by side in a tab with Ctrl+Shift+D. Drag tabs to reorder them, pin the ones you use every day, and reopen a closed one with Ctrl+Shift+T. Drag a tab out of the row to give it a window of its own.
+Tabs, a compact toolbar, Favourites, tags, and a detailed file list. Show two folders side by side in a tab with Ctrl+Shift+D. Drag tabs to reorder them, pin the ones you use every day, and reopen a closed one with Ctrl+Shift+T. Drag a tab out of the row to give it a window of its own. Choose your own keyboard shortcuts in Settings.
 
 ![Fyltrix main window showing three folder tabs and the demo workspace in Details view](docs/screenshots/main-window.png)
 

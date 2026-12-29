@@ -303,7 +303,7 @@ public sealed partial class MainWindow
         const long maxDrag = 200L * 1024 * 1024;
         if (items.Any(i => i.IsDirectory) || items.Sum(i => Math.Max(0, i.Size)) > maxDrag)
         {
-            SetStatus("Drag files up to 200 MB out of an archive. For folders or larger files use Copy (Ctrl+C) or Extract.");
+            SetStatus($"Drag files up to 200 MB out of an archive. For folders or larger files use {WithKeys("Copy", "Copy")} or Extract.");
             return null;
         }
         var limits = Settings.ArchiveLimits();

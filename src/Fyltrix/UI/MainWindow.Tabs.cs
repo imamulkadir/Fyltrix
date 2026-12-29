@@ -19,9 +19,9 @@ public sealed partial class MainWindow
             m.Items.Add(Theme.MenuItem("Move to new window", "\uE8A7", () => { var (x, y) = WindowPlacement.Pointer(); MoveOut(tab, x + 40, y + 40); }, enabled: CanMoveOut(tab)).Id("tab-move-out"));
             m.Items.Add(Theme.MenuItem(tab.Pinned ? "Unpin tab" : "Pin tab", tab.Pinned ? "\uE77A" : PinGlyph, () => PinTab(tab, !tab.Pinned)).Id("tab-pin"));
         }
-        m.Items.Add(Theme.MenuItem("Reopen closed tab", "\uE7A7", ReopenTab, "Ctrl+Shift+T", _closedTabs.Count > 0).Id("tab-reopen"));
+        m.Items.Add(Theme.MenuItem("Reopen closed tab", "\uE7A7", ReopenTab, Keys("Reopen closed tab"), _closedTabs.Count > 0).Id("tab-reopen"));
         m.Items.Add(new Separator());
-        m.Items.Add(Theme.MenuItem("Close tab", "\uE711", () => CloseTab(tab, alsoPinned: true), tab.Pinned ? null : "Ctrl+W").Id("tab-close"));
+        m.Items.Add(Theme.MenuItem("Close tab", "\uE711", () => CloseTab(tab, alsoPinned: true), tab.Pinned ? null : Keys("Close tab")).Id("tab-close"));
         m.Items.Add(Theme.MenuItem("Close other tabs", null, () => CloseOtherTabs(tab), enabled: _tabs.Any(t => t != tab && !t.Pinned)).Id("tab-close-others"));
     }
 

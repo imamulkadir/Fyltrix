@@ -26,7 +26,7 @@ public sealed partial class MainWindow
     {
         var items = new List<object>
         {
-            Theme.ImageMenuItem("Folder", ShellInfo.Icon(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), true), NewFolder, "Ctrl+Shift+N"),
+            Theme.ImageMenuItem("Folder", ShellInfo.Icon(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), true), NewFolder, Keys("New folder")),
         };
         string? lastCategory = null;
         foreach (var t in _templates.Where(t => t.Enabled))
