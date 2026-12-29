@@ -27,6 +27,7 @@ Build (Release): 0 errors, 4 known warnings (three `CS8602`, one `WFAC010`).
 | `MonitorPlacementTests.Closing_the_palette_keeps_the_app_active(True)` | Another program took the focus after the palette had closed. Fixed in 1A step 5: that attempt is repeated | 3 of 3 passed |
 | `PdfCommentSyncTests.Native_pdfs_synchronize_both_directions…` *(found in Stage 0.5)* | PDF scroll position not reached in time | .NET 8: 2 of 8 failed; .NET 10: 0 of 8, plus 1 of 3 earlier |
 | `PdfCommentsUiTests.Preview_shows_a_Comments_button…` *(found in Stage 1B)* | Showing the place of a comment did not finish within 30 s, once | 11 of 11 passed on `bff0753`, 11 of 11 with Stage 1B |
+| `PdfAnnotationRevealTests.Every_comment_is_scrolled_into_view…` *(found in Stage 1C)* | The scroll position could not be confirmed, once | 8 of 8 passed on `bff0753`, 8 of 8 with Stage 1C |
 
 Commands (repository root):
 
@@ -164,3 +165,4 @@ Not run in Stage 0: `tests/installer/verify_*.py`, building or running Setup, an
 | 1A, steps 1–4 | 2026-12-29 | Sidebar, context menus, toolbar, palette, title bar, address bar, Details view, themes | Changed and tested (`SidebarTests`, `CommandIdTests`); manual checks pending |
 | 1A, step 5 | 2026-12-29 | Themes, Settings, preview colours, row and bar sizes, tab close button | Changed and tested (`LookTests`); manual checks pending |
 | 1B | 2026-12-29 | Tabs, Settings, sidebar, update installation, closing | Changed and tested (`SettingsTabTests`); manual checks pending |
+| 1C | 2026-12-29 | Icons of the application, windows, notification area, launcher, Setup | Changed and tested (`PlacesTests`, `RebrandingTests`, taskbar identity tests); manual: pinned icons after Setup and after an in-app update |

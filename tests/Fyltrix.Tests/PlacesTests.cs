@@ -279,6 +279,26 @@ public class PlacesTests
         finally { FolderView.DriveTimeoutMs = before; }
     }
 
+    /// <summary>The logo: a white F, a green branch, a very dark square, at every size Windows picks.</summary>
+    [Fact]
+    public void App_icon_shows_the_logo_at_every_size()
+    {
+        using var s = typeof(AppIcon).Assembly.GetManifestResourceStream("Assets/Fyltrix.ico")!;
+        var dec = new IconBitmapDecoder(s, BitmapCreateOptions.None, BitmapCacheOption.OnLoad);
+        foreach (var f in dec.Frames)
+        {
+            var c = new FormatConvertedBitmap(f, PixelFormats.Bgra32, null, 0);
+            int n = c.PixelWidth;
+            var px = new byte[n * n * 4];
+            c.CopyPixels(px, n * 4, 0);
+            (int R, int G, int B, int A) At(double x, double y) { int i = ((int)(y / 64 * n) * n + (int)(x / 64 * n)) * 4; return (px[i + 2], px[i + 1], px[i], px[i + 3]); }
+            Assert.Equal(0, At(0, 0).A);                                        // round corners
+            Assert.True(At(56, 56) is { A: 255, R: < 40, G: < 40, B: < 40 }, $"{n} px: square {At(56, 56)}");
+            Assert.True(At(20, 30) is { R: > 200, G: > 200, B: > 200 }, $"{n} px: stem {At(20, 30)}");
+            Assert.True(At(38, 38.5) is { R: < 120, G: > 180, B: < 180 }, $"{n} px: branch {At(38, 38.5)}");
+        }
+    }
+
     [Fact]
     public void App_icon_fills_its_frame_like_other_apps()
     {

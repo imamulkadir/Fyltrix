@@ -4,8 +4,9 @@ using System.Windows;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 
-// The Fyltrix logo: a folder with a magnifying lens over it, on a 256 × 256 grid.
-// One definition drives every output, so the SVG, PNGs and .ico always match.
+// The Fyltrix logo: an F whose top is a folder with its tab, and whose middle bar is a branch that ends in a point.
+// White and green on a very dark rounded square, drawn on a 64 x 64 grid.
+// One definition drives every output, so the SVGs, PNGs and .ico always match.
 
 var outDir = args.Length > 0 ? args[0] : RepoAssets();
 Directory.CreateDirectory(outDir);
@@ -17,64 +18,26 @@ sta.Join();
 static void Generate(string outDir)
 {
 
-var shapes = new List<Shape>
-{
-    // folder back with its tab
-    new("M24,64 A16,16 0 0 1 40,48 H94 A16,16 0 0 1 105.3,52.7 L122.7,70 H216 A16,16 0 0 1 232,86 V190 A16,16 0 0 1 216,206 H40 A16,16 0 0 1 24,190 Z",
-        Fill: new Grad("#E9A21F", "#F6BE45")),
-    // folder front
-    new("M24,104 A16,16 0 0 1 40,88 H216 A16,16 0 0 1 232,104 V190 A16,16 0 0 1 216,206 H40 A16,16 0 0 1 24,190 Z",
-        Fill: new Grad("#FFC94D", "#FFDF8A")),
-    // lens handle
-    new("M190,178 L228,216", Stroke: "#1E3A8A", StrokeWidth: 26),
-    // lens glass
-    new("M98,140 A52,52 0 1 0 202,140 A52,52 0 1 0 98,140 Z", Fill: new Grad("#E0EEFF", "#BBD7FF", Opacity: 0.96)),
-    // glass highlight
-    new("M121,128 A32,32 0 0 1 150,110", Stroke: "#FFFFFF", StrokeWidth: 9, Opacity: 0.9),
-    // lens ring
-    new("M98,140 A52,52 0 1 0 202,140 A52,52 0 1 0 98,140 Z", Stroke: "#2563EB", StrokeWidth: 16),
-};
+const string Dark = "#0C1210", White = "#F2FAF5", Green = "#3FE08A";
+var place = new Matrix(1, 0, 0, 1, -1.7, -1.5); // the F in the middle of the square
+Shape Square() => new("M14,0 H50 A14,14 0 0 1 64,14 V50 A14,14 0 0 1 50,64 H14 A14,14 0 0 1 0,50 V14 A14,14 0 0 1 14,0 Z", Fill: Dark, OnGrid: true);
+Shape Branch(double width) => new("M22,48 A9,8 0 0 1 31,40 H43", Stroke: Green, StrokeWidth: width);
+var folder = new Shape("M16.5,18 A5,5 0 0 1 21.5,13 H28.5 A4,4 0 0 1 31.4,14.25 L34,17 H46 A5,5 0 0 1 51,22 V23 A4,4 0 0 1 47,27 H29.5 A2,2 0 0 0 27.5,29 V49.5 A5.5,5.5 0 0 1 16.5,49.5 Z", Fill: White);
+var point = new Shape("M36,40 A7.5,7.5 0 1 0 51,40 A7.5,7.5 0 1 0 36,40 Z", Fill: Green);
 
-// ---- fit the drawing to the canvas ----
-// The shapes leave a wide empty border on the 256 grid, so the icon looked smaller than other apps' in the taskbar (27 × 23
-// of 32 px against Edge's / VS Code's full 32 × 32). Scale the drawing (strokes and round caps included) to fill the canvas,
-// keeping a hairline margin, and centre it. The design itself is unchanged.
-var bounds = Rect.Empty;
-foreach (var s in shapes)
-{
-    var geo = Geometry.Parse(s.Data);
-    bounds.Union(s.Stroke != null ? geo.GetRenderBounds(new Pen(Brushes.Black, s.StrokeWidth) { StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round }) : geo.Bounds);
-}
-const double Margin = 3; // of 256
-double fit = (256 - 2 * Margin) / Math.Max(bounds.Width, bounds.Height);
-var place = new Matrix(fit, 0, 0, fit, 128 - fit * (bounds.Left + bounds.Width / 2), 128 - fit * (bounds.Top + bounds.Height / 2));
+var shapes = new List<Shape> { Square(), Branch(9.5), folder, point };
+// 24 px and below: the point would only blur, so the branch is a plain, slightly thicker bar
+const int SmallUpTo = 24;
+var smallShapes = new List<Shape> { Square(), Branch(10.5), folder };
 
-// ---- SVG source ----
-var svg = new StringBuilder();
-svg.AppendLine("<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 256 256\" width=\"256\" height=\"256\">");
-svg.AppendLine("  <title>Fyltrix</title>");
-svg.AppendLine("  <defs>");
-for (int i = 0; i < shapes.Count; i++)
-    if (shapes[i].Fill is { } g)
-        svg.AppendLine($"    <linearGradient id=\"g{i}\" x1=\"0\" y1=\"1\" x2=\"0\" y2=\"0\"><stop offset=\"0\" stop-color=\"{g.From}\"/><stop offset=\"1\" stop-color=\"{g.To}\"/></linearGradient>");
-svg.AppendLine("  </defs>");
-svg.AppendLine($"  <g transform=\"matrix({F(place.M11)} 0 0 {F(place.M22)} {F(place.OffsetX)} {F(place.OffsetY)})\">");
-for (int i = 0; i < shapes.Count; i++)
-{
-    var s = shapes[i];
-    var attrs = s.Fill != null ? $"fill=\"url(#g{i})\"" + (s.Fill.Opacity < 1 ? $" fill-opacity=\"{F(s.Fill.Opacity)}\"" : "") : "fill=\"none\"";
-    if (s.Stroke != null) attrs += $" stroke=\"{s.Stroke}\" stroke-width=\"{F(s.StrokeWidth)}\" stroke-linecap=\"round\"" + (s.Opacity < 1 ? $" stroke-opacity=\"{F(s.Opacity)}\"" : "");
-    svg.AppendLine($"    <path d=\"{s.Data}\" {attrs}/>");
-}
-svg.AppendLine("  </g>");
-svg.AppendLine("</svg>");
-File.WriteAllText(Path.Combine(outDir, "Fyltrix.svg"), svg.ToString());
+File.WriteAllText(Path.Combine(outDir, "Fyltrix.svg"), Svg(shapes, place));
+File.WriteAllText(Path.Combine(outDir, "Fyltrix-small.svg"), Svg(smallShapes, place));
 
 // ---- PNGs and ICO ----
 var icoSizes = new[] { 16, 20, 24, 32, 40, 48, 64, 96, 128, 256 };
 var pngSizes = new[] { 16, 24, 32, 48, 64, 128, 256, 512, 1024 };
 var images = new Dictionary<int, BitmapSource>();
-foreach (var size in icoSizes.Concat(pngSizes).Distinct()) images[size] = Render(shapes, size, place);
+foreach (var size in icoSizes.Concat(pngSizes).Distinct()) images[size] = Render(size <= SmallUpTo ? smallShapes : shapes, size, place);
 foreach (var size in pngSizes)
 {
     using var fs = File.Create(Path.Combine(outDir, $"Fyltrix-{size}.png"));
@@ -96,32 +59,36 @@ static string RepoAssets()
 
 static string F(double v) => v.ToString("0.##", CultureInfo.InvariantCulture);
 
+static string Svg(List<Shape> shapes, Matrix place)
+{
+    var svg = new StringBuilder();
+    svg.AppendLine("<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\" width=\"256\" height=\"256\">");
+    svg.AppendLine("  <title>Fyltrix</title>");
+    foreach (var s in shapes)
+    {
+        var paint = s.Fill != null ? $"fill=\"{s.Fill}\"" : $"fill=\"none\" stroke=\"{s.Stroke}\" stroke-width=\"{F(s.StrokeWidth)}\" stroke-linecap=\"round\"";
+        var move = s.OnGrid ? "" : $" transform=\"translate({F(place.OffsetX)} {F(place.OffsetY)})\"";
+        svg.AppendLine($"  <path d=\"{s.Data}\" {paint}{move}/>");
+    }
+    svg.AppendLine("</svg>");
+    return svg.ToString();
+}
+
+static Brush Paint(string color) => new SolidColorBrush((Color)ColorConverter.ConvertFromString(color));
+
 static BitmapSource Render(List<Shape> shapes, int size, Matrix place)
 {
     var dv = new DrawingVisual();
     using (var dc = dv.RenderOpen())
     {
-        dc.PushTransform(new ScaleTransform(size / 256.0, size / 256.0));
-        dc.PushTransform(new MatrixTransform(place));
+        dc.PushTransform(new ScaleTransform(size / 64.0, size / 64.0));
         foreach (var s in shapes)
         {
-            var geo = Geometry.Parse(s.Data);
-            Brush? fill = null;
-            if (s.Fill is { } g)
-            {
-                fill = new LinearGradientBrush((Color)ColorConverter.ConvertFromString(g.From), (Color)ColorConverter.ConvertFromString(g.To), new Point(0, 1), new Point(0, 0)) { Opacity = g.Opacity };
-            }
-            Pen? pen = null;
-            if (s.Stroke != null)
-            {
-                // tiny sizes: keep strokes at least ~1 device pixel so the lens ring doesn't vanish
-                double minWidth = 256.0 / size * 1.1 / place.M11;
-                pen = new Pen(new SolidColorBrush((Color)ColorConverter.ConvertFromString(s.Stroke)) { Opacity = s.Opacity }, Math.Max(s.StrokeWidth, minWidth))
-                { StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round };
-            }
-            dc.DrawGeometry(fill, pen, geo);
+            dc.PushTransform(new MatrixTransform(s.OnGrid ? Matrix.Identity : place));
+            var pen = s.Stroke == null ? null : new Pen(Paint(s.Stroke), s.StrokeWidth) { StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round };
+            dc.DrawGeometry(s.Fill == null ? null : Paint(s.Fill), pen, Geometry.Parse(s.Data));
+            dc.Pop();
         }
-        dc.Pop();
         dc.Pop();
     }
     var bmp = new RenderTargetBitmap(size, size, 96, 96, PixelFormats.Pbgra32);
@@ -181,5 +148,5 @@ static byte[] Dib(BitmapSource f)
     return ms.ToArray();
 }
 
-record Grad(string From, string To, double Opacity = 1);
-record Shape(string Data, Grad? Fill = null, string? Stroke = null, double StrokeWidth = 0, double Opacity = 1);
+/// <param name="OnGrid">Drawn exactly on the grid (the square), not moved with the F.</param>
+record Shape(string Data, string? Fill = null, string? Stroke = null, double StrokeWidth = 0, bool OnGrid = false);

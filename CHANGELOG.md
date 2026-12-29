@@ -16,6 +16,7 @@ The release workflow uses that exact section as the GitHub release notes.
 
 ### Changed
 
+- Fyltrix has a new logo. After an update from inside Fyltrix, Start menu, desktop and pinned icons keep the old one until you run the installer once.
 - Settings opens in a tab instead of a separate window, so you can keep working while it is open. You can search all settings, and reset a category to its defaults.
 - Tabs look as in File Explorer: the active tab joins the address row, the others sit behind it.
 - Tabs become narrower to fit before they scroll, so more of them stay visible.

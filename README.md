@@ -27,7 +27,7 @@ _A modern, powerful, and highly customizable Windows file manager that goes beyo
 
 ## Meet Fyltrix
 
-<img src="docs/screenshots/Fyltrix-Thumbnail-1920x1080.png" alt="Fyltrix Logo" style="border:4px solid white; border-radius:10px;"/>
+<img src="docs/screenshots/Fyltrix-Thumbnail-1920x1080.png" alt="Fyltrix: Your Files. Your Rules." style="border:4px solid white; border-radius:10px;"/>
 <media
 
 Windows File Explorer gets the job done. **Fyltrix is built for everything beyond that.**

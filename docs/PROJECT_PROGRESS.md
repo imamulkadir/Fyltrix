@@ -1,5 +1,18 @@
 # Installation and update infrastructure progress
 
+## Stage 1C — new logo (2026-12-29)
+
+Status: **Complete locally; owner review pending.** Based on `77b1e0d`.
+
+**Owner decision:** "White folder, green branch": an F whose top is a folder with its tab, with a green branch, on a very dark rounded square. Chosen from five first ideas and several rounds of variations.
+
+- **`tools/LogoGen` draws it** on a 64 x 64 grid and writes `Fyltrix.svg`, `Fyltrix-small.svg` (up to 24 px: a plain branch without its point), the PNGs and `Fyltrix.ico` with the same names and sizes as before.
+- **Used by** the application, its windows, the notification area, About, the launcher, Setup and the README, all from the same files. The large README picture has the new logo too; the application window in it, and the other screenshots, still show the old design.
+- **Unchanged:** taskbar identity, shortcut and installer IDs, update signing, file names.
+- **Known limit:** an update from inside Fyltrix does not replace the root launcher (by design: its hash is checked). Start menu, desktop and pinned icons then keep the old logo until Setup is run once; the running application shows the new one. Windows may also show a cached icon for a while.
+- **Not checked:** a trademark search, and the native launcher and Setup, which this PC can't build (CI does).
+- **Tests:** new `App_icon_shows_the_logo_at_every_size`. The stored fingerprint of the icon in `RebrandingTests` was updated for this approved change. App 754, updater 136, packaging 39, installer script 10 and release script 14 tests. In the full app run one PDF comment position test failed once (see the regression matrix); its repeats passed.
+
 ## Stage 1B — Settings tab checked on a real screen (2026-12-29)
 
 Status: **Complete locally; owner review pending.** With the owner's permission, real mouse and keyboard input on a separate copy with its own settings. Based on `2e1cc79`.
