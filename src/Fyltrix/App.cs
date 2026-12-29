@@ -118,6 +118,7 @@ public sealed class App : Application
             timer.Start();
         }
         window.Show();
+        if (trial == null) window.FollowOtherCopies();
         if (trial == null && settings.LoadProblem is { } settingsProblem)
             _ = window.Dispatcher.BeginInvoke(() => Dialogs.Error(window, "Settings", settingsProblem));
         if (trial == null && !Fyltrix.UI.MainWindow.SuppressAutomaticChecksForTests) window.StartUpdateNotifications();

@@ -318,7 +318,7 @@ Make Fyltrix work the way you prefer.
 
 The default toolbar keeps **+ New** as icon and text; Cut, Copy, Paste, Rename, and Delete use icons with tooltips. File-operation labels and secondary labels can be enabled independently. **Settings** stays immediately before the rightmost **Preview** button. Toolbar visibility and extra commands are customizable, with a restore-default option.
 
-Settings opens in a tab, with search across all categories. Changes are kept with Apply or Save; changes to the look, including theme, colour, and size, show at once. Closing with unsaved changes asks first. Defaults include System theme, visible extensions, hidden files excluded, restored tabs, remembered folder views, HTML scripts off, and automation off. Explicit saved preferences take precedence over defaults.
+Settings opens in a tab, with search across all categories. Changes are kept with Apply or Save; changes to the look, including theme, colour, and size, show at once. Closing with unsaved changes asks first. Defaults include System theme, visible extensions, hidden files excluded, restored tabs, remembered folder views, HTML scripts off, and automation off. Explicit saved preferences take precedence over defaults. When Fyltrix is open more than once, changes to settings, favourites, and tags show in every window; each window keeps its own tabs and size.
 
 ---
 

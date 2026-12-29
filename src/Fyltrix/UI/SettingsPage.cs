@@ -390,7 +390,11 @@ public sealed partial class SettingsPage : Grid, ITabContent
             extraRow.Children.Add(extras);
             bar.Children.Add(extraRow);
             ToolbarExtrasList = extras;
-            Track("More toolbar buttons", () => string.Join("\n", extras.Items.OfType<string>()), show: false);
+            Track("More toolbar buttons", () => string.Join("\n", extras.Items.OfType<string>()), false, s => string.Join("\n", s.ToolbarExtras), s =>
+            {
+                extras.Items.Clear();
+                foreach (var title in s.ToolbarExtras) extras.Items.Add(title);
+            }, keptOnReset: true);
             ((System.Collections.Specialized.INotifyCollectionChanged)extras.Items).CollectionChanged += (_, _) => OnChanged();
             ToolbarCommandChoice = choose;
             var restoreBar = Dialogs.Button("Restore default toolbar");
@@ -661,7 +665,12 @@ public sealed partial class SettingsPage : Grid, ITabContent
             sp.Children.Add(new TextBlock { Text = "  " + ext, Foreground = Theme.Brush("Fg3"), VerticalAlignment = VerticalAlignment.Center });
             var check = new CheckBox { Content = sp, IsChecked = isChecked, Margin = new Thickness(2, 1, 2, 1) };
             NewTypeChecks[key] = check;
-            Track("New menu: " + name, check);
+            if (!key.StartsWith("win:", StringComparison.Ordinal)) Track("New menu: " + name, check); // a template, kept in templates.json
+            else
+            {
+                bool Shown(AppSettings s) => !s.HiddenNewTypes.Contains(ext, StringComparer.OrdinalIgnoreCase);
+                Track("New menu: " + name, () => OnOff(check.IsChecked == true), true, s => OnOff(Shown(s)), s => check.IsChecked = Shown(s), keptOnReset: true);
+            }
             list.Items.Add(new ListBoxItem { Content = check, Focusable = false });
         }
         string? category = null;

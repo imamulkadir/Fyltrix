@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.Json.Nodes;
 
 namespace Fyltrix.Core;
 
@@ -203,8 +204,9 @@ public sealed class AppSettings
         if (string.IsNullOrEmpty(folder) || !TrackRecent) return;
         RecentFolders.RemoveAll(f => string.Equals(f, folder, StringComparison.OrdinalIgnoreCase));
         RecentFolders.Insert(0, folder);
-        if (RecentFolders.Count > 15) RecentFolders.RemoveRange(15, RecentFolders.Count - 15);
+        if (RecentFolders.Count > MaxRecent) RecentFolders.RemoveRange(MaxRecent, RecentFolders.Count - MaxRecent);
     }
+    private const int MaxRecent = 15;
 
     // ---- appearance ----
     /// <summary>Dark, Light, or follow Windows (applies when Fyltrix starts).</summary>
@@ -309,8 +311,8 @@ public sealed class AppSettings
         {
             try
             {
-                if (!File.Exists(FilePath)) return new AppSettings();
-                if (JsonSerializer.Deserialize<AppSettings>(File.ReadAllText(FilePath), Options) is { } settings) return settings;
+                if (SharedFile.Read(FilePath) is not { } text) return new AppSettings().AsLoaded();
+                if (JsonSerializer.Deserialize<AppSettings>(text, Options) is { } settings) return settings.AsLoaded();
                 problem = "The file has no settings in it.";
                 break;
             }
@@ -318,7 +320,7 @@ public sealed class AppSettings
             catch (Exception ex) { problem = ex.Message; break; } // damaged
         }
         // Start with the defaults, but never lose the user's file: the next save would replace it.
-        var fresh = new AppSettings { _unreadableFileNotKept = true };
+        var fresh = new AppSettings { _unreadableFileNotKept = true }.AsLoaded();
         var copy = fresh.KeepUnreadableFile();
         Diagnostics.Info("Settings", $"settings.json could not be read: {problem}", copy == null ? "not copied" : "copied to " + Path.GetFileName(copy));
         fresh.LoadProblem = $"Your saved settings could not be read, so the default settings are used.\n\n{problem}\n\n" + (copy != null
@@ -337,11 +339,15 @@ public sealed class AppSettings
             for (int i = 2; File.Exists(copy); i++) copy = $"{stem}-{i}.json";
             File.Copy(FilePath, copy);
             _unreadableFileNotKept = false;
+            try { _damagedKept = SharedFile.Read(copy); } catch (IOException) { }
             return copy;
         }
         catch (FileNotFoundException) { _unreadableFileNotKept = false; return null; } // gone meanwhile: nothing to keep
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return null; }
     }
+
+    /// <summary>From here on, a difference is a change made in this copy.</summary>
+    private AppSettings AsLoaded() { _before = Serialize(); return this; }
 
     // The trial must fail rather than silently falling back to defaults; normal loading remains unchanged.
     internal static AppSettings LoadForUpdateTrial()
@@ -349,11 +355,11 @@ public sealed class AppSettings
         if (!File.Exists(FilePath)) return new AppSettings();
         if (new FileInfo(FilePath).Length > 8 * 1024 * 1024) throw new InvalidDataException("Settings exceed trial validation limit.");
         var strict = new JsonSerializerOptions(Options) { UnmappedMemberHandling = System.Text.Json.Serialization.JsonUnmappedMemberHandling.Disallow };
-        return JsonSerializer.Deserialize<AppSettings>(File.ReadAllText(FilePath), strict) ?? throw new InvalidDataException("Invalid trial settings.");
+        return (JsonSerializer.Deserialize<AppSettings>(File.ReadAllText(FilePath), strict) ?? throw new InvalidDataException("Invalid trial settings.")).AsLoaded();
     }
 
     /// <summary>While Settings shows changes that haven't been applied: the applied values, by property name. They are what is saved.</summary>
-    internal IReadOnlyDictionary<string, object?>? AppliedValues { get; set; }
+    internal Dictionary<string, object?>? AppliedValues { get; set; }
 
     /// <summary>A copy with the applied values instead of previewed ones, to read from only: it shares its lists with this one.</summary>
     internal AppSettings WithAppliedValues()
@@ -372,9 +378,99 @@ public sealed class AppSettings
         return all.ToJsonString(Options);
     }
 
-    /// <summary>Writes the settings. Returns false (and raises <see cref="SaveFailed"/>) when they could not be written; the
+    // ---------- several running copies ----------
+
+    /// <summary>Kept by each window for itself: another copy's are not taken over while this one is open.</summary>
+    private static readonly HashSet<string> OfThisWindow = new()
+    {
+        nameof(OpenTabs), nameof(ActiveTab), nameof(WindowLeft), nameof(WindowTop), nameof(WindowWidth), nameof(WindowHeight), nameof(WindowMaximized),
+        nameof(SidebarWidth), nameof(PreviewWidth), nameof(SidebarCollapsed), nameof(PreviewVisible),
+    };
+    /// <summary>Of those, what the window closed last leaves for the next start, together: tabs and the open one, position and size.</summary>
+    private static readonly string[] LeftOnClosing =
+    {
+        nameof(OpenTabs), nameof(ActiveTab), nameof(WindowLeft), nameof(WindowTop), nameof(WindowWidth), nameof(WindowHeight), nameof(WindowMaximized),
+        nameof(SidebarWidth), nameof(PreviewWidth),
+    };
+    private static readonly Dictionary<string, System.Reflection.PropertyInfo> Properties =
+        typeof(AppSettings).GetProperties().Where(p => p is { CanWrite: true } && !p.GetMethod!.IsStatic).ToDictionary(p => p.Name);
+
+    /// <summary>These settings when they were last loaded, saved or taken over: a difference is a change made here. Null for settings
+    /// made in code, which replace the file.</summary>
+    private string? _before;
+    /// <summary>The file's text while it says exactly what these settings say, so there is nothing to put together.</summary>
+    private string? _written;
+    /// <summary>The file's text when changes were last taken over from it.</summary>
+    private string? _takenOver;
+    /// <summary>The text of a damaged file that has been copied.</summary>
+    private string? _damagedKept;
+
+    /// <summary>The settings in this text the way they are written now, or null when it is damaged.</summary>
+    private static JsonObject? Parse(string text)
+    {
+        try { return JsonSerializer.Deserialize<AppSettings>(text, Options) is { } s ? JsonNode.Parse(s.Serialize())!.AsObject() : null; }
+        catch (Exception ex) when (ex is JsonException or ArgumentException or InvalidOperationException or NotSupportedException) { return null; }
+    }
+
+    /// <summary>What to write: only what was changed here goes over what another copy may have saved meanwhile.</summary>
+    private string PutTogether(string mine, string? onDisk, bool closing)
+    {
+        if (onDisk == null || onDisk == _written || _before == null) return mine;
+        if (Parse(onDisk) is not { } theirs)
+        {
+            // damaged since it was read: as when loading, it is kept before it is replaced
+            if (onDisk != _damagedKept && KeepUnreadableFile() == null) throw new IOException("The existing settings file can't be read, so it was not replaced.");
+            return mine;
+        }
+        var ours = JsonNode.Parse(mine)!.AsObject();
+        var all = SettingsMerge.Merge(JsonNode.Parse(_before), ours, theirs)!.AsObject();
+        if (closing) foreach (var name in LeftOnClosing) all[name] = ours[name]?.DeepClone();
+        LimitRecent(all);
+        return all.ToJsonString(Options);
+    }
+
+    private static void LimitRecent(JsonObject all)
+    {
+        if (all[nameof(RecentFolders)] is JsonArray recent) while (recent.Count > MaxRecent) recent.RemoveAt(recent.Count - 1);
+    }
+
+    /// <summary>Takes over what another running copy has saved, except what each window keeps for itself. Changes made here that aren't
+    /// saved or applied yet stay. True when anything is different now.</summary>
+    internal bool TakeOver()
+    {
+        if (_before == null || _unreadableFileNotKept) return false;
+        string? onDisk;
+        try { onDisk = SharedFile.Read(FilePath); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return false; } // the next change is noticed again
+        if (onDisk == null || onDisk == _written || onDisk == _takenOver || Parse(onDisk) is not { } theirs) return false;
+        var before = JsonNode.Parse(_before)!.AsObject();
+        var ours = JsonNode.Parse(Serialize())!.AsObject();
+        var changed = new List<string>();
+        foreach (var (name, value) in theirs)
+        {
+            if (OfThisWindow.Contains(name) || SettingsMerge.Same(value, before[name])) continue;
+            var now = SettingsMerge.Merge(before[name], ours[name], value);
+            before[name] = value?.DeepClone();
+            if (SettingsMerge.Same(now, ours[name])) continue;
+            ours[name] = now;
+            changed.Add(name);
+        }
+        LimitRecent(ours);
+        var next = JsonSerializer.Deserialize<AppSettings>(ours.ToJsonString(Options), Options)!;
+        foreach (var name in changed)
+        {
+            var value = Properties[name].GetValue(next);
+            if (AppliedValues?.ContainsKey(name) == true) AppliedValues[name] = value; // what is shown is a preview
+            else Properties[name].SetValue(this, value);
+        }
+        (_before, _written, _takenOver) = (before.ToJsonString(Options), null, onDisk);
+        return changed.Count > 0;
+    }
+
+    /// <summary>Writes the settings, together with what another running copy changed. A window that is <paramref name="closing"/> also
+    /// leaves its tabs, position and size. Returns false (and raises <see cref="SaveFailed"/>) when they could not be written; the
     /// file on disk is then unchanged.</summary>
-    public bool Save()
+    public bool Save(bool closing = false)
     {
         SaveProblem = null;
         if (_unreadableFileNotKept) KeepUnreadableFile();
@@ -383,13 +479,14 @@ public sealed class AppSettings
         {
             try
             {
-                Directory.CreateDirectory(Folder);
-                var tmp = FilePath + ".tmp";
-                File.WriteAllText(tmp, Serialize());
-                File.Move(tmp, FilePath, overwrite: true);
+                using var turn = SharedFile.Enter(FilePath);
+                var mine = Serialize();
+                var all = PutTogether(mine, SharedFile.Read(FilePath), closing);
+                SharedFile.Write(FilePath, all);
+                (_before, _written) = (mine, all == mine ? all : null);
                 return true;
             }
-            catch (IOException) when (attempt < 3) { Thread.Sleep(50); } // a virus scanner or another Fyltrix has it open
+            catch (IOException) when (attempt < 3) { Thread.Sleep(50); } // a virus scanner or an older Fyltrix has it open
             catch (Exception ex)
             {
                 Diagnostics.Log("Settings", ex, "save");

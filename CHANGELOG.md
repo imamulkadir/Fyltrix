@@ -6,6 +6,14 @@ The release workflow uses that exact section as the GitHub release notes.
 
 ## [Unreleased]
 
+### Changed
+
+- When Fyltrix is open more than once, a change to settings, favourites, folder views or tags in one window shows in the others at once. Each window keeps its own tabs, size, sidebar width and preview pane.
+
+### Fixed
+
+- Closing one Fyltrix window no longer undoes settings, favourites, folder views, tags or labels changed in another.
+
 ## [0.1.16] - 2026-12-29
 
 Copy text from previews, a shorter right-click menu, and Settings you can see before you choose.

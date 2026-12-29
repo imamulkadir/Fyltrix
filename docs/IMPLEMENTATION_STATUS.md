@@ -4,6 +4,23 @@ Keep this file current. An agent resuming after context compaction should read i
 
 ## Current state (read first)
 
+### Several running copies no longer undo each other's changes (2026-12-29)
+
+Status: **Complete locally; owner review pending.** Based on `da69aae`. Finding R5 of the audit. The owner chose: other open windows show a change at once, and the copy closed last leaves its tabs and window for the next start.
+
+- **Reproduced first:** merely closing a second copy undid theme, text size, a favourite, a folder's view, a custom action and a saved search of the first. A label set in one copy removed the tags set in the other.
+- **Saving puts changes together** (`SettingsMerge`): only what was changed in this copy goes over what is in the file. Lists and folder views are put together entry by entry; a single value changed in both is the one saved last. Copies take turns through a lock file in the temporary folder, never in the settings folder, which an update copies and compares.
+- **Open windows follow** (`MainWindow.OtherCopies.cs`): about a quarter of a second after another copy has saved, but not under a dialog, an open menu, a selection being dragged or a name being typed. Choices in Settings that aren't applied yet stay.
+- **Each window's own:** tabs, position, size, sidebar width and collapse, preview pane and its width.
+- **Tags:** a change is made to what is in the file now, not to what was read at the start.
+- **Automation** switched on in one copy does not start in the other open one; switched off, it stops in both.
+- **A settings file damaged while Fyltrix runs** is kept as a copy before it is replaced, as at the start.
+- **No setting is new, renamed or removed**; the file format is the same.
+- **Tests:** `OtherCopiesTests` (20). Application 824, updater 136, packaging 39, installer script 10 and release scripts 14 passed; 95 of the application tests also with windows limited to 1040 x 784. Two separate processes saving 100 times each at once lost nothing.
+- **Time for one save** (median, before and after): 0.9 and 2.5 ms; with 5000 folder views 3.7 and 11.7 ms; with two copies saving in turn 0.9 and 8.6 ms, with 5000 views 3.8 and 33.1 ms.
+- **Limits:** a copy of 0.1.16 or older running at the same time still overwrites the whole file. Automation rules, New-menu templates and shares have files of their own and are still written whole. If automation is on when two copies start, both run the rules (from the source, not tested).
+- **Not verified:** two visible Fyltrix windows on a real screen.
+
 ### Release 0.1.16 published (2026-12-29)
 
 Status: **Published by the owner as Latest at 13:06 UTC.** Tag `v0.1.16` at `9819444`.

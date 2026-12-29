@@ -46,12 +46,11 @@ Six steps, each approved on its own. All are complete and released in 0.1.16. De
 
 ## Open findings of the audit
 
-[ARCHITECTURE_AUDIT.md](ARCHITECTURE_AUDIT.md) describes them. Fixed: R1, R2, R3, R8, R13.
+[ARCHITECTURE_AUDIT.md](ARCHITECTURE_AUDIT.md) describes them. Fixed: R1, R2, R3, R5, R8, R13.
 
 | Finding | Short | Belongs to |
 |---|---|---|
 | R4 | A setting must never be renamed or removed | A rule for every stage; a test guards it |
-| R5 | Two running copies overwrite each other's settings and tags | Before 2B |
 | R6 | Delete and Undo block the window | 3A |
 | R7 | The updater finds running copies by name | 3A |
 | R9 | Folders with 100,000 files pause for 0.7 to 0.8 s | 4B |

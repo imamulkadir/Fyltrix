@@ -1,3 +1,5 @@
+using System.Text.Json;
+using System.Text.Json.Nodes;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
@@ -21,6 +23,8 @@ public sealed partial class SettingsPage
         public Func<AppSettings, string>? From { get; init; }
         public Action<AppSettings>? Set { get; init; }
         public string? Page { get; init; }
+        /// <summary>"Reset this category" leaves it alone.</summary>
+        public bool KeptOnReset { get; init; }
         public string Applied = "", Opened = "";
         public string Describe(string from, string to) => ShowValues ? $"{Label}: {Text(from)} \u2192 {Text(to)}" : Label + " changed";
         private static string Text(string value) => value.Length == 0 ? "(empty)" : value;
@@ -61,8 +65,8 @@ public sealed partial class SettingsPage
     /// <summary>Tests: the problem and the list of changes above the buttons.</summary>
     internal IEnumerable<string> Texts => ((Panel)_changesText.Parent).Children.OfType<TextBlock>().Select(b => b.Text);
 
-    private void Track(string label, Func<string> read, bool show = true, Func<AppSettings, string>? from = null, Action<AppSettings>? set = null) =>
-        _tracked.Add(new Tracked { Label = label, Read = read, ShowValues = show, From = from, Set = set, Page = _pages.LastOrDefault().Name });
+    private void Track(string label, Func<string> read, bool show = true, Func<AppSettings, string>? from = null, Action<AppSettings>? set = null, bool keptOnReset = false) =>
+        _tracked.Add(new Tracked { Label = label, Read = read, ShowValues = show, From = from, Set = set, KeptOnReset = keptOnReset, Page = _pages.LastOrDefault().Name });
     private void Track(string label, Func<string> read, Func<AppSettings, string> from, Action<string> set) => Track(label, read, true, from, s => set(from(s)));
     private void Track(string label, TextBox box, Func<AppSettings, string> from) => Track(label, () => box.Text.Trim(), from, v => box.Text = v);
     private void Track(string label, CheckBox box, Func<AppSettings, bool>? from = null) => Track(label, () => OnOff(box.IsChecked == true), true,
@@ -79,7 +83,8 @@ public sealed partial class SettingsPage
     /// <summary>Everything is built and filled in: from here on, a different value is a change.</summary>
     private void TrackChanges()
     {
-        Track("Open in IDE list", () => string.Join("\n", _ides.Select(i => $"{i.Id}|{i.Name}|{i.Program}|{i.Arguments}|{i.Enabled}")), show: false);
+        Track("Open in IDE list", () => IdeText(_ides), show: false);
+        (_idesApplied, _idesFrom) = (_ides.Select(i => i.Clone()).ToList(), _settings.Ides);
         foreach (var t in _tracked) t.Opened = t.Applied = t.Read();
         AddHandler(ToggleButton.CheckedEvent, new RoutedEventHandler((_, _) => OnChanged()));
         AddHandler(ToggleButton.UncheckedEvent, new RoutedEventHandler((_, _) => OnChanged()));
@@ -89,14 +94,38 @@ public sealed partial class SettingsPage
         ShowChanges();
     }
 
-    /// <summary>Settings can also change outside this page while it is open (Ctrl+H, the View menu, "Scripts on" in a preview). What the
-    /// user hasn't touched here follows; a change of theirs stays, against the new value.</summary>
+    private static string IdeText(IEnumerable<IdeEntry> ides) => string.Join("\n", ides.Select(i => $"{i.Id}|{i.Name}|{i.Program}|{i.Arguments}|{i.Enabled}"));
+
+    /// <summary>The IDE list as last applied, and the list in the settings it stands for.</summary>
+    private List<IdeEntry> _idesApplied = new(), _idesFrom = new();
+
+    /// <summary>Another running copy changed the IDE list: what was changed here is put on top of it.</summary>
+    private void SyncIdes()
+    {
+        if (ReferenceEquals(_settings.Ides, _idesFrom)) return;
+        _idesFrom = _settings.Ides;
+        static JsonNode? Json(List<IdeEntry> list) => JsonSerializer.SerializeToNode(list);
+        var now = IdeCatalog.Merge(_settings.Ides, IdeCatalog.DetectedWait());
+        var both = SettingsMerge.Merge(Json(_idesApplied), Json(_ides), Json(now)).Deserialize<List<IdeEntry>>()!;
+        _idesApplied = now;
+        var t = _tracked.Single(t => t.Label == "Open in IDE list");
+        if (t.Opened == t.Applied) t.Opened = IdeText(now);
+        t.Applied = IdeText(now);
+        if (IdeText(both) == IdeText(_ides)) return;
+        _ides.Clear();
+        _ides.AddRange(both);
+        RefreshIdes();
+    }
+
+    /// <summary>Settings can also change outside this page while it is open (Ctrl+H, the View menu, "Scripts on" in a preview, or in
+    /// another running copy). What the user hasn't touched here follows; a change of theirs stays, against the new value.</summary>
     internal void Sync()
     {
         if (!_tracking || _syncing) return;
         _syncing = true;
         try
         {
+            SyncIdes();
             var applied = _settings.WithAppliedValues();
             foreach (var t in _tracked)
             {
@@ -128,7 +157,7 @@ public sealed partial class SettingsPage
     internal void ResetPage(string page)
     {
         var defaults = ApplicationDefaults.Create();
-        foreach (var t in _tracked.Where(t => t.Page == page)) t.Set?.Invoke(defaults);
+        foreach (var t in _tracked.Where(t => t.Page == page && !t.KeptOnReset)) t.Set?.Invoke(defaults);
     }
 
     private void OnChanged()
@@ -201,6 +230,7 @@ public sealed partial class SettingsPage
             if (save(_settings, true) is { } problem) return Failed(problem);
         if (!_settings.Save()) return Failed("Your settings could not be saved. " + _settings.SaveProblem);
         _held.Clear();
+        (_idesApplied, _idesFrom) = (_ides.Select(i => i.Clone()).ToList(), _settings.Ides);
         var changes = UnsavedChanges;
         foreach (var t in _tracked) t.Applied = t.Read();
         ShowChanges();

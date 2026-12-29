@@ -140,6 +140,7 @@ public sealed partial class MainWindow : Window, IFolderHost, ILookChanged
             manualUpdates?.Dispose();
             StopClipboardNotifications();
             StopDriveMonitoring();
+            StopFollowingOtherCopies();
             DisposeSharing();
             JobWindow.CancelAll();
             _quickView?.Close();
@@ -1569,6 +1570,6 @@ public sealed partial class MainWindow : Window, IFolderHost, ILookChanged
         var folders = FolderTabs.ToList();
         Settings.OpenTabs = folders.Select(t => t.View.CurrentPath).ToList();
         Settings.ActiveTab = Math.Max(0, folders.IndexOf(_active is { IsFolder: true } ? _active : _lastFolder!));
-        Settings.Save();
+        Settings.Save(closing: true);
     }
 }

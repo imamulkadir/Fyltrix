@@ -117,7 +117,7 @@ Not run in Stage 0: `tests/installer/verify_*.py`, building or running Setup, an
 | Folder compare and sync | `FolderSync.cs` | Auto: `FolderSyncTests` | Manual: network folder |
 | PDF and image tools | `PdfService.cs`, `ImageService.cs` | Auto: `PdfTests`, `ImageServiceTests` | – |
 | FFmpeg conversion | `Ffmpeg.cs` | Auto: `FfmpegTests`, `ConvertUiTests` | FFmpeg not on PATH here; real conversion unverified |
-| Tags and labels | `TagStore.cs` | Auto: `TagStoreTests`, `TagChipUiTests` | **R5** |
+| Tags and labels | `TagStore.cs` | Auto: `TagStoreTests`, `TagChipUiTests`, `OtherCopiesTests` | R5 fixed after 0.1.16. Manual: two visible windows |
 | Palette, custom actions | `CommandPalette.cs`, `CustomActions.cs` | Auto: `PaletteUiTests`, `CustomAction*` | Keyboard map not covered as a whole; add before 2C |
 | Automation | `AutomationEngine.cs` | Auto: `AutomationTests` | – |
 | Sharing | `ShareHost.cs` | Auto: `ShareServerTests`, `SharingLifecycleUiTests` | Manual: second device, firewall |
@@ -126,7 +126,7 @@ Not run in Stage 0: `tests/installer/verify_*.py`, building or running Setup, an
 
 | Feature | Code | Tests | Gaps and manual checks |
 |---|---|---|---|
-| Every setting survives save and load | `AppSettings.cs`, `SettingsPage.cs` | Auto: `SettingsTabTests` (all settings of 0.1.14), `SettingsCustomizationTests`, `ApplicationDefaultsTests` | R3 fixed in 0.6 (`ReliabilityTests`). **R4.** Add before 1B: a fixture `settings.json` from 0.1.14, and a check that no property disappears |
+| Every setting survives save and load | `AppSettings.cs`, `SettingsPage.cs` | Auto: `SettingsTabTests` (all settings of 0.1.14), `SettingsCustomizationTests`, `ApplicationDefaultsTests` | R3 fixed in 0.6 (`ReliabilityTests`), R5 after 0.1.16 (`OtherCopiesTests`). **R4.** Add before 1B: a fixture `settings.json` from 0.1.14, and a check that no property disappears |
 | Choice cards, text size, sidebar width | `ChoiceCards.cs`, `ChoiceSamples.cs`, `Metrics.cs` | Auto: `ChoiceCardsTests`, `LookTests` | On screen 2026-12-29: 14 checks passed. Manual: display scaling, screen reader |
 | Save, Apply, Close, immediate buttons | `SettingsPage.cs`, `SettingsPage.Changes.cs` | Auto: `SettingsApplyTests`, `SettingsTabTests` | [Parity list](SETTINGS_PARITY.md) done. Manual: on screen |
 | Themes | `Theme.cs` | Auto: `ThemeTests` | Manual: light theme, high contrast |
