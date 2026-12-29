@@ -176,7 +176,7 @@ Inspect files without opening separate applications.
 | Audio                    | Playback, seeking, speed, metadata, album art, and supported waveforms                                 |
 | Video                    | Playback, seeking, speed, fullscreen, codec details, nearby SRT/VTT subtitles                          |
 | Archives                 | Browse contents and preview entries                                                                    |
-| Windows preview handlers | PowerPoint, legacy Word, Outlook messages, RTF, and other formats when a suitable handler is installed |
+| Windows preview handlers | PowerPoint, legacy Word, Outlook messages, RTF, and other formats when a suitable handler is installed; the text of .pptx slides can be shown and copied |
 | Unknown binary files     | Text/binary detection and hex preview                                                                  |
 
 Supported image families include PNG, JPEG, GIF, BMP, WebP, ICO, SVG, TIFF, AVIF, HEIC/HEIF, JPEG XR, DDS, and camera RAW formats. Audio/video recognition includes MP4, WebM, MOV, MKV, AVI, WMV, MP3, WAV, OGG, AAC, FLAC, and Opus, among others. Recognition does not guarantee that every codec or stream can be decoded. Some formats require installed Windows codecs, preview handlers, or optional tools; an external-player fallback is available for unsupported media.

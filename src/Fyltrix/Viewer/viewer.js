@@ -18,6 +18,7 @@ const TABLE_ROWS_MAX = 5000;
 const WAVEFORM_MAX = 80 * 1024 * 1024;  // decode audio for a waveform only below this
 
 let activeMedia = null;   // <video>/<audio> currently shown: Space plays/pauses it
+let copiesImage = false;  // a picture is shown: Ctrl+C copies it
 let keyHandler = null;    // per-view keyboard handling (image zoom, frame stepping)
 
 /* Libraries load when a preview needs them, not on every page: plain text needs none, Markdown needs marked + DOMPurify,
@@ -41,6 +42,8 @@ function post(msg) { try { window.chrome?.webview?.postMessage(msg); } catch { }
 document.addEventListener('keydown', e => {
   const tag = document.activeElement?.tagName || '';
   if (/INPUT|TEXTAREA|SELECT/.test(tag)) { if (e.key === 'Escape') post('escape'); return; }
+  // a picture has no text to highlight: Ctrl+C copies the picture itself
+  if (copiesImage && e.ctrlKey && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'c' && getSelection().isCollapsed) { e.preventDefault(); post('copy-image'); return; }
   if (keyHandler && keyHandler(e)) { e.preventDefault(); return; }
   if (e.key === 'Escape') post('escape');
   if (e.key === ' ' && activeMedia) { e.preventDefault(); activeMedia.paused ? activeMedia.play() : activeMedia.pause(); return; }
@@ -390,6 +393,18 @@ async function renderXlsx(src, name) {
   bar(`Workbook · ${wb.SheetNames.length} sheet${wb.SheetNames.length === 1 ? '' : 's'} · ${fmtSize(total)}`);
 }
 
+/* ------------------------------------------------------------------ text of a presentation */
+async function renderSlides(api) {
+  const r = await fetch(api);
+  if (!r.ok) throw new Error(`Couldn't read the presentation (${r.status}).`);
+  const info = await r.json();
+  if (info.error) { message("Can't show the text", info.error, true); return; }
+  root.replaceChildren(el('div', { class: 'slides' }, ...info.slides.map(s => el('section', {},
+    el('h2', { text: `Slide ${s.n}` }),
+    ...(s.text.length ? s.text.map(t => el('p', { text: t })) : [el('p', { class: 'none', text: 'No text' })])))));
+  bar(`Text of ${info.slides.length} slide${info.slides.length === 1 ? '' : 's'}`);
+}
+
 /* ------------------------------------------------------------------ archive contents */
 async function renderArchive(api, name) {
   const r = await fetch(api);
@@ -555,6 +570,7 @@ async function showImageSurface(content, w, h, name, note, extraTools = [], extr
   root.replaceChildren(el('div', { class: 'viewer-split' }, z.stage, info.node));
   bar(`${w} × ${h} px${total ? ' · ' + fmtSize(total) : ''}`, ...tb.items);
   keyHandler = zoomKeys(z, extraKeys);
+  copiesImage = true;
   requestAnimationFrame(() => z.fit());
   loadProps().then(p => { if (p?.items?.length) info.fill([['Dimensions', `${w} × ${h} px`], ['File size', total ? fmtSize(total) : ''], ['Shown as', note], ...p.items.map(i => [i.label, i.value])]); });
   return z;
@@ -896,6 +912,7 @@ async function renderDiff() {
       case 'xlsx': await renderXlsx(src, name); break;
       case 'image': await renderImage(src, name); break;
       case 'media': await renderMedia(src, name); break;
+      case 'slides': await renderSlides(q.get('api')); break;
       case 'archive': await renderArchive(q.get('api'), name); break;
       case 'pdfpages': await renderPdfPages(name); break;
       default: await renderAuto(src, name); break;

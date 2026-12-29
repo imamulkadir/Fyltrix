@@ -27,6 +27,7 @@ public static class PreviewApi
             "props" => JsonReply(Props(path, PreviewUrls.QueryString(url, "g"))),
             "thumb" => Thumb(path, (int)(PreviewUrls.QueryLong(url, "s") ?? 256)),
             "image" => Rendition(path),
+            "slides" => JsonReply(Slides(path)),
             "pdfpages" => PdfPages(path),
             "pdfpage" => PdfPage(path, (int)(PreviewUrls.QueryLong(url, "i") ?? 0), (int)(PreviewUrls.QueryLong(url, "w") ?? 1000)),
             _ => null,
@@ -68,6 +69,15 @@ public static class PreviewApi
         catch (Exception ex)
         {
             return JsonSerializer.Serialize(new { error = "This archive can't be read: " + ex.Message }, Json);
+        }
+    }
+
+    private static string Slides(string path)
+    {
+        try { return JsonSerializer.Serialize(new { slides = SlideText.Read(path).Select(s => new { n = s.Number, text = s.Paragraphs }) }, Json); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException or NotSupportedException)
+        {
+            return JsonSerializer.Serialize(new { error = ex is InvalidDataException ? "The text can't be read. The presentation may be damaged or protected by a password." : ex.Message }, Json);
         }
     }
 

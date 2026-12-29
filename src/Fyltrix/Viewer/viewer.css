@@ -78,10 +78,17 @@ body { display: flex; flex-direction: column; }
 table.grid { border-collapse: collapse; font-size: 12.5px; }
 table.grid td, table.grid th { border: 1px solid var(--line); padding: 3px 8px; white-space: nowrap; max-width: 420px; overflow: hidden; text-overflow: ellipsis; }
 table.grid thead th { position: sticky; top: 0; background: var(--bg3); z-index: 2; text-align: left; }
-table.grid td.rn, table.grid th.rn { color: #6e6e7a; background: var(--bg2); position: sticky; left: 0; text-align: right; z-index: 1; }
+table.grid td.rn, table.grid th.rn { user-select: none; color: #6e6e7a; background: var(--bg2); position: sticky; left: 0; text-align: right; z-index: 1; }
 table.grid thead th.rn { z-index: 3; }
 .xlsx table { border-collapse: collapse; font-size: 12.5px; }
 .xlsx td { border: 1px solid var(--line); padding: 3px 8px; white-space: nowrap; }
+
+/* ---------- text of a presentation ---------- */
+.slides { max-width: 860px; margin: 0 auto; padding: 8px 24px 32px; }
+.slides section { padding: 12px 0; border-bottom: 1px solid var(--line); }
+.slides h2 { margin: 0 0 6px; font-size: 12px; font-weight: 600; color: var(--fg2); user-select: none; }
+.slides p { margin: 0 0 6px; white-space: pre-wrap; overflow-wrap: anywhere; tab-size: 8; }
+.slides p.none { color: var(--fg2); font-style: italic; user-select: none; }
 
 /* ---------- archive listing ---------- */
 table.archive { width: 100%; }

@@ -32,7 +32,7 @@ public sealed class PreviewPane : Grid, ILookChanged
     private readonly TextBlock _infoText = new();
     private readonly TextBlock _title = new();
     private readonly StackPanel _actions = new() { Orientation = Orientation.Horizontal };
-    private readonly Button _btnScripts, _btnUnblock, _btnOpen, _btnPopOut, _btnRetry;
+    private readonly Button _btnSlideText, _btnScripts, _btnUnblock, _btnOpen, _btnPopOut, _btnRetry;
 
     private bool _ready, _failed, _initializing, _disposed;
     /// <summary>What the web view should be showing (null while a message, native player or shell handler is shown);
@@ -109,12 +109,15 @@ public sealed class PreviewPane : Grid, ILookChanged
 
         _btnScripts = Theme.SmallButton("\uE943", "Scripts off", "HTML preview runs with JavaScript off for safety. Click to allow scripts for HTML previews.");
         _btnScripts.Click += (_, _) => ToggleScripts();
+        _btnSlideText = Theme.SmallButton("\uE8D2", "Text", "");
+        _btnSlideText.Click += (_, _) => ToggleSlideText();
         _btnUnblock = Theme.SmallButton("\uEA18", "Unblock", "This file is marked as downloaded from the internet. Unblock removes that mark (same as Properties → Unblock).");
         _btnUnblock.Click += (_, _) => UnblockCurrent();
         _btnOpen = Theme.SmallButton("\uE8A7", "Open", "Open with the default app");
         _btnOpen.Click += (_, _) => { if (_currentPath != null) Shell.Open(_currentPath); };
         _btnPopOut = Theme.SmallButton("\uE8A0", "", "Open in Quick View (Space)");
         _btnPopOut.Click += (_, _) => { if (_currentPath != null) PopOutRequested?.Invoke(this, _currentPath); };
+        _actions.Children.Add(_btnSlideText);
         _actions.Children.Add(_btnScripts);
         _actions.Children.Add(_btnUnblock);
         _actions.Children.Add(_btnOpen);
@@ -701,11 +704,33 @@ public sealed class PreviewPane : Grid, ILookChanged
         _btnOpen.Visibility = _currentPath != null ? Visibility.Visible : Visibility.Collapsed;
         _btnPopOut.Visibility = file ? Visibility.Visible : Visibility.Collapsed;
         _btnScripts.Visibility = file && _currentKind == PreviewKind.Html ? Visibility.Visible : Visibility.Collapsed;
+        _btnSlideText.Visibility = file && _currentKind == PreviewKind.ShellHandler && Core.SlideText.Supports(_currentPath!) ? Visibility.Visible : Visibility.Collapsed;
+        Theme.SetButtonText(_btnSlideText, _slideText ? "Slides" : "Text");
+        _btnSlideText.ToolTip = _slideText ? "Show the slides again" : "Show the text of the slides, to select and copy it";
         bool scripts = Settings?.HtmlScripts ?? false;
         Theme.SetButtonText(_btnScripts, scripts ? "Scripts on" : "Scripts off");
         bool motw = false;
         if (file) { try { motw = Native.HasMarkOfTheWeb(_currentPath!); } catch { } }
         _btnUnblock.Visibility = motw ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    /// <summary>A presentation is shown as text instead of by the Windows preview, whose slides are pictures.</summary>
+    private bool _slideText;
+    internal Button SlideTextButton => _btnSlideText;
+
+    private void ToggleSlideText()
+    {
+        if (_currentPath is not { } path || _currentKind != PreviewKind.ShellHandler) return;
+        if (_slideText) { _slideText = false; BlankWeb(); ShowShellHandler(path); }
+        else ShowSlideText(path);
+        UpdateActions();
+    }
+
+    private void ShowSlideText(string path)
+    {
+        _slideText = true;
+        _shellHost?.Unload();
+        Navigate(PreviewUrls.ViewerUrl(new Dictionary<string, string> { ["mode"] = "view", ["kind"] = "slides", ["name"] = Path.GetFileName(path), ["api"] = PreviewUrls.ApiUrl("slides", path) }));
     }
 
     private void ToggleScripts()
@@ -803,6 +828,7 @@ public sealed class PreviewPane : Grid, ILookChanged
     private void Load(string? path)
     {
         _shellHost?.Unload();
+        _slideText = false;
         _currentPath = path;
         if (path == null) { Clear(); return; }
         FileShown?.Invoke(this, File.Exists(path) ? path : null);
@@ -895,10 +921,11 @@ public sealed class PreviewPane : Grid, ILookChanged
         // the WinForms panel needs a real size before the handler attaches
         Dispatcher.BeginInvoke(new Action(() =>
         {
-            if (_currentPath != path) return;
+            if (_currentPath != path || _slideText) return;
             var err = _shellHost!.Show(path);
             if (err != null)
             {
+                if (Core.SlideText.Supports(path)) { ShowSlideText(path); _btnSlideText.Visibility = Visibility.Collapsed; return; } // without PowerPoint: at least the text
                 if (_formsHost != null) _formsHost.Visibility = Visibility.Collapsed;
                 ShowInfo("No preview available", err + "\nYou can still open it with the Open button.");
             }

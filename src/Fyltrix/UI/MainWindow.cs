@@ -1468,6 +1468,8 @@ public sealed partial class MainWindow : Window, IFolderHost, ILookChanged
     // Keyboard
     // =====================================================================================
 
+    private static bool InPreview(object source) => source is PreviewPane || source is DependencyObject d && VisualTree.FindAncestor<PreviewPane>(d) != null;
+
     private void OnKeyDown(object sender, KeyEventArgs e)
     {
         var key = e.Key == Key.System ? e.SystemKey : e.Key;
@@ -1507,7 +1509,9 @@ public sealed partial class MainWindow : Window, IFolderHost, ILookChanged
             return;
         }
 
-        if (inText || View == null) return;
+        // A web page, PDF or Office preview has the keyboard without WPF knowing: nothing is focused then, and only the key's
+        // source tells. What is highlighted there is copied by the preview itself; Delete there must not delete the file.
+        if (inText || InPreview(e.OriginalSource) || View == null) return;
 
         // ---- file list shortcuts ----
         if (HandleFileShortcut(key, ctrl, shift)) { e.Handled = true; return; }
