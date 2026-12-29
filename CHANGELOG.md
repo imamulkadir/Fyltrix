@@ -6,6 +6,17 @@ The release workflow uses that exact section as the GitHub release notes.
 
 ## [Unreleased]
 
+### Changed
+
+- Renaming a file ends as in File Explorer: a click anywhere else, another tab or another program renames it. Only Esc cancels.
+- A name that can't be used stays in the box to be corrected, with the reason, instead of being lost.
+
+### Fixed
+
+- Right-clicking in the name box to cut, copy or paste no longer ends the rename.
+- Clicking another file while renaming keeps that file selected.
+- Sorting or refreshing the list while renaming no longer ends the rename.
+
 ## [0.1.15] - 2026-12-29
 
 A new look, Settings in a tab, and a new logo.

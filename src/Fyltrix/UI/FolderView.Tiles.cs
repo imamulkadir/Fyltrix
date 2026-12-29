@@ -39,6 +39,7 @@ public sealed partial class FolderView
             List.PreviewMouseWheel += OnTileWheel;
         }
         if (mode == Mode && (mode == ViewMode.Details || tileSize == TileSize)) { TileSize = tileSize; return; }
+        EndRename(RenameEnd.Leave);
         CancelMarquee();
         var selected = SelectedItems;
         var focused = FocusedItem;
@@ -76,6 +77,8 @@ public sealed partial class FolderView
             ScrollViewer.SetHorizontalScrollBarVisibility(List, ScrollBarVisibility.Auto);
         }
         if (grouped) ApplyGrouping();
+
+        if (Renaming is { } renaming) { renaming.Box = null; FocusRenameBox(null); }
 
         // keep what was selected, and keep it in view
         List.SelectedItems.Clear();

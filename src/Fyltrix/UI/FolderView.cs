@@ -19,7 +19,10 @@ public interface IFolderHost
     void OnSelectionChanged(FolderView view);
     void OnNavigated(FolderView view);
     void OpenItem(FolderView view, FileItem item);
-    void CommitRename(FolderView view, FileItem item, string newName);
+    /// <summary>Renames the file. Returns why it wasn't possible, or null.</summary>
+    /// <param name="select">Select and show the renamed file after the refresh.</param>
+    string? CommitRename(FolderView view, FileItem item, string newName, bool select = true);
+    void ShowRenameProblem(string problem);
     void DropFiles(FolderView view, string[] files, string targetDir, DragDropEffects effect);
     ContextMenu BuildContextMenu(FolderView view, IList<FileItem> selection);
     void SetStatus(string message);
@@ -123,7 +126,7 @@ public sealed partial class FolderView : Grid, ILookChanged
         _refreshTimer.Tick += (_, _) =>
         {
             _refreshTimer.Stop();
-            if (Items.Any(i => i.IsEditing)) { _refreshTimer.Start(); return; } // don't kill an inline rename
+            if (IsRenaming) { _refreshTimer.Start(); return; } // don't kill an inline rename
             if (IsSearchResults || _closed) return;
             ContentChanged?.Invoke(this, EventArgs.Empty);
             // a tab in the background doesn't re-read its folder on every change (a busy Downloads folder in a hidden tab
@@ -468,6 +471,7 @@ public sealed partial class FolderView : Grid, ILookChanged
 
     public void Navigate(string path, bool addHistory = true, string? select = null)
     {
+        if (!EndRename(RenameEnd.Finish)) return;
         CancelMarquee();
         path = NormalizePath(path);
         if (!Exists(path))
@@ -507,7 +511,7 @@ public sealed partial class FolderView : Grid, ILookChanged
 
     public void GoBack()
     {
-        if (_back.Count == 0) return;
+        if (_back.Count == 0 || !EndRename(RenameEnd.Finish)) return;
         _forward.Push(CurrentPath);
         var target = _back.Pop();
         NavigateNoHistory(target, select: null);
@@ -515,7 +519,7 @@ public sealed partial class FolderView : Grid, ILookChanged
 
     public void GoForward()
     {
-        if (_forward.Count == 0) return;
+        if (_forward.Count == 0 || !EndRename(RenameEnd.Finish)) return;
         _back.Push(CurrentPath);
         NavigateNoHistory(_forward.Pop(), select: null);
     }
@@ -690,6 +694,9 @@ public sealed partial class FolderView : Grid, ILookChanged
     private void SetItems(List<FileItem> items, IEnumerable<string>? select, bool scrollToSelection = true)
     {
         CancelMarquee();
+        var renaming = Renaming;
+        if (renaming != null) renaming.Moving = true;
+        var typed = renaming?.Box is { } box ? (box.SelectionStart, box.SelectionLength) : ((int, int)?)null;
         Items = new ObservableCollection<FileItem>(items);
         List.ItemsSource = Items;
         ApplyFilter();
@@ -706,6 +713,7 @@ public sealed partial class FolderView : Grid, ILookChanged
                 if (List.IsKeyboardFocusWithin || scrollToSelection) FocusItem(toSelect[0]);
             }
         }
+        if (renaming != null) MoveRename(renaming, typed);
         UpdateEmpty();
         ItemsLoaded?.Invoke(this, EventArgs.Empty);
     }
@@ -725,12 +733,14 @@ public sealed partial class FolderView : Grid, ILookChanged
     {
         Dispatcher.BeginInvoke(new Action(() =>
         {
+            if (IsRenaming) return; // started meanwhile: the name box has the keyboard
             if (List.ItemContainerGenerator.ContainerFromItem(item) is ListViewItem c) c.Focus();
         }), DispatcherPriority.Loaded);
     }
 
     public void FocusList()
     {
+        if (ResumeRename()) return;
         if (List.SelectedItem is FileItem f) FocusItem(f);
         else if (Items.Count > 0) Dispatcher.BeginInvoke(new Action(() =>
         {
@@ -806,6 +816,7 @@ public sealed partial class FolderView : Grid, ILookChanged
 
     public void Close()
     {
+        EndRename(RenameEnd.Leave);
         CancelMarquee();
         _closed = true;
         _loadVersion++;
@@ -961,6 +972,8 @@ public sealed partial class FolderView : Grid, ILookChanged
 
     private void BeginResults(string label)
     {
+        EndRename(RenameEnd.Leave);
+        CancelRename(); // the list it was in goes away
         CancelMarquee();
         CancelSearch();
         _loadVersion++;
@@ -1002,51 +1015,6 @@ public sealed partial class FolderView : Grid, ILookChanged
         _ = LoadAsync(null, resetScroll: true);
         TitleChanged?.Invoke(this, EventArgs.Empty);
         _host.OnNavigated(this);
-    }
-
-    // =====================================================================================
-    // Rename (inline, like Explorer)
-    // =====================================================================================
-
-    public void BeginRename()
-    {
-        if (List.SelectedItem is not FileItem item || item.IsDrive || item.IsVirtual) return;
-        if (List.SelectedItems.Count > 1) { List.SelectedItems.Clear(); List.SelectedItem = item; }
-        item.EditName = item.Name;
-        item.IsEditing = true;
-        List.ScrollIntoView(item);
-        Dispatcher.BeginInvoke(new Action(() =>
-        {
-            if (List.ItemContainerGenerator.ContainerFromItem(item) is not ListViewItem c) { item.IsEditing = false; return; }
-            var box = VisualTree.FindDescendant<TextBox>(c, t => Equals(t.Tag, "rename"));
-            if (box == null) { item.IsEditing = false; return; }
-            box.Focus();
-            Keyboard.Focus(box);
-            int stem = item.IsDirectory ? item.Name.Length : Path.GetFileNameWithoutExtension(item.Name).Length;
-            if (stem == 0) stem = item.Name.Length;
-            box.Select(0, stem);
-        }), DispatcherPriority.Loaded);
-    }
-
-    private void OnRenameKey(object sender, KeyEventArgs e)
-    {
-        if (sender is not FrameworkElement fe || fe.DataContext is not FileItem item) return;
-        if (e.Key == Key.Enter) { e.Handled = true; Commit(item); FocusItem(item); }
-        else if (e.Key == Key.Escape) { e.Handled = true; item.IsEditing = false; FocusItem(item); }
-    }
-
-    private void OnRenameLostFocus(object sender, KeyboardFocusChangedEventArgs e)
-    {
-        if (sender is FrameworkElement fe && fe.DataContext is FileItem item) Commit(item);
-    }
-
-    private void Commit(FileItem item)
-    {
-        if (!item.IsEditing) return;
-        item.IsEditing = false;
-        var newName = item.EditName.Trim();
-        if (newName.Length == 0 || newName == item.Name) return;
-        _host.CommitRename(this, item, newName);
     }
 
     // =====================================================================================

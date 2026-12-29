@@ -1,5 +1,29 @@
 # Installation and update infrastructure progress
 
+## Inline rename ends as in File Explorer (2026-12-29)
+
+Status: **Complete locally; owner review pending.** Based on `682b444`. First of six steps the owner ordered in addition to the roadmap, each with its own approval; the roadmap file is unchanged:
+
+1. Inline rename: this entry.
+2. Ctrl+C copies highlighted text in the PDF preview. Not started.
+3. Themed right-click menu in the address bar. Not started.
+4. Visual previews in Settings. Not started.
+5. Reorganized file context menu; no command may be lost. Not started.
+6. Consistent taskbar icon. Not started. Known: an update from inside Fyltrix keeps the old launcher, whose logo shortcuts and pins show.
+
+What changed:
+
+- **What ends a rename:** Enter, a click anywhere else in the window (also blank space, sidebar, toolbar, title bar), another tab, another folder, closing the tab, and another program all rename. The click then does its normal work. Only Esc never renames.
+- **Why it did not work:** only losing the keyboard renamed, and most of the window never takes it. The box's own right-click menu does take it, and renamed too early.
+- **A refused name** (not allowed, taken, or file in use) stays in the box to be corrected, instead of being lost. After Enter or a click a message explains it, and the click does nothing else. After another tab or program the box is marked red with the reason as its tooltip.
+- **One way out:** `FolderView.EndRename` in the new `FolderView.Rename.cs`. Overlapping events rename once and record one undo step.
+- **The list changes meanwhile:** sorting or a refresh goes on with the same file and the typed text. If the file is gone, the status bar says so.
+- **Clicking another file** keeps that file selected; the refresh after the rename no longer takes the selection back.
+- **Found by the new tests and fixed:** sorting or a refresh during a rename took the keyboard from the box, which would have renamed at once, half typed.
+- **Tests:** 14 new (`InlineRenameTests`). All 770 application tests passed. Rename, templates, marquee, title bar and appearance tests (115) also passed with windows limited to 1040 x 784. Updater, packaging and installer tests were not run: nothing there changed.
+- **Not checked:** real mouse, keyboard and switching between programs on the screen. The tests raise these events inside a window.
+- **Limit:** closing the whole window with a refused name still in the box drops that name; the file keeps its old one.
+
 ## Release 0.1.15 published (2026-12-29)
 
 Status: **Published by the owner as Latest at 10:07 UTC.** Tag `v0.1.15` at `b513c7f`.

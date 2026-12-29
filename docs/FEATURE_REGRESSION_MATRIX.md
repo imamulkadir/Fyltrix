@@ -79,7 +79,7 @@ Not run in Stage 0: `tests/installer/verify_*.py`, building or running Setup, an
 | Delete, permanent delete | `DeleteSelection` | Auto with a stand-in for the Recycle Bin | Manual: real Recycle Bin, locked files |
 | Undo | `UndoManager.cs` | Auto: rename, create, delete (stand-in) | Fixed in 0.6 (`ReliabilityTests`). Manual: real Recycle Bin |
 | Drag and drop | `FolderView.cs` | Auto: handler level | Manual: to and from Explorer, Shift and Ctrl |
-| Inline, numbered and batch rename | `.Rename.cs`, `BatchRename.cs` | Auto: `NumberedRename*`, `BatchRenameTests` | – |
+| Inline, numbered and batch rename | `FolderView.Rename.cs`, `.Rename.cs`, `BatchRename.cs` | Auto: `InlineRenameTests`, `NumberedRename*`, `BatchRenameTests` | Manual: click away, switch program |
 | Paste image as file | `ClipboardFiles.cs` | Auto: `ToolbarBehaviorTests` | Manual: Snipping Tool |
 | New menu, templates | `FileTemplates.cs`, `.New.cs` | Auto: `TemplateTests`, `TemplateUiTests` | – |
 

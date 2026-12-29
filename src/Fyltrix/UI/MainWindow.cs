@@ -105,6 +105,9 @@ public sealed partial class MainWindow : Window, IFolderHost, ILookChanged
         SourceInitialized += (_, _) => { TaskbarIdentity.Apply(this); Shell.UseDarkTitleBar(this); AppIcon.ApplyToHwnd(this); StartClipboardNotifications(); StartDriveMonitoring(); };
         Activated += (_, _) => { RefreshClipboardState(); CheckDestination(); RefreshDrivesOnActivation(); };
         PreviewKeyDown += OnKeyDown;
+        PreviewMouseDown += (_, e) => { if (!EndRenames(RenameEnd.Finish, e.OriginalSource)) e.Handled = true; };
+        Deactivated += (_, _) => LeaveRenames();
+        Activated += (_, _) => View?.ResumeRename();
         Closing += (_, e) =>
         {
             // Copies/moves run in the background; closing must not cut one off half-way. They can be cancelled in
@@ -535,6 +538,7 @@ public sealed partial class MainWindow : Window, IFolderHost, ILookChanged
     private void ActivateTab(Tab tab)
     {
         if (_active == tab) return;
+        View?.EndRename(RenameEnd.Leave); // a refused name waits in its tab
         _active = tab;
         foreach (var t in _tabs) t.Element.Visibility = t == tab ? Visibility.Visible : Visibility.Collapsed;
         PaintTabs();
@@ -725,28 +729,41 @@ public sealed partial class MainWindow : Window, IFolderHost, ILookChanged
         else Shell.Open(item.FullPath);
     }
 
-    public void CommitRename(FolderView view, FileItem item, string newName)
+    public string? CommitRename(FolderView view, FileItem item, string newName, bool select = true)
     {
-        var err = FileOps.ValidateName(newName);
-        if (err != null) { Dialogs.Message(this, err, "Rename", MessageBoxButton.OK, MessageBoxImage.Warning); return; }
+        if (FileOps.ValidateName(newName) is { } invalid) return invalid;
         ReleasePreviews(new[] { item.FullPath });
         try
         {
             var oldPath = item.FullPath;
             var newPath = FileOps.Rename(oldPath, newName);
+            item.Renamed(newPath);
             if (!item.IsDirectory && !string.Equals(Path.GetExtension(oldPath), Path.GetExtension(newPath), StringComparison.OrdinalIgnoreCase))
                 SetStatus("Heads up: you changed the file extension.");
             _undo.Push(new RenameUndo(oldPath, newPath));
             Core.Tools.TagStore.Shared.Move(oldPath, newPath);
             if (item.IsDirectory) { Settings.MoveFolderViews(oldPath, newPath); Settings.Save(); } // the folder keeps its view
-            _ = view.Refresh(new[] { newPath });
+            _ = view.Refresh(select ? new[] { newPath } : null);
             RefreshOtherViews(view, Path.GetDirectoryName(newPath));
+            return null;
         }
-        catch (Exception ex)
-        {
-            Dialogs.Message(this, ex.Message, "Rename", MessageBoxButton.OK, MessageBoxImage.Warning);
-        }
+        catch (Exception ex) { return ex.Message; }
     }
+
+    public void ShowRenameProblem(string problem) => Dialogs.Message(this, problem, "Rename", MessageBoxButton.OK, MessageBoxImage.Warning);
+
+    /// <summary>A click anywhere in the window ends a rename, as in File Explorer; most of the window never takes the keyboard, so
+    /// losing it isn't enough. False when the name was refused: the click then does nothing else.</summary>
+    internal bool EndRenames(RenameEnd how, object? clicked = null)
+    {
+        bool done = true;
+        foreach (var view in FolderTabs.Select(t => t.View).Where(v => v.IsRenaming && v.IsVisible && !v.IsInRenameBox(clicked)).ToList())
+            done &= view.EndRename(how);
+        return done;
+    }
+
+    /// <summary>The user went to another window.</summary>
+    internal void LeaveRenames() { foreach (var t in FolderTabs) t.View.RenameFocusGone(); }
 
     public void DropFiles(FolderView view, string[] files, string targetDir, DragDropEffects effect)
     {

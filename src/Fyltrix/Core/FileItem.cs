@@ -54,6 +54,8 @@ public sealed class FileItem : INotifyPropertyChanged
         HideExtensions && !IsDirectory && !IsDrive && Path.GetFileNameWithoutExtension(_name) is { Length: > 0 } stem && stem.Length < _name.Length ? stem : _name;
 
     public string FullPath { get; private set; }
+    /// <summary>The file was renamed: commands that follow before the list is read again must find it.</summary>
+    internal void Renamed(string newPath) { FullPath = newPath; Raise(nameof(FullPath)); Name = Path.GetFileName(newPath.TrimEnd('\\')); }
     public bool IsDirectory { get; }
     public bool IsDrive { get; init; }
     public long Size { get; }

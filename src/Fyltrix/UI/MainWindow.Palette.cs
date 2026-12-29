@@ -14,6 +14,7 @@ public sealed partial class MainWindow
     /// <summary><paramref name="created"/> gets the palette's window handle before it is shown (tests hide it with DWM cloaking).</summary>
     internal CommandPalette ShowPaletteForTest(Action<IntPtr>? created)
     {
+        EndRenames(RenameEnd.Leave); // its commands act on the file
         var p = new CommandPalette(this, PaletteEntries);
         if (created != null) p.SourceInitialized += (_, _) => created(new System.Windows.Interop.WindowInteropHelper(p).Handle);
         p.Show();

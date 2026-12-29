@@ -72,7 +72,7 @@ public sealed partial class FolderView
         CancelMarquee();
         var source = List.InputHitTest(point) as DependencyObject;
         if (IsChrome(source) || VisualTree.FindAncestor<TextBox>(source) != null ||
-            ItemAt(source, point) != null || Items.Any(i => i.IsEditing)) return false;
+            ItemAt(source, point) != null || IsRenaming) return false;
         _marqueeScroll = VisualTree.FindDescendant<ScrollViewer>(List);
         // GridView has a second ScrollContentPresenter for column headers; use the listing viewport.
         _marqueeViewport = _marqueeScroll == null ? null : VisualTree.FindDescendants<ScrollContentPresenter>(_marqueeScroll)
