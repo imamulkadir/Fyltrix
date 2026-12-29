@@ -9,12 +9,12 @@ using Fyltrix.Core;
 using Fyltrix.UI;
 using Fyltrix.Updates;
 
-// Test-only private-desktop driver of the real update window. Never shipped with Fyltrix.
+// Test-only private-desktop driver of the real update page. Never shipped with Fyltrix.
 internal static class ManualUpdateStartupProbe
 {
     internal static Action<MainWindow> Create(string root)
     {
-        ManualUpdateSession? session = null; UpdateWindow? dialog = null;
+        ManualUpdateSession? session = null; SettingsPage? page = null;
         bool checkedRelease = false, downloaded = false, installed = false;
         string mode = Environment.GetEnvironmentVariable("FYLTRIX_MANUAL_UPDATE_CASE") ?? "commit";
         void Record(string name, object value) => File.WriteAllText(Path.Combine(root, name + ".json"), JsonSerializer.Serialize(value));
@@ -35,7 +35,9 @@ internal static class ManualUpdateStartupProbe
                         (info, _) => Task.FromResult(SignedManifest.Verify(info, manifest, signature)),
                         (info, progress, token) => new UpdateDownloader(client).StageLocalAsync(info, ReleaseVersion.Parse(Diagnostics.Version)!, manifest, signature,
                             Path.Combine(data, ReleasePolicy.ZipName(info.Version.Text)), publicKey, Path.Combine(root, "staging"), progress, token), http);
-                    window.PresentUpdatesForTest = view => { dialog = view; view.ConfirmInstallForTest = () => true; view.ShowActivated = false; view.Show(); };
+                    // Only windows of this layout: a Fyltrix that somebody is using on this computer is left alone.
+                    string layout = Directory.GetParent(AppContext.BaseDirectory.TrimEnd(Path.DirectorySeparatorChar))!.FullName + Path.DirectorySeparatorChar;
+                    CopyLink.OthersForTest = () => Process.GetProcessesByName("Fyltrix").Where(p => p.Id != Environment.ProcessId && IsIn(p, layout)).Select(p => p.Id).ToArray();
                     window.StartUpdateWorkerForTest = info =>
                     {
                         if (mode == "worker-start-failure") throw new Win32Exception("Injected worker-start refusal.");
@@ -48,25 +50,30 @@ internal static class ManualUpdateStartupProbe
                         static async Task Wait(Process process) { using (process) await process.WaitForExitAsync(); }
                     };
                     if (mode == "cancel-close") window.Closing += (_, e) => { if (!File.Exists(Path.Combine(root, "release-app"))) e.Cancel = true; };
-                    window.OpenUpdates(session); Record("ui-opened", new { noAutomaticCheck = !session.Busy && !session.CanDownload });
+                    page = window.OpenUpdates(session); Record("ui-opened", new { noAutomaticCheck = !session.Busy && !session.CanDownload });
                 }
-                if (session == null || dialog == null) return;
-                if (!checkedRelease && File.Exists(Path.Combine(root, "check-update"))) { checkedRelease = true; dialog.CheckButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent)); }
+                if (session == null || page == null) return;
+                if (!checkedRelease && File.Exists(Path.Combine(root, "check-update"))) { checkedRelease = true; page.UpdateButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent)); }
                 if (checkedRelease && session.CanDownload && !downloaded)
                 {
                     Record("ui-available", new { authenticated = true, notes = session.Notes });
-                    if (File.Exists(Path.Combine(root, "download-update"))) { downloaded = true; dialog.DownloadButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent)); }
+                    if (File.Exists(Path.Combine(root, "download-update"))) { downloaded = true; page.UpdateButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent)); }
                 }
                 if (downloaded && session.CanInstall && !installed)
                 {
                     Record("ui-downloaded", new { stage = session.Stage!.Directory, noAutomaticInstallation = true });
-                    if (File.Exists(Path.Combine(root, "install-update"))) { installed = true; dialog.InstallButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent)); }
+                    if (File.Exists(Path.Combine(root, "install-update"))) { installed = true; page.UpdateButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent)); }
                 }
-                if (installed && mode != "commit" && dialog.IsLoaded && !session.Busy)
+                if (installed && mode != "commit" && window.UpdateStepNow() is { Running: false })
                     Record("ui-refused", new { mainStillOpen = window.IsLoaded, session.Message });
             }
             catch (Exception ex) { File.WriteAllText(Path.Combine(root, "manual-probe-error.txt"), ex.ToString()); }
         };
+    }
+    private static bool IsIn(Process process, string folder)
+    {
+        try { return process.MainModule!.FileName.StartsWith(folder, StringComparison.OrdinalIgnoreCase); }
+        catch (Exception ex) when (ex is Win32Exception or InvalidOperationException) { return false; }
     }
     private sealed class RejectNetwork : HttpMessageHandler
     {

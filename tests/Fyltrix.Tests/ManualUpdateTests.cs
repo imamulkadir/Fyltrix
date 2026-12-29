@@ -113,29 +113,49 @@ public sealed class ManualUpdateTests
         await session.CheckAsync(); Assert.False(session.CanDownload); Assert.False(session.CanInstall); Assert.False(session.Busy);
     }
     [Fact]
-    public void Update_window_does_not_check_on_open_and_closing_it_cancels_inflight_work()
+    public void The_update_page_does_not_check_by_itself_and_its_one_button_cancels_what_runs()
     {
         using var temp = new TempDir(); temp.File("file.txt", "test"); using var feed = new Feed(); int calls = 0;
         Sta.Run(() =>
         {
             var owner = MainWindowUiTests.OpenWindow(temp, temp.Path);
-            owner.PresentUpdatesForTest = Sta.ShowOffscreen;
             using var session = feed.Session(check: async ct => { calls++; await Task.Delay(Timeout.Infinite, ct); return new ReleaseCheck(CheckStatus.NoRelease); });
             try
             {
-                var window = owner.OpenUpdates(session);
-                Assert.Equal(0, calls); Assert.True(window.CheckButton.IsEnabled); Assert.False(window.InstallButton.IsEnabled);
-                Sta.DoEvents(100);
-                Sta.Render(window, "manual-updates-inert");
-                var content = (System.Windows.FrameworkElement)window.Content;
-                foreach (System.Windows.Controls.Button button in window.Buttons.Children)
-                {
-                    var bounds = button.TransformToAncestor(content).TransformBounds(new System.Windows.Rect(button.RenderSize));
-                    Assert.True(bounds.Left >= 0 && bounds.Right <= content.ActualWidth, "Update buttons must fit the dialog.");
-                }
-                var check = session.CheckAsync(); Assert.False(window.CheckButton.IsEnabled);
-                window.Close(); Sta.WaitUntil(() => check.IsCompleted, "cancelled update check");
-                Assert.False(session.Busy); Assert.True(owner.IsLoaded); Assert.True(owner.TryCloseForUpdate());
+                var page = owner.OpenUpdates(session); Sta.DoEvents(100);
+                Assert.Equal(0, calls); Assert.Equal("Check for updates", page.UpdateButton.Content); Assert.True(page.UpdateButton.IsEnabled);
+                Sta.Render(owner, "manual-updates-inert");
+                page.UpdateButton.RaiseEvent(new System.Windows.RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
+                Assert.Equal(1, calls); Assert.True(session.Busy); Assert.Equal("Cancel", page.UpdateButton.Content);
+                Assert.Equal(System.Windows.Visibility.Visible, page.UpdateProgress.Visibility);
+                page.UpdateButton.RaiseEvent(new System.Windows.RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
+                Sta.WaitUntil(() => !session.Busy, "cancelled update check"); Sta.DoEvents(30);
+                Assert.Equal("Check for updates", page.UpdateButton.Content); Assert.Contains("cancelled", page.UpdatesStatus.Text);
+                page.Close(); Assert.True(owner.IsLoaded); Assert.True(owner.TryCloseForUpdate());
+            }
+            finally { if (owner.IsLoaded) owner.Close(); }
+        });
+    }
+    [Theory]
+    [InlineData(true)] [InlineData(false)]
+    public void The_menu_command_looks_at_once_and_one_button_leads_on(bool installed)
+    {
+        using var temp = new TempDir(); temp.File("file.txt", "test"); using var feed = new Feed(); int checks = 0, pages = 0;
+        Sta.Run(() =>
+        {
+            var owner = MainWindowUiTests.OpenWindow(temp, temp.Path); owner.OpenDownloadPageForTest = () => pages++;
+            using var session = feed.Session(root: installed ? "D:\\synthetic-layout" : null, check: _ => { checks++; return Task.FromResult(new ReleaseCheck(CheckStatus.Available, feed.Release)); });
+            try
+            {
+                owner.OpenUpdates(session); Assert.Equal(0, checks);
+                owner.CheckForUpdates(); Sta.WaitUntil(() => !session.Busy, "check"); Sta.DoEvents(50);
+                var page = owner.SettingsTab!; Assert.Equal(1, checks);
+                Assert.Equal(installed ? "Download 0.2.0" : "Open the download page", page.UpdateButton.Content);
+                Assert.Equal("<script>plain text only</script>", page.UpdateNotes.Text);
+                owner.CheckForUpdates(); Assert.Equal(1, checks); // found already: nothing to look for again
+                Sta.Render(owner, installed ? "updates-available" : "updates-available-portable");
+                page.UpdateButton.RaiseEvent(new System.Windows.RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
+                Sta.DoEvents(50); Assert.Equal(installed ? 0 : 1, pages);
             }
             finally { owner.Close(); }
         });

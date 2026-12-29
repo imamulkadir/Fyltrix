@@ -100,7 +100,7 @@ Settings > Updates offers Manual only, Notify only, automatic download with manu
 and optional automatic download/install on safe exit. Notify only is the default; checks run
 shortly after startup and every six hours while open. No service or startup registration is added.
 Exit installation requires an explicit opt-in and a ready verified package, respects close/work
-safeguards, and leaves the application closed. Manual Install and restart still asks for confirmation.
+safeguards, and leaves the application closed. Install and restart asks only about unsaved settings and active shares.
 Managed updates require owner-pinned signing trust. Use the separate installer for first installation/bootstrap.
 An interrupted transaction blocks startup until explicit authenticated recovery.
 The ZIP checksum detects file changes; it is not a publisher signature or a trusted update manifest.

@@ -140,6 +140,7 @@ public sealed partial class MainWindow
         if (refreshDrives) _ = RefreshSidebarDrives();
 
         bool rail = Settings.SidebarCollapsed;
+        var keyboard = RowWithKeyboard is { } had && _sidebar.Children.Contains(had) ? RowKey(had.Tag) : null;
         _sidebar.Children.Clear();
         _sidebarDriveRows.Clear();
         _selectedSidebarRow = null;
@@ -166,6 +167,7 @@ public sealed partial class MainWindow
             foreach (var place in section.Places) _sidebar.Children.Add(SidebarRow(place, rail));
         }
         UpdateSidebarSelection();
+        if (keyboard != null) (SidebarStops.FirstOrDefault(r => RowKey(r.Tag) == keyboard) ?? SidebarStops.FirstOrDefault())?.Focus(); // the row that had it was replaced
     }
 
     /// <summary>The toggle's place: at the end of the first section's title, or above the icons when collapsed.</summary>
@@ -243,11 +245,15 @@ public sealed partial class MainWindow
             line.Children.Add(clear);
         }
         line.Children.Add(title);
-        var row = new Border
+        var row = new ChromeRow
         {
+            Kind = System.Windows.Automation.Peers.AutomationControlType.Button,
             Child = line, Tag = section, Background = Brushes.Transparent, Cursor = Cursors.Hand, Margin = new Thickness(0, _sidebar.Children.Count == 0 ? 4 : 8, 0, 3), Padding = new Thickness(8, 0, 0, 1),
             BorderBrush = Theme.Brush("Line"), BorderThickness = new Thickness(0, 0, 0, 1), ToolTip = open ? $"Hide the {section.Name} list" : $"Show the {section.Name} list",
         };
+        AutomationProperties.SetName(row, section.Name);
+        AutomationProperties.SetItemStatus(row, open ? "open" : "closed");
+        row.Press = () => ToggleSection(section.Name);
         // quiet until the pointer is over the title; a folded section always shows that it can be opened
         void Quiet(bool quiet) { chevron.Opacity = quiet && open ? 0.45 : 1; if (clear != null) clear.Opacity = quiet ? 0.45 : 1; }
         Quiet(true);
@@ -256,7 +262,7 @@ public sealed partial class MainWindow
         row.MouseLeftButtonUp += (_, e) =>
         {
             if (e.OriginalSource is DependencyObject d && VisualTree.FindAncestor<Button>(d) != null) return; // the Clear button
-            ToggleSection(section.Name);
+            row.Press();
             e.Handled = true;
         };
         return row;
@@ -284,7 +290,7 @@ public sealed partial class MainWindow
                 content = new StackPanel { Children = { line, new StackPanel { Margin = new Thickness(Metrics.Now.IconColumn + Metrics.Now.IconGap, 2, 0, 0), Children = { bar, usageText } } } };
             }
         }
-        var row = new Border
+        var row = new ChromeRow
         {
             Child = content, Tag = place, CornerRadius = Metrics.Now.RadiusControl, Background = Brushes.Transparent, Cursor = Cursors.Hand,
             AllowDrop = place.Path is { } folder && folder != FolderView.ThisPC,
@@ -311,14 +317,20 @@ public sealed partial class MainWindow
         row.MouseEnter += (_, _) => PaintSidebarRow(row);
         row.MouseLeave += (_, _) => PaintSidebarRow(row);
         if (place.Path is { } target) AttachPlace(row, place, target);
-        else row.MouseLeftButtonUp += (_, _) => place.Open?.Invoke();
+        else
+        {
+            row.Press = () => place.Open?.Invoke();
+            row.MouseLeftButtonUp += (_, _) => row.Press();
+        }
         return row;
     }
 
     /// <summary>What a folder or drive in the sidebar does: open, open in a new tab, context menu, and accept dropped files.</summary>
-    private void AttachPlace(Border row, SidebarPlace place, string path)
+    private void AttachPlace(ChromeRow row, SidebarPlace place, string path)
     {
-        row.MouseLeftButtonUp += (_, _) => { if (FolderTab() is { } view) { view.Navigate(path); view.FocusList(); } }; // from Settings: back to the folder tab
+        row.Press = () => { if (FolderTab() is { } view) { view.Navigate(path); view.FocusList(); } }; // from Settings: back to the folder tab
+        row.Menu = () => SidebarMenu(place, path);
+        row.MouseLeftButtonUp += (_, _) => row.Press();
         row.MouseUp += (_, e) => { if (e.ChangedButton == MouseButton.Middle) AddTab(path, activate: true); };
         row.MouseRightButtonUp += (_, e) =>
         {

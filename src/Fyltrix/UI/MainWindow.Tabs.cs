@@ -25,12 +25,14 @@ public sealed partial class MainWindow
         m.Items.Add(Theme.MenuItem("Close other tabs", null, () => CloseOtherTabs(tab), enabled: _tabs.Any(t => t != tab && !t.Pinned)).Id("tab-close-others"));
     }
 
-    /// <summary>The tabs of the last session, or only the pinned ones and the start folder (Settings → Navigation).</summary>
-    private void RestoreTabs()
+    /// <summary>The tabs of the last session, or only the pinned ones and the start folder (Settings → Navigation). The start after an
+    /// update always brings back everything. True when all tabs were restored.</summary>
+    private bool RestoreTabs()
     {
-        if (_moved != null) { OpenMovedTab(_moved); return; }
+        if (_moved != null) { OpenMovedTab(_moved); return Settings.RestoreTabs; }
+        bool all = Settings.RestoreTabs || Settings.TabsAfterUpdate;
         int pinned = Math.Clamp(Settings.PinnedTabs, 0, Settings.OpenTabs.Count);
-        for (int i = 0; i < (Settings.RestoreTabs ? Settings.OpenTabs.Count : pinned); i++)
+        for (int i = 0; i < (all ? Settings.OpenTabs.Count : pinned); i++)
         {
             var path = Settings.OpenTabs[i];
             bool there = FolderView.Exists(path);
@@ -40,7 +42,9 @@ public sealed partial class MainWindow
             if (i < pinned) { tab.Pinned = true; UpdateTabHeader(tab); }
             if (there && i < Settings.SecondFolders.Count && Settings.SecondFolders[i] is { } second && FolderView.Exists(second)) AddSecond(tab, second);
         }
-        if (_tabs.Count == 0 || !Settings.RestoreTabs) AddTab(StartupFolder(), activate: false);
+        if (_tabs.Count == 0 || !all) AddTab(StartupFolder(), activate: false);
+        if (Settings.TabsAfterUpdate) { Settings.TabsAfterUpdate = false; Settings.Save(); } // once
+        return all;
     }
 
     // ------------------------------------------------------------------ order

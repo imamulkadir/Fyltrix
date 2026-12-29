@@ -15,22 +15,28 @@ public sealed partial class MainWindow
         : UpdateWorkProblem();
 
     /// <summary>What closing Fyltrix's own windows cannot solve: work that must finish, automation and sharing.</summary>
-    internal string? UpdateWorkProblem() => JobWindow.RunningCount > 0 || UpdateWork.RunningCount > 0 || _updateCriticalWork > 0 || _updatePastes > 0 || _activeTransfers > 0 ? "Wait for file operations to finish."
-        : Settings.AutomationEnabled || _automation != null ? "Turn off automation before preparing an update."
+    internal string? UpdateWorkProblem() => FilesAreBusy ? "Wait for file operations to finish."
+        : !_automationPaused && Settings.AutomationEnabled || _automation != null ? "Turn off automation before preparing an update."
         : InBackground || ShareHost.Current.ActiveSessions.Count > 0 ? "Stop active shares before preparing an update."
         : null;
 
-    /// <summary>After Install and restart was confirmed: closes Fyltrix's other windows (Settings, Compare, Quick View, tools) so the
+    /// <summary>Files are being copied, moved, deleted, converted or written.</summary>
+    private bool FilesAreBusy => JobWindow.RunningCount > 0 || UpdateWork.RunningCount > 0 || _updateCriticalWork > 0 || _updatePastes > 0 || _activeTransfers > 0;
+    private const string UnsavedImage = "The image editor has unsaved changes. Save or close it, then choose Install and restart again. Nothing was installed.";
+
+    /// <summary>After Install and restart was chosen: closes this window's tool windows (Compare, Quick View, tools) so the
     /// normal update close can go ahead. Nothing is closed when work must finish first or an image editor has unsaved changes.
-    /// Settings is saved (<paramref name="saveSettings"/> true, through its own validation) or closed without saving (false) as
-    /// the user chose; null leaves an open Settings in place. Returns the reason when the update cannot go ahead.</summary>
-    internal async Task<string?> CloseWindowsForUpdateAsync(Window? keep, bool? saveSettings)
+    /// Settings is saved (<paramref name="saveSettings"/> true, through its own validation) or will close without saving (false) as
+    /// the user chose. Its tab closes with the window, so it can still show what happens. <paramref name="stopShares"/> once the user
+    /// agreed that active shares end. Returns the reason when the update cannot go ahead.</summary>
+    internal async Task<string?> CloseWindowsForUpdateAsync(Window? keep, bool? saveSettings, bool stopShares = false)
     {
         Dispatcher.VerifyAccess();
-        if (UpdateWorkProblem() is { } work) return work;
+        if (FilesAreBusy) return "Wait for file operations to finish.";
+        if (!stopShares && UpdateWorkProblem() is { } work) return work;
         var windows = OwnedWindows.OfType<Window>().Where(w => !ReferenceEquals(w, keep) && w.IsLoaded).ToList();
         if (windows.OfType<ImageToolsWindow>().Any(w => w.HasUnsavedEdits))
-            return "The image editor has unsaved changes. Save or close it, then choose Install and restart again. Nothing was installed.";
+            return UnsavedImage;
         if (SettingsTab is { } settings)
         {
             if (settings.UnsavedChanges.Count > 0)
@@ -40,14 +46,18 @@ public sealed partial class MainWindow
                     return "Settings could not be saved. Correct the problem shown in Settings, then try again. Nothing was installed.";
             }
             settings.CloseWithoutAsking = true; // the user has just been asked
-            settings.Close();
         }
         foreach (var w in windows) if (w.IsLoaded) w.Close();
+        if (stopShares)
+        {
+            _sharesWindow?.Close(); // not owned when it was opened from the notification area
+            if (ShareHost.Current.ActiveSessions.Count > 0) ShareHost.Current.StopAll();
+        }
         // A closed modal dialog's message loop unwinds first.
         await Dispatcher.Yield(DispatcherPriority.Background);
         if (OwnedWindows.OfType<Window>().FirstOrDefault(w => !ReferenceEquals(w, keep) && w.IsLoaded) is { } open)
             return $"'{open.Title}' is still open. Close it, then choose Install and restart again. Nothing was installed.";
-        return UpdateWorkProblem();
+        return _windowClosed ? null : UpdateWorkProblem(); // one that only shared from the notification area closes by itself now
     }
 
     /// <summary>Only for an explicitly requested update. Existing tab confirmations and close cancellation remain authoritative.</summary>

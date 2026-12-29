@@ -68,7 +68,7 @@ internal sealed class ManualUpdateSession : IDisposable
     internal async Task CheckAsync()
     {
         if (disposed || Busy) return;
-        if (Stage != null) { SetMessage("A verified update is ready. Choose Install and restart when you are ready."); return; }
+        if (Stage != null) { SetMessage("The update is ready. Choose Install and restart when you like."); return; }
         if (RetryAfter is { } retry && DateTimeOffset.UtcNow < retry) { SetMessage($"GitHub asked us to wait. Try again after {retry.ToLocalTime():g}."); return; }
         using var cancel = new CancellationTokenSource(); operation = cancel;
         available = null; Stage = null; Progress = null; LastCheckStatus = null; SetMessage("Checking GitHub for a newer release…");
@@ -93,7 +93,7 @@ internal sealed class ManualUpdateSession : IDisposable
             if (authenticated.Verified == null) { SetMessage("This release could not be authenticated. Nothing was downloaded or installed."); return; }
             if (!authenticated.Verified.Files.Any(f => f.Name == ReleasePolicy.ZipName(result.Release.Version.Text)))
             { SetMessage("This release has no supported update package. Use its manual installer."); return; }
-            available = authenticated.Verified; SetMessage($"Version {result.Release.Version.Text} is available. Downloading does not install it.");
+            available = authenticated.Verified; SetMessage($"Version {result.Release.Version.Text} is available.");
         }
         catch (OperationCanceledException) { LastCheckStatus = null; SetMessage("Update check cancelled."); }
         catch (Exception ex) when (ex is IOException or InvalidDataException or HttpRequestException or UnauthorizedAccessException or InvalidOperationException or ArgumentException)
@@ -120,7 +120,7 @@ internal sealed class ManualUpdateSession : IDisposable
             var result = await download(release, progress, cancel.Token);
             cancel.Token.ThrowIfCancellationRequested();
             Stage = result.Failure == DownloadFailure.None ? result.Staged : null;
-            SetMessage(Stage != null ? "Download verified. Finish file operations before installing; Install and restart closes Fyltrix's windows for you." :
+            SetMessage(Stage != null ? "The update is downloaded and verified. Install and restart brings your tabs back." :
                 result.Failure switch
                 {
                     DownloadFailure.NoSpace => "There is not enough space to download the update. Nothing was installed.",
@@ -150,7 +150,7 @@ internal sealed class ManualUpdateSession : IDisposable
                 Stage = saved; available = saved.Verified;
                 SetMessage(File.Exists(Path.Combine(saved.Directory, UpdateHandover.RequestName)) || File.Exists(Path.Combine(saved.Directory, "update-result.json"))
                     ? "A previous update attempt needs review. The verified download is retained; follow the update recovery instructions."
-                    : "Download verified. Choose Install and restart when you are ready.");
+                    : "The update is downloaded and verified. Install and restart brings your tabs back.");
             }
             else SetMessage("The saved update is unavailable or failed verification. Check for updates to download it again. Nothing was installed.");
         }

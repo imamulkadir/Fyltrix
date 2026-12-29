@@ -80,7 +80,7 @@ public sealed partial class MainWindow : Window, IFolderHost, ILookChanged
     private QuickViewWindow? _quickView;
     private readonly List<CompareWindow> _compareWindows = new();
     private readonly HashSet<string> _cutPaths = new(StringComparer.OrdinalIgnoreCase);
-    private bool _suppressSearchEvents;
+    private bool _suppressSearchEvents, _windowClosed;
 
     public MainWindow(AppSettings settings, string? startPath) : this(settings, startPath, null) { }
 
@@ -125,6 +125,7 @@ public sealed partial class MainWindow : Window, IFolderHost, ILookChanged
         ApplyWindowChrome();
         Content = BuildLayout();
         ApplyToolbar();
+        OneStopEach();
         Mark("layout");
         SourceInitialized += (_, _) => { TaskbarIdentity.Apply(this); Shell.UseDarkTitleBar(this); AppIcon.ApplyToHwnd(this); StartClipboardNotifications(); StartDriveMonitoring(); };
         Activated += (_, _) => { RefreshClipboardState(); CheckDestination(); RefreshDrivesOnActivation(); };
@@ -146,7 +147,7 @@ public sealed partial class MainWindow : Window, IFolderHost, ILookChanged
                     ProductBranding.Name, MessageBoxButton.OK, MessageBoxImage.Information);
                 return;
             }
-            if (!_exitForReal && !_exitUpdateClosing && Settings.ConfirmCloseTabs && _tabs.Count > 1 && !ConfirmCloseTabs(_tabs.Count, closingWindow: true)) { e.Cancel = true; return; }
+            if (!_exitForReal && !_exitUpdateClosing && _closedForUpdate == null && Settings.ConfirmCloseTabs && _tabs.Count > 1 && !ConfirmCloseTabs(_tabs.Count, closingWindow: true)) { e.Cancel = true; return; }
             // Unsaved changes in Settings: save, discard, or stay. When Windows shuts down nobody can answer; they are dropped.
             if (SettingsTab is { } settingsPage)
             {
@@ -160,6 +161,8 @@ public sealed partial class MainWindow : Window, IFolderHost, ILookChanged
         };
         Closed += (_, _) =>
         {
+            _windowClosed = true;
+            _installCancel?.Cancel();
             notifications?.Dispose();
             manualUpdates?.Dispose();
             StopClipboardNotifications();
@@ -195,7 +198,7 @@ public sealed partial class MainWindow : Window, IFolderHost, ILookChanged
 
         Mark("events");
         // tabs: restore last session, then open the start path (command line) if given
-        RestoreTabs();
+        bool allTabs = RestoreTabs();
         if (startPath != null)
         {
             var sp = FolderView.NormalizePath(startPath);
@@ -203,7 +206,7 @@ public sealed partial class MainWindow : Window, IFolderHost, ILookChanged
             else if (Directory.Exists(sp)) AddTab(sp, activate: true);
             else ActivateTab(_tabs[Math.Clamp(settings.ActiveTab, 0, _tabs.Count - 1)]);
         }
-        else ActivateTab(_tabs[Math.Clamp(settings.RestoreTabs ? settings.ActiveTab : _tabs.Count - 1, 0, _tabs.Count - 1)]);
+        else ActivateTab(_tabs[Math.Clamp(allTabs ? settings.ActiveTab : _tabs.Count - 1, 0, _tabs.Count - 1)]);
 
         Mark("tabs");
         RebuildSidebar();
@@ -499,8 +502,9 @@ public sealed partial class MainWindow : Window, IFolderHost, ILookChanged
         var plate = new Border { Margin = new Thickness(3, 5, 3, 5), CornerRadius = Metrics.Now.RadiusControl, Background = Theme.Brush("Hover"), Visibility = Visibility.Hidden };
         var divider = new Border { Width = 1, Height = 16, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Center, Background = Theme.Brush("Line"), IsHitTestVisible = false };
         var curves = new[] { TabCurve(left: true), TabCurve(left: false) };
-        var header = new Border
+        var header = new ChromeRow
         {
+            Kind = System.Windows.Automation.Peers.AutomationControlType.TabItem,
             Child = new Grid { Children = { plate, divider, curves[0], curves[1], sp } },
             CornerRadius = new CornerRadius(Metrics.Now.TabCurve, Metrics.Now.TabCurve, 0, 0), Height = Metrics.Now.TitleBarHeight,
             Background = Brushes.Transparent, Width = Metrics.Now.TabWidth,
@@ -518,6 +522,8 @@ public sealed partial class MainWindow : Window, IFolderHost, ILookChanged
         PaintTabs();
         UpdateTabHeader(tab);
 
+        header.Press = () => { ActivateTab(tab); BackToFiles(); };
+        header.Menu = () => { var m = new ContextMenu(); FillTabMenu(m, tab); return m; };
         close.Click += (_, _) => CloseTab(tab);
         header.MouseLeftButtonDown += (_, e) =>
         {
@@ -535,8 +541,7 @@ public sealed partial class MainWindow : Window, IFolderHost, ILookChanged
         header.MouseLeave += (_, _) => PaintTabs();
         header.MouseRightButtonUp += (_, e) =>
         {
-            var m = new ContextMenu();
-            FillTabMenu(m, tab);
+            var m = header.Menu();
             m.PlacementTarget = header;
             m.IsOpen = true;
             e.Handled = true;
@@ -1633,7 +1638,9 @@ public sealed partial class MainWindow : Window, IFolderHost, ILookChanged
         // A web page, PDF or Office preview has the keyboard without WPF knowing: nothing is focused then, and only the key's
         // source tells. What is highlighted there is copied by the preview itself; Delete there must not delete the file.
         bool typing = inText || InPreview(e.OriginalSource);
-        if (RunShortcut(key, mods, typing, files: !typing && View != null)) { e.Handled = true; return; }
+        var row = RowWithKeyboard;
+        if (row != null && RowKey(row, key, mods)) { e.Handled = true; return; }
+        if (RunShortcut(key, mods, typing, files: !typing && row == null && View != null)) { e.Handled = true; return; }
         if (SettingsTab is { IsVisible: true }) return; // the rest is for a folder
 
         // Esc only ends the preview's full screen. The page does that itself, and may be done before the key arrives here.
@@ -1643,7 +1650,7 @@ public sealed partial class MainWindow : Window, IFolderHost, ILookChanged
             return;
         }
 
-        if (typing || View == null) return;
+        if (typing || row != null || View == null) return;
 
         // ---- file list ----
         if (key == Key.Enter && !ctrl && !alt)
@@ -1676,25 +1683,30 @@ public sealed partial class MainWindow : Window, IFolderHost, ILookChanged
 
     private void SaveSettings()
     {
-        if (_moved != null) { Settings.Save(); return; } // tabs, position and size of the next start are the other window's
-        Settings.WindowMaximized = WindowState == WindowState.Maximized;
-        var bounds = WindowState == WindowState.Normal ? new Rect(Left, Top, Width, Height) : RestoreBounds;
-        if (!bounds.IsEmpty)
+        bool update = _installing && _closedForUpdate != null; // after the update one window opens, with every tab
+        if (_moved != null && !update) { Settings.Save(); return; } // tabs, position and size of the next start are the other window's
+        if (_moved == null)
         {
-            Settings.WindowLeft = bounds.Left;
-            Settings.WindowTop = bounds.Top;
-            Settings.WindowWidth = bounds.Width;
-            Settings.WindowHeight = bounds.Height;
+            Settings.WindowMaximized = WindowState == WindowState.Maximized;
+            var bounds = WindowState == WindowState.Normal ? new Rect(Left, Top, Width, Height) : RestoreBounds;
+            if (!bounds.IsEmpty)
+            {
+                Settings.WindowLeft = bounds.Left;
+                Settings.WindowTop = bounds.Top;
+                Settings.WindowWidth = bounds.Width;
+                Settings.WindowHeight = bounds.Height;
+            }
         }
         RememberSidebarWidth();
         KeepPreviewWidth();
         // folders only, as plain paths: versions without a Settings tab can read them too
-        var folders = FolderTabs.ToList();
-        Settings.OpenTabs = folders.Select(t => t.Unavailable is { } path && ((FolderView)t.First).IsThisPC ? path : ((FolderView)t.First).CurrentPath).ToList();
-        Settings.PinnedTabs = folders.Count(t => t.Pinned);
-        Settings.SecondFolders = folders.Any(t => t.Second != null) ? folders.Select(t => t.Second?.CurrentPath).ToList() : new();
+        var (tabs, active) = TabsToKeep();
+        Settings.OpenTabs = tabs.Select(t => t.Path).ToList();
+        Settings.PinnedTabs = tabs.Count(t => t.Pinned);
+        Settings.SecondFolders = tabs.Any(t => t.Second != null) ? tabs.Select(t => t.Second).ToList() : new();
         KeepSplit();
-        Settings.ActiveTab = Math.Max(0, folders.IndexOf(_active is { IsFolder: true } ? _active : _lastFolder!));
+        Settings.ActiveTab = active;
+        Settings.TabsAfterUpdate = update;
         Settings.Save(closing: true);
     }
 }

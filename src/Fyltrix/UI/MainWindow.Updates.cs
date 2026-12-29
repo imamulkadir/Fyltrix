@@ -8,20 +8,21 @@ namespace Fyltrix.UI;
 public sealed partial class MainWindow
 {
     private ManualUpdateSession? manualUpdates;
-    private UpdateWindow? updateWindow;
     private Task updateWorker = Task.CompletedTask;
     internal bool UpdateWorkerRunning => !updateWorker.IsCompleted;
-    internal Action<UpdateWindow>? PresentUpdatesForTest { get; set; }
     internal Func<ProcessStartInfo, Task>? StartUpdateWorkerForTest { get; set; }
 
-    internal UpdateWindow OpenUpdates(ManualUpdateSession? session = null)
+    /// <summary>Everything about updates is on one page: Settings → Updates.</summary>
+    internal SettingsPage OpenUpdates(ManualUpdateSession? session = null)
     {
-        if (updateWindow is { IsLoaded: true }) { updateWindow.Activate(); return updateWindow; }
         manualUpdates ??= session ?? ManualUpdateSession.Create();
-        var dialog = new UpdateWindow(this, manualUpdates); updateWindow = dialog;
-        dialog.Closed += (_, _) => { if (ReferenceEquals(updateWindow, dialog)) updateWindow = null; };
-        if (PresentUpdatesForTest != null) PresentUpdatesForTest(dialog); else dialog.Show();
-        return dialog;
+        return OpenSettings("Updates");
+    }
+    /// <summary>Tools → Check for updates: shows the page and looks, unless something is already found, ready or running.</summary>
+    internal void CheckForUpdates()
+    {
+        OpenUpdates();
+        if (UpdateStepNow() is { Running: false, Primary: false }) _ = DoUpdateStepAsync();
     }
     internal Task<bool> InstallUpdateAsync(ManualUpdateSession session) => InstallUpdateAsync(session, false);
     private async Task<bool> InstallUpdateAsync(ManualUpdateSession session, bool onExit)
@@ -70,6 +71,6 @@ public sealed partial class MainWindow
     {
         try { await updateWorker; }
         catch (Exception ex) { Diagnostics.Log("Updater process", ex); }
-        if (IsLoaded) updateWindow?.Refresh();
+        if (IsLoaded) RefreshUpdateStatus();
     }
 }

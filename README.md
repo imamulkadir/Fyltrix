@@ -497,12 +497,12 @@ The update infrastructure supports:
 - Manual update checks.
 - Automatic update notifications and a dismissible in-app banner; **Notify only** is the default, not automatic installation.
 - **Settings → Updates** modes: Manual only, Notify only, Automatic download with manual installation, or Automatic download and install on exit.
-- Optional installation at a safe normal exit without restarting; active work, tools, sharing, automation, cancelled closing, or Windows session ending prevent exit installation. Manual Install and restart still requires confirmation, then closes Fyltrix's own windows (asking whether to save Settings changes when Settings is open).
+- Optional installation at a safe normal exit without restarting; active work, tools, sharing, automation, cancelled closing, or Windows session ending prevent exit installation. Install and restart waits for running file operations, pauses automation, closes all Fyltrix windows and restores every tab afterwards; it asks only about unsaved Settings changes and active shares.
 - Release notes and version information.
 - Signed update metadata and package verification.
 - Update recovery and rollback mechanisms.
 
-The current published release includes these update controls; see the [latest release notes](https://github.com/imamulkadir/Fyltrix/releases/latest). Open **Tools → Check for updates**, the command palette, or **Settings → Updates**. Settings shows version/check information, progress, cancellation, and verified ready-to-install status. Scheduled checks begin after a 60-second startup delay and normally repeat every six hours while Fyltrix is open, respecting server retry delays.
+The current published release includes these update controls; see the [latest release notes](https://github.com/imamulkadir/Fyltrix/releases/latest). Open **Tools → Check for updates**, the command palette, or **Settings → Updates**. Everything is on that page, with one button for the next step: check, download, cancel, or install and restart. Scheduled checks begin after a 60-second startup delay and normally repeat every six hours while Fyltrix is open, respecting server retry delays.
 
 Update availability depends on the distribution and release version. A release-layout ZIP or installed copy must pass the updater’s eligibility checks; flat development/portable publishes and unsupported layouts use the manual-installer path. Downloaded packages are reauthenticated before reuse after restart. Release metadata signatures are separate from Windows executable signing and do not suppress SmartScreen warnings.
 

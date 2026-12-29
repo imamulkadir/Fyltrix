@@ -58,7 +58,7 @@ internal sealed class ExitUpdateStartupProbe(string root, string data)
             requested = true;
             if (Mode == "manual")
             {
-                var dialog = window.OpenUpdates(); dialog.ConfirmInstallForTest = () => true; _ = dialog.InstallAsync();
+                window.OpenUpdates(); _ = window.InstallAndRestartAsync();
             }
             else window.Close();
         }

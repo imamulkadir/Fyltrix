@@ -298,6 +298,7 @@ public sealed partial class MainWindow
         {
             var t = _tabs[i];
             bool on = t == _active, over = t.Header.IsMouseOver;
+            System.Windows.Automation.AutomationProperties.SetItemStatus(t.Header, (on ? "selected" : "") + (t.Pinned ? " pinned" : ""));
             t.Header.Background = on ? Theme.Brush("Bg1") : Brushes.Transparent;
             t.Plate.Visibility = !on && over ? Visibility.Visible : Visibility.Hidden;
             foreach (var curve in t.Curves) curve.Visibility = on ? Visibility.Visible : Visibility.Hidden;

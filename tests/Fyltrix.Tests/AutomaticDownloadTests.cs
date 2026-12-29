@@ -187,16 +187,16 @@ public sealed class AutomaticDownloadTests
                 var check = session.CheckAsync(); Sta.WaitUntil(() => check.IsCompleted && session.Downloading, "automatic download starts");
                 var settings = new SettingsPage(owner, owner.Settings, templates: [], host: owner.SettingsHostFor());
                 Sta.ShowOffscreen(settings); settings.SelectTab("Updates"); Sta.DoEvents(100);
-                Assert.Equal(Visibility.Visible, settings.CancelUpdateDownloadButton.Visibility); Assert.Contains("Downloading", settings.UpdatesStatus.Text);
+                Assert.Equal("Cancel", settings.UpdateButton.Content); Assert.Equal(Visibility.Visible, settings.UpdateProgress.Visibility); Assert.Equal(40, settings.UpdateProgress.Value); Assert.Contains("Downloading", settings.UpdatesStatus.Text);
                 Assert.True(settings.TrySave()); owner.ApplyUpdatePreferences(); Assert.True(session.Downloading); Assert.True(owner.Settings.ShowHidden);
                 Assert.Equal(UpdateMode.DownloadAutomatically, AppSettings.Load().UpdateMode);
                 Sta.Render(settings, "automatic-update-downloading");
-                if (cancel) settings.CancelUpdateDownloadButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                if (cancel) settings.UpdateButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
                 else blocked.SetResult();
                 Sta.WaitUntil(() => model.DownloadTask.IsCompleted, "automatic download completed or cancelled");
                 Sta.DoEvents(100);
                 Assert.Equal(!cancel, session.CanInstall);
-                Assert.Equal(Visibility.Collapsed, settings.CancelUpdateDownloadButton.Visibility);
+                Assert.Equal(Visibility.Collapsed, settings.UpdateProgress.Visibility); Assert.Equal(cancel ? "Download 0.2.0" : "Install and restart", settings.UpdateButton.Content);
                 if (cancel) Assert.Contains("cancelled", settings.UpdatesStatus.Text);
                 else
                 {
@@ -207,13 +207,12 @@ public sealed class AutomaticDownloadTests
                 settings.Close();
                 if (!cancel)
                 {
-                    owner.PresentUpdatesForTest = Sta.ShowOffscreen;
-                    var dialog = owner.OpenUpdates(); Assert.True(dialog.InstallButton.IsEnabled); Assert.False(dialog.CheckButton.IsEnabled);
-                    dialog.ConfirmInstallForTest = () => false;
-                    Assert.True(dialog.InstallAsync().IsCompletedSuccessfully);
+                    var page = owner.OpenUpdates(); Assert.Equal("Install and restart", page.UpdateButton.Content); Assert.Equal("Install and restart", owner.UpdateBannerButton.Content);
+                    page.StartupFolderBox.Text = temp.Path; owner.AskBeforeInstallForTest = _ => null; // unsaved settings: asked, and cancelled
+                    Assert.True(owner.InstallAndRestartAsync().IsCompletedSuccessfully);
                     Assert.True(owner.IsLoaded); Assert.True(session.CanInstall);
                     Assert.False(File.Exists(Path.Combine(session.Stage!.Directory, "handover.json")));
-                    dialog.Close();
+                    page.CloseWithoutAsking = true; page.Close();
                 }
                 Sta.WaitUntil(() => model.PendingSave.IsCompleted, "ready history saved");
             }

@@ -19,10 +19,12 @@ public sealed record SettingsHost(
     public Action<bool>? Show { get; init; }
     public Action<string>? Status { get; init; }
     public Func<string>? ReadUpdateStatus { get; init; }
-    public Func<Task>? CheckForUpdates { get; init; }
-    public Action? ShowUpdateDetails { get; init; }
-    public Func<bool>? IsUpdateDownloading { get; init; }
-    public Action? CancelUpdateDownload { get; init; }
+    public Func<UpdateStep>? ReadUpdateStep { get; init; }
+    public Func<Task>? DoUpdateStep { get; init; }
+    /// <summary>The version that was found and what is new in it, as plain text.</summary>
+    public Func<(string? Version, string Notes)>? ReadUpdateNotes { get; init; }
+    /// <summary>False for a copy that is updated by downloading a new one.</summary>
+    public bool CanInstallUpdates { get; init; }
     public Action<Action>? SubscribeUpdateStatus { get; init; }
     public Action<Action>? UnsubscribeUpdateStatus { get; init; }
 }

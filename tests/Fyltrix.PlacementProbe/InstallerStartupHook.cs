@@ -73,7 +73,7 @@ public static class StartupHook
         timer.Tick += (_, _) =>
         {
             var window = Application.Current?.MainWindow as MainWindow;
-            if (window != null && window.View?.Items.Any(i => i.Name == "Smoke.txt") == true && window.PreviewForTest.IsReady)
+            if (window != null && (ready || window.View?.Items.Any(i => i.Name == "Smoke.txt") == true && window.PreviewForTest.IsReady)) // later Settings may be the tab in front
             {
                 if (!ready)
                 {

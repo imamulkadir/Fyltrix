@@ -125,7 +125,7 @@ public sealed partial class SettingsPage
         var words = query.Split(' ', StringSplitOptions.RemoveEmptyEntries);
         if (words.Length == 0) return;
         bool Has(string text) => words.All(w => text.Contains(w, StringComparison.CurrentCultureIgnoreCase));
-        void Hide(UIElement e) { if (e.Visibility != Visibility.Visible || ReferenceEquals(e, CancelUpdateDownloadButton)) return; e.Visibility = Visibility.Collapsed; _hidden.Add(e); }
+        void Hide(UIElement e) { if (e.Visibility != Visibility.Visible || ReferenceEquals(e, UpdateProgress) || ReferenceEquals(e, UpdateNotes.Parent)) return; e.Visibility = Visibility.Collapsed; _hidden.Add(e); }
 
         TabItem? first = null;
         foreach (var (name, tab, panel) in _pages)

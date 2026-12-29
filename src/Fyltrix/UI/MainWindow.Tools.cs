@@ -35,7 +35,7 @@ public sealed partial class MainWindow
             new Separator(),
             Theme.MenuItem("Command palette…", "\uE721", () => ShowPalette(), Keys("Command palette")).Id("palette"),
             Theme.MenuItem("Settings…", "\uE713", OpenSettings).Id("settings"),
-            Theme.MenuItem("Check for updates…", "\uE895", () => OpenUpdates()).Id("updates"),
+            Theme.MenuItem("Check for updates…", "\uE895", CheckForUpdates).Id("updates"),
             Theme.MenuItem($"About {ProductBranding.Name}", "\uE946", () => AppIcon.ShowAbout(this)).Id("about"),
         };
     }

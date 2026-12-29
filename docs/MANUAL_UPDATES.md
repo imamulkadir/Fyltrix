@@ -4,6 +4,19 @@ Stage 5 extends the separate [release verification library and tool](UPDATES.md)
 
 The approved notification plan adds scheduled checks and an update-mode preference. Stage 2 enables optional automatic downloads with manual installation; Stage 3 adds opt-in installation on a safe normal exit. There is no service or startup registration. Notify only remains the default, and `publish.ps1 -Run` is unchanged.
 
+> **One page and one button (2026-12-30).** The separate update window is gone. Everything is on **Settings → Updates**, and one button does the next step: Check for updates, Download, Install and restart, or Cancel. Where the text below says "update dialog", "View update", "Check now", or that automation must be turned off and shares stopped by hand before Install and restart, this section applies instead.
+>
+> - **Tools → Check for updates** and the command palette open the page and look at once. Opening Settings → Updates alone contacts nobody.
+> - **The notice above the files** has the same button, plus Later and Details.
+> - **Install and restart** is the confirmation. A question comes only for unsaved Settings changes (save or not) and active shares (they end).
+> - **It waits** for running file operations and open questions, and can be cancelled while it waits. Unsaved changes in the image editor stop it with an explanation.
+> - **Automation** is paused, not switched off. When nothing was installed it goes on.
+> - **Other Fyltrix windows** (a second start, a tab in its own window) are asked to close through a private pipe, `Fyltrix.Copy.<process id>`, open only to the same Windows user. One that can't be asked (an older version, another user, not responding) stops the update before anything closes.
+> - **After the restart** the tabs of all windows open in one window, also when "restore tabs" is off. `TabsAfterUpdate` in the settings file says so for that one start.
+> - **When nothing was installed**, Fyltrix goes on, the tabs of windows that had already closed open here, and the page says why.
+> - **Install on exit** keeps its strict rules and now also waits until the last Fyltrix window closes.
+> - Signing, verification, staging, the hand-over to the updater, the health trial and the rollback did not change.
+
 ## Settings and automatic notifications — notification plan, Stage 1
 
 **Settings → Updates** shows current version, last check, last verified available version and current status. It offers Check now plus the existing manual release-notes/download/install window. Saving an update preference applies it immediately; editing then cancelling Settings does not apply it.

@@ -1,8 +1,38 @@
 # Installation and update infrastructure progress
 
+## One button for updates, and nothing to close by hand (2026-12-30)
+
+Status: **Complete locally; owner review pending.** Based on `11e6137` plus the keyboard work below, which is not committed yet. Roadmap Stage 3C.
+
+- **One place, one button:** Settings > Updates shows the state, what is new, and a button for the next step: Check for updates, Download, Install and restart, or Cancel. The separate update window is removed. The notice above the files has the same button. Tools > Check for updates opens the page and looks at once.
+- **Nothing to close or switch off by hand:** Install and restart waits for running file operations (it can be cancelled meanwhile), pauses automation, closes tool windows and every other Fyltrix window, and restarts.
+- **It asks only what nobody else can decide:** unsaved Settings changes, and whether active shares may end. Unsaved changes in the image editor stop it with an explanation.
+- **Several windows:** running copies ask each other over a private pipe (`CopyLink.cs`), open to the same Windows user only. A copy that can't answer (an older version, another user, not responding) stops the update before anything closes. Before, a second window made the update fail after the first had closed. This covers finding R7 for updates started in Fyltrix; the updater's own check by name stays as the last safeguard.
+- **All tabs come back** in one window, also those of other windows and also when "restore tabs" is off. New setting `TabsAfterUpdate`, true for that one start; none renamed or removed.
+- **When nothing was installed,** Fyltrix goes on, automation too, tabs of windows that had already closed open here, and the page says why.
+- **Install on exit** keeps its strict rules, and now waits until the last Fyltrix window closes.
+- **Unchanged:** signing, verification, staging, the hand-over, the health trial, the rollback (`src/Fyltrix.Updates`, `src/Fyltrix.Launcher`).
+- **Tests, with windows limited to 1040 x 784:** application 906, updater 136, packaging 39, installer script 10, release scripts 14, all passed. `UpdateLifecycleTests` was rewritten for the one button (19 tests); the strict-close tests are unchanged.
+- **Complete updates with the real program on a hidden desktop,** in a copied layout without an installer, own settings, a throwaway signing key, and a second window open: a successful update restarted the new version with the tabs of both windows; a failed health trial stayed on the old version; an updater that can't start, and a window that refuses to close, left Fyltrix open.
+- **Not verified:** an update of the owner's installed copy, which is possible only from 0.1.18 to a later version. The update **to** 0.1.18 still runs with the old window of 0.1.17.
+
+## Tabs and sidebar with the keyboard (2026-12-29)
+
+Status: **Complete locally; owner review pending.** Based on `11e6137`. The keyboard half of finding R10; a high-contrast mode is the other half and still open.
+
+- **Tab** reaches the row of tabs and the sidebar, each as one stop, and returns to the row that had the keyboard last. A frame in the accent colour shows it, only when the keyboard is used.
+- **In the tabs:** Left, Right, Home, End move; Enter or Space opens; Del closes; Down or Esc goes to the files. **Ctrl+Tab and Ctrl+Shift+Tab** switch tabs from anywhere, as before.
+- **In the sidebar:** Up, Down, Home, End move; Enter or Space opens; Ctrl+Enter opens in a new tab; Left and Right fold and unfold a section, Left on a place goes to its section; Esc goes to the files.
+- **The menu key or Shift+F10** shows the menu of the tab or place.
+- **No key acts on the files selected in the list** while a tab or the sidebar has the keyboard: Del there can't delete them.
+- **Screen readers** get the name, the kind (tab, button, list item), "selected", "pinned", "open" or "closed", and can press them.
+- **Code:** `ChromeRow.cs`, `MainWindow.Keyboard.cs`. No setting is new.
+- **Tests, with windows limited to 1040 x 784:** `KeyboardAccessTests` (6) and, for the first time, the 7 of deleting and undoing in the background, all passed. Application 894 of 895, updater 135 of 136, packaging 39, installer script 10, release scripts 14. The two that failed, `PlacesTests.This_PC_shows_each_drive…` and `ApplyTests.Exit_install_commits…`, are not about this work and passed 5 of 5 and 3 of 3 times when repeated; another program was using the processor heavily.
+- **Not verified:** real keys on a screen, and a real screen reader.
+
 ## Deleting and undoing in the background (2026-12-29)
 
-Status: **Implemented and compiled. No test was run: the owner asked for that.** Owner review pending. Based on `e3158c0`. The small part of roadmap Stage 3A that the owner chose; a separate process that goes on after Fyltrix closes, and a list of jobs, are not part of it.
+Status: **Complete; committed by the owner as `11e6137`.** When it was written no test was run, as the owner asked; all were run with the next step, see above. Based on `e3158c0`. The small part of roadmap Stage 3A that the owner chose; a separate process that goes on after Fyltrix closes, and a list of jobs, are not part of it.
 
 - **Copying and moving** already ran in the background. Now deleting (Recycle Bin and permanently), undoing, and removing duplicates do too, on a thread of their own as before for copies. Windows' own progress and questions stay. They have no owner window any more, as for copies: Windows would block the owner while they are open.
 - **What the user decides comes first:** the question before a permanent delete and all checks are as before.
@@ -12,8 +42,8 @@ Status: **Implemented and compiled. No test was run: the owner asked for that.**
 - **When a delete is done** the next item is selected as before, unless the user has selected something else, is typing or renaming, or shows another folder.
 - **During a long delete** the preview doesn't open a file that is about to go; it would keep it from being deleted.
 - **Closing** waits for deletes and undo as it does for copies; so does an update.
-- **Tests written, not run:** `BackgroundDeleteTests` (7) with a folder of the test instead of the Recycle Bin; two tests of `MultiFileOperationsTests` now wait for the undo of a move. The test project compiles.
-- **To do before a release:** run all suites, and check on a screen that Windows' progress window and its questions come to the front and give the keyboard back.
+- **Tests:** `BackgroundDeleteTests` (7) with a folder of the test instead of the Recycle Bin; two tests of `MultiFileOperationsTests` now wait for the undo of a move.
+- **To do before a release:** check on a screen that Windows' progress window and its questions come to the front and give the keyboard back.
 
 ## Shortcuts of your own (2026-12-29)
 

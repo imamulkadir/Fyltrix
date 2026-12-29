@@ -68,10 +68,10 @@ public sealed partial class MainWindow
         () => ClearFavourites())
         {
             ReadUpdateStatus = ReadUpdatesStatus,
-            CheckForUpdates = CheckUpdatesNowAsync,
-            ShowUpdateDetails = () => OpenUpdates(),
-            IsUpdateDownloading = () => UpdatesSession.Downloading,
-            CancelUpdateDownload = () => { if (UpdatesSession.Downloading) UpdatesSession.Cancel(); },
+            ReadUpdateStep = UpdateStepNow,
+            DoUpdateStep = DoUpdateStepAsync,
+            ReadUpdateNotes = () => (UpdatesSession.AvailableVersion, UpdatesSession.Notes),
+            CanInstallUpdates = UpdatesSession.LayoutRoot != null,
             SubscribeUpdateStatus = handler => updateStatusChanged += handler,
             UnsubscribeUpdateStatus = handler => updateStatusChanged -= handler,
             Show = ShowSettings,
@@ -184,7 +184,7 @@ public sealed partial class MainWindow
         Cmd(_undo.CanUndo ? $"Undo: {_undo.NextDescription}" : "Undo", "Edit", Undo, null, _undo.CanUndo, id: "Undo");
         Cmd("Share on this network…", "Tools", () => ShareWith(sel.Select(s => s.FullPath)), null, sel.Count > 0);
         Cmd("Active shares…", "Tools", OpenShares);
-        Cmd("Check for updates…", "Application", () => OpenUpdates());
+        Cmd("Check for updates…", "Application", CheckForUpdates);
         Cmd("Tags…", "Edit", () => EditTags(sel.Select(s => s.FullPath).ToList()), null, sel.Count > 0);
         Cmd("Properties", "Edit", () => { if (view?.FocusedItem is { IsVirtual: false } f) Shell.Properties(f.FullPath, this); }, null, view?.FocusedItem != null);
 

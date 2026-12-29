@@ -27,7 +27,7 @@ public sealed partial class MainWindow
     }
     private bool ExitUpdateAllowed(ManualUpdateSession session) => !_systemShutdown && IsLoaded
         && Settings.UpdateMode == UpdateMode.InstallOnExit && session.Stage != null && session.LayoutRoot != null
-        && UpdateCloseProblem() == null;
+        && UpdateCloseProblem() == null && !InBackground && CopyLink.Others().Count == 0; // another window goes on; the last one installs
 
     private async Task InstallAtExitAsync(ManualUpdateSession session)
     {

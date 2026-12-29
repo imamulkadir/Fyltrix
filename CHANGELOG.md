@@ -13,14 +13,18 @@ The release workflow uses that exact section as the GitHub release notes.
 - Reopen a closed tab with Ctrl+Shift+T or from the tab's menu, with its folders and its Back and Forward.
 - Move a tab to its own window: drag it out of the row of tabs, or right-click it. It keeps its folders, its Back and Forward and what is selected.
 - Choose your own shortcuts in Settings > Shortcuts, also for commands that had none. The usual Windows shortcuts stay as they are.
+- Tabs and the sidebar can be used with the keyboard: Tab goes there, arrows move, Enter opens, the menu key shows the menu.
 - While you drag files, the folder they would go into is highlighted.
 
 ### Changed
 
+- Updates are in one place, Settings > Updates, with one button: check, download, install and restart. The notice above the files has it too.
+- Install and restart does the rest by itself: it waits for running file operations, pauses automation, closes all Fyltrix windows and opens every tab again afterwards. It only asks about unsaved settings and active shares.
 - Deleting files, removing duplicates and undoing no longer block the window. Undo right after a delete waits for it and brings those files back.
 
 ### Fixed
 
+- An update no longer fails because a second Fyltrix window is open.
 - With Fyltrix open more than once, automation rules run in one window only, and closing one window no longer affects shares of another.
 - Ctrl+Shift+F opens the advanced search, as the menus say.
 - Characters typed with AltGr no longer run a shortcut or switch tabs.
