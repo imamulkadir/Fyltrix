@@ -19,7 +19,8 @@ Status: **Complete locally; owner review pending.** Based on `d6f0748`. Roadmap 
 - **Code:** `MainWindow.Sides.cs`; the address row and search box, which existed once, now exist per side.
 - **Tests:** `TwoSidesTests` (12). Application 836, updater 136, packaging 39, installer script 10 and release scripts 14 passed. 103 of the application tests also with windows limited to 1040 x 784. Pictures of the window with one and two folders were looked at.
 - **Time to open a window** with 200 files, two runs of 13 each: 186 and 206 ms before, 187 and 174 ms after.
-- **Not verified:** real mouse, keyboard focus and dragging on a screen; network folders; very large folders on both sides; a screen reader.
+- **Checked on the owner's screen (2026-12-29, committed as `df60b91`)** with a separate copy, its own settings and test folders, and a clipboard inside the test: clicks and F6 change sides and take the keyboard along; copy, cut and paste with keys and buttons; dragging across, with Ctrl, and onto a folder; right-click; a rename ended by a click on the other side; search; Ctrl+L; the preview following; the line between the sides; new tab and back; off and on again. All 32 checks passed.
+- **Not verified:** Back and a part of the address clicked on a screen (both work in the automated tests or share code with one side); deleting, which would have used the real Recycle Bin; network folders; very large folders on both sides; a screen reader.
 - **Not done:** Compare still takes two files of one side.
 
 ### Several running copies no longer undo each other's changes (2026-12-29)
