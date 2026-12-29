@@ -4,6 +4,17 @@ Keep this file current. An agent resuming after context compaction should read i
 
 ## Current state (read first)
 
+### Taskbar icon: causes found (2026-12-29)
+
+Status: **Investigated; no code changed. The owner chooses the fix.** Sixth of the owner's six steps. Based on `fbc5e4d`.
+
+- **Installed copy on this PC (0.1.15, by Setup):** launcher, application and Start menu shortcut all have the new logo. There is no taskbar pin and no desktop shortcut.
+- **Cause 1, after an update from inside Fyltrix:** shortcuts, pins and the relaunch icon of the window all take their icon from the launcher `Fyltrix.exe` in the main folder. The updater deliberately never replaces that file, so the old logo stays until Setup runs once.
+- **Cause 2, the delay the owner saw after Setup:** Setup puts a new icon into a file with the same name. Tested with throwaway files: a program that keeps running, as Explorer does, goes on showing the old icon for that name, also 4 s later and after `SHCNE_UPDATEITEM`; a new process sees the new icon at once. A shortcut that is saved again with an icon file of **another name** shows it at once.
+- **Inferred, not measured:** that the taskbar takes the button's icon from the Start menu shortcut with the same AppUserModelID. `SHCNE_ASSOCCHANGED` had no effect in the test, but the test program had no message loop, so this says nothing about Explorer.
+- **Already right:** window and class icon, one identity (`Fyltrix.Desktop`) for launcher, application and both shortcuts, separate identities for portable copies.
+- **Ruled out as fixes:** deleting the icon cache, restarting Explorer (the owner's order), and replacing the launcher during an update (risk for start, rollback and recovery).
+
 ### File menu in groups (2026-12-29)
 
 Status: **Complete locally; owner review pending.** Based on `8569589`. Fifth of the owner's six steps. The owner approved the list of commands and the order before any code changed.
@@ -72,7 +83,7 @@ Status: **Complete locally; owner review pending.** Based on `682b444`. First of
 3. Themed right-click menu in the address bar, and in all text boxes: done, see "Themed right-click menu in the address bar".
 4. Visual previews in Settings: done, see "Settings with cards, and a text size".
 5. Reorganized file context menu, no command lost: done, see "File menu in groups".
-6. Consistent taskbar icon. Not started. Known: an update from inside Fyltrix keeps the old launcher, whose logo shortcuts and pins show.
+6. Consistent taskbar icon: causes found, fix to be chosen, see "Taskbar icon: causes found". Known: an update from inside Fyltrix keeps the old launcher, whose logo shortcuts and pins show.
 
 What changed:
 
