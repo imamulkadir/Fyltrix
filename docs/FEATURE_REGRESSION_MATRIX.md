@@ -92,7 +92,7 @@ Not run in Stage 0: `tests/installer/verify_*.py`, building or running Setup, an
 | Git Bash, terminal, IDEs | `GitBash.cs`, `IdeIntegration.cs` | Auto: `GitBashTests`, `IdeIntegrationTests` | Manual: launch |
 | Send to Desktop | `DesktopShortcuts.cs` | Auto: `SendToDesktopTests` | Manual: OneDrive Desktop |
 | Properties, Open with | `Shell.cs` | Review | Manual |
-| Taskbar identity | `TaskbarIdentity.cs` | Auto: `TaskbarIdentityTests`, `WindowsAppIdentityTests` | Manual: pin and group |
+| Taskbar identity | `TaskbarIdentity.cs`, `ShortcutLogo.cs` | Auto: `TaskbarIdentityTests`, `WindowsAppIdentityTests`, `ShortcutLogoTests` | Manual: pin and group; logo after the next update |
 
 ### Preview, PDF and Compare
 

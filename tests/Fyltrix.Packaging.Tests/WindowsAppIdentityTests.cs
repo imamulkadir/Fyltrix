@@ -69,6 +69,8 @@ public sealed class WindowsAppIdentityTests : IDisposable
         {
             Assert.Contains("Filename: \"{app}\\Fyltrix.exe\"", line);
             Assert.Contains("AppUserModelID: \"{#TaskbarId}\"", line);
+            // a file name that is new with every version: Windows remembers icons by name
+            Assert.Contains("IconFilename: \"{app}\\app-{#AppVersion}\\Fyltrix.exe\"", line);
         }
     }
 

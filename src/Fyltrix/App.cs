@@ -121,6 +121,7 @@ public sealed class App : Application
         if (trial == null && settings.LoadProblem is { } settingsProblem)
             _ = window.Dispatcher.BeginInvoke(() => Dialogs.Error(window, "Settings", settingsProblem));
         if (trial == null && !Fyltrix.UI.MainWindow.SuppressAutomaticChecksForTests) window.StartUpdateNotifications();
+        if (trial == null && !Fyltrix.UI.MainWindow.SuppressAutomaticChecksForTests) TaskbarIdentity.KeepLogoCurrent(window);
         app.Run();
     }
 

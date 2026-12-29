@@ -28,7 +28,7 @@ internal static class TaskbarIdentity
         try
         {
             var hwnd = new WindowInteropHelper(window).Handle;
-            Write(hwnd, identity ?? Current);
+            Write(hwnd, identity ?? Current, identity == null ? LogoIcon : null);
             HwndSource.FromHwnd(hwnd)?.AddHook(OnWindowMessage);
         }
         catch (Exception ex) when (ex is COMException or InvalidCastException or ArgumentException)
@@ -36,6 +36,44 @@ internal static class TaskbarIdentity
             // A shell integration failure must not prevent file management/startup or update health checks.
             Diagnostics.Log("Taskbar window identity", ex);
         }
+    }
+
+    /// <summary>The logo file as an icon resource, once it is known to exist (installed copies only).</summary>
+    private static string? LogoIcon;
+
+    /// <summary>For the installed copy: brings the logo of its shortcuts and pins up to date, in the background and after the start.
+    /// Portable and development copies have no shortcuts of their own.</summary>
+    internal static void KeepLogoCurrent(Window window)
+    {
+        if (Current.Id != WindowsAppIdentity.ProductionId || AppIcon.Bytes() is not { } logo) return;
+        var folder = DataFolders.Logo;
+        if (ShortcutLogo.Existing(folder, logo) is { } existing) { LogoIcon = existing + ",0"; ShowLogo(); }
+        var thread = new Thread(() =>
+        {
+            try
+            {
+                Thread.Sleep(3000); // the start comes first
+                if (ShortcutLogo.EnsureFile(folder, logo) is not { } file) return;
+                LogoIcon = file + ",0";
+                window.Dispatcher.BeginInvoke(ShowLogo);
+                Thread.CurrentThread.IsBackground = false; // closing Fyltrix now must not cut off a shortcut half written
+                var changed = ShortcutLogo.Update(ShortcutLogo.Folders(), Path.GetDirectoryName(Current.Launcher)!, file);
+                if (changed.Count > 0) Diagnostics.Info("Shortcut logo", "updated: " + string.Join(", ", changed.Select(Path.GetFileName)));
+            }
+            catch (Exception ex) { Diagnostics.Log("Shortcut logo", ex); } // cosmetic: never a reason to disturb the user
+        }) { IsBackground = true, Priority = ThreadPriority.BelowNormal, Name = "Shortcut logo" };
+        thread.SetApartmentState(ApartmentState.STA);
+        thread.Start();
+    }
+
+    /// <summary>Windows that are open already get the logo file, too.</summary>
+    private static void ShowLogo()
+    {
+        if (Application.Current == null) return;
+        foreach (var open in Application.Current.Windows.OfType<Window>().Where(w => w is MainWindow or CompareWindow or JobWindow))
+            if (new WindowInteropHelper(open).Handle is var hwnd && hwnd != IntPtr.Zero)
+                try { Write(hwnd, Current, LogoIcon); }
+                catch (Exception ex) when (ex is COMException or InvalidCastException or ArgumentException) { Diagnostics.Log("Taskbar window identity", ex); }
     }
 
     private static IntPtr OnWindowMessage(IntPtr hwnd, int message, IntPtr wParam, IntPtr lParam, ref bool handled)
@@ -64,7 +102,8 @@ internal static class TaskbarIdentity
         finally { Marshal.ReleaseComObject(store); }
     }
 
-    internal static void Write(IntPtr hwnd, WindowsAppIdentity identity)
+    /// <param name="icon">The icon a pin made from this window gets; the launcher's if null.</param>
+    internal static void Write(IntPtr hwnd, WindowsAppIdentity identity, string? icon = null)
     {
         Guid iid = typeof(IPropertyStore).GUID;
         Marshal.ThrowExceptionForHR(SHGetPropertyStoreForWindow(hwnd, ref iid, out var store));
@@ -72,7 +111,7 @@ internal static class TaskbarIdentity
         {
             // Shell documentation requires relaunch properties to precede the explicit window ID.
             Set(store, 2, identity.RelaunchCommand);
-            Set(store, 3, identity.IconResource);
+            Set(store, 3, icon ?? identity.IconResource);
             Set(store, 4, identity.DisplayName);
             Set(store, 5, identity.Id);
             // Window property stores apply changes immediately; do not call Commit.

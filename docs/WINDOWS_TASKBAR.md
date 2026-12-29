@@ -1,5 +1,7 @@
 # Windows taskbar identity and launch verification
 
+> **Since 2026-12-29:** the installed Fyltrix keeps the icon, and only the icon, of its own shortcuts and pins up to date (`ShortcutLogo.cs`). Shortcuts and pins take it from `%LocalAppData%\Fyltrix\Logo`, no longer from the launcher. What follows is the record of 0.1.8.
+
 Released in 0.1.8 on 2026-11-02. The published update feed is verified; the agent has not replaced the owner's installed application. Installing the published Setup to refresh shortcuts, refreshing old pins, and the real Windows taskbar review remain owner actions. The findings below record the original 0.1.6 installation.
 
 ## Findings

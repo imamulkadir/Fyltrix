@@ -83,8 +83,10 @@ Source: "{#LayoutDir}\Fyltrix.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#LayoutDir}\current.json"; DestDir: "{app}"; Flags: ignoreversion
 
 [Icons]
-Name: "{userprograms}\{#FolderName}\{#DisplayName}"; Filename: "{app}\Fyltrix.exe"; WorkingDir: "{app}"; AppUserModelID: "{#TaskbarId}"
-Name: "{userdesktop}\{#DisplayName}"; Filename: "{app}\Fyltrix.exe"; WorkingDir: "{app}"; AppUserModelID: "{#TaskbarId}"; Tasks: desktopicon
+; The icon comes from the versioned program: Windows goes on showing a remembered icon for a file of the same name.
+; Fyltrix then points the shortcuts to its logo file (ShortcutLogo.cs).
+Name: "{userprograms}\{#FolderName}\{#DisplayName}"; Filename: "{app}\Fyltrix.exe"; WorkingDir: "{app}"; IconFilename: "{app}\app-{#AppVersion}\Fyltrix.exe"; AppUserModelID: "{#TaskbarId}"
+Name: "{userdesktop}\{#DisplayName}"; Filename: "{app}\Fyltrix.exe"; WorkingDir: "{app}"; IconFilename: "{app}\app-{#AppVersion}\Fyltrix.exe"; AppUserModelID: "{#TaskbarId}"; Tasks: desktopicon
 
 ; Deliberately no [Run]: installation never launches an experimental copy or touches its profile.
 ; Deliberately no [InstallDelete]/[UninstallDelete]: remove only files recorded by Inno, never user data.

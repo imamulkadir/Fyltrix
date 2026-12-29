@@ -1,5 +1,19 @@
 # Installation and update infrastructure progress
 
+## Shortcuts and pins keep the current logo (2026-12-29)
+
+Status: **Complete locally; owner review pending. Takes effect with the next release.** Based on `710eed8`. Last of the owner's six steps. The owner chose this fix and wanted pinned icons corrected too.
+
+- **Logo in a file of its own:** `%LocalAppData%\Fyltrix\Logo\Fyltrix-<hash>.ico`. The name changes with the picture, so Windows can't go on showing the one it remembers.
+- **Shortcuts correct themselves:** three seconds after the installed Fyltrix has started, a background thread points its shortcuts in the Start menu, on the Desktop and pinned to the taskbar to that file. This also reaches users who only update from inside Fyltrix.
+- **Only the icon is changed**, and only if the shortcut opens this installed copy (also an old pin to `app-<version>`) and shows Fyltrix's own icon. Other programs, portable copies and an icon the user chose are left alone. Target, arguments, folder, hotkey, note and AppUserModelID are kept; if a value doesn't come back as before, the old file is restored.
+- **New pins** made from a running window get the logo file too.
+- **Setup** takes the icon of its shortcuts from `app-<version>\Fyltrix.exe`, a name that is new with each version. (Planned was the logo file itself; this needs no further file in the installation and has the same effect. Fyltrix changes it to the logo file at its first start.)
+- **Unchanged:** launcher, updater, recovery, identities. No icon cache is deleted, Explorer is not restarted. This replaces the earlier rule "no shortcut rewriting" in [WINDOWS_TASKBAR.md](WINDOWS_TASKBAR.md) for the icon only.
+- **Windows decides** when the taskbar draws anew. `Fyltrix.exe` itself keeps its old icon in File Explorer and in the list of installed apps until Setup runs.
+- **Tests:** 5 new (`ShortcutLogoTests`), with real shortcut files in temporary folders. All passed: application 804, updater 136, packaging 39, installer script 10, release scripts 14.
+- **Not checked:** the installed application (it needs a release), a real pin, and compiling Setup: Inno Setup is not on this PC, the Release workflow compiles it.
+
 ## Taskbar icon: causes found (2026-12-29)
 
 Status: **Investigated; no code changed. The owner chooses the fix.** Sixth of the owner's six steps. Based on `fbc5e4d`.
@@ -79,7 +93,7 @@ Status: **Complete locally; owner review pending.** Based on `682b444`. First of
 3. Themed right-click menu in the address bar, and in all text boxes: done, see "Themed right-click menu in the address bar".
 4. Visual previews in Settings: done, see "Settings with cards, and a text size".
 5. Reorganized file context menu, no command lost: done, see "File menu in groups".
-6. Consistent taskbar icon: causes found, fix to be chosen, see "Taskbar icon: causes found". Known: an update from inside Fyltrix keeps the old launcher, whose logo shortcuts and pins show.
+6. Consistent taskbar icon: done, see "Shortcuts and pins keep the current logo". Known: an update from inside Fyltrix keeps the old launcher, whose logo shortcuts and pins show.
 
 What changed:
 

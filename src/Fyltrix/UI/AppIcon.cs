@@ -14,6 +14,16 @@ public static class AppIcon
 
     private static Stream? Open() => typeof(AppIcon).Assembly.GetManifestResourceStream("Assets/Fyltrix.ico");
 
+    /// <summary>The logo as an .ico file's contents.</summary>
+    internal static byte[]? Bytes()
+    {
+        using var s = Open();
+        if (s == null) return null;
+        var ms = new MemoryStream();
+        s.CopyTo(ms);
+        return ms.ToArray();
+    }
+
     /// <summary>The multi-size icon for Window.Icon (Windows picks the right size for the title bar, taskbar and Alt+Tab).</summary>
     public static ImageSource? ForWindow()
     {

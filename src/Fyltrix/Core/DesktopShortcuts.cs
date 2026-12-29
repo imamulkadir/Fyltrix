@@ -153,11 +153,11 @@ public static class DesktopShortcuts
     private static extern int SHGetKnownFolderPath(ref Guid id, uint flags, IntPtr token, [MarshalAs(UnmanagedType.LPWStr)] out string path);
 
     [ComImport, Guid("00021401-0000-0000-C000-000000000046")]
-    private class ShellLinkCoClass { }
+    internal class ShellLinkCoClass { }
 
     // The complete IShellLinkW vtable, in order (members are called by slot).
     [ComImport, InterfaceType(ComInterfaceType.InterfaceIsIUnknown), Guid("000214F9-0000-0000-C000-000000000046")]
-    private interface IShellLinkW
+    internal interface IShellLinkW
     {
         void GetPath([Out, MarshalAs(UnmanagedType.LPWStr)] StringBuilder pszFile, int cch, IntPtr pfd, uint fFlags);
         void GetIDList(out IntPtr ppidl);
