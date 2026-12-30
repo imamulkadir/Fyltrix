@@ -42,25 +42,50 @@ internal sealed class PdfAnnotationHighlight : IDisposable
     internal bool InPage { get; private set; }
     internal PdfPageOutline Page => _page;
 
-    internal async Task ShowAsync(RevealResult found)
+    /// <summary>Outlines the comment by the viewer's layout, and scrolls to it. False when the layout doesn't say for certain where it is.</summary>
+    /// <param name="where">Finds out where the comment is on the screen: looked at later, in case the pages are laid out differently.</param>
+    internal async Task<bool> ShowByLayoutAsync(Core.Pdf.PdfRect target, int page, IReadOnlyList<Core.Pdf.PdfPageGeometry> pages, bool bring, Func<Task<RevealResult>> where)
+    {
+        Hide();
+        int version = _version;
+        if (!await _page.PlaceByLayoutAsync(target, page, pages, Theme.Colors[_colour], bring)) return false;
+        if (version != _version) { if (!IsShown) _ = _page.RemoveAsync(); return true; }
+        IsShown = InPage = true;
+        _ = Later();
+        return true;
+
+        async Task Later()
+        {
+            await Task.Delay(1000);
+            if (version != _version) return;
+            var found = await where();
+            if (version == _version && found.Where != null) FollowZoom(found.Where, null, version);
+        }
+    }
+
+    /// <summary>Outlines the comment. False when it can't be outlined, because its horizontal place couldn't be made certain.</summary>
+    /// <param name="bring">Scroll sideways to it when it is outside the visible width.</param>
+    internal async Task<bool> ShowAsync(RevealResult found, bool bring = true)
     {
         Hide();
         int version = _version;
         IsShown = true;
         if (found.Where is { } where)
-            for (int i = 0; i < 8; i++)
+            for (int i = 0; i < 30; i++)
             {
                 var spot = await NativePdfAccess.OnWorker(() => { try { return where(); } catch (Exception ex) when (Gone(ex)) { return null; } });
-                if (version != _version) return;
-                bool? placed = spot == null ? null : await _page.PlaceAsync(spot, Theme.Colors[_colour]);
-                if (version != _version) { if (placed == true && !IsShown) _ = _page.RemoveAsync(); return; }
-                if (placed == true) { InPage = true; SetArea(spot!.Comment); FollowZoom(where, spot, version); return; }
+                if (version != _version) return true;
+                bool? placed = spot == null ? null : await _page.PlaceAsync(spot, Theme.Colors[_colour], bring);
+                if (version != _version) { if (placed == true && !IsShown) _ = _page.RemoveAsync(); return true; }
+                if (placed == true) { InPage = true; SetArea(spot!.Comment); FollowZoom(where, spot, version); return true; }
                 if (placed == false) break;
                 await Task.Delay(80); // still moving
-                if (version != _version) return;
+                if (version != _version) return true;
             }
+        if (found.Level < RevealLevel.Exact) { Hide(); return false; }
         Place(found.Target!.Value, found.Viewport);
         if (found.Where != null) Follow(found.Where, version);
+        return true;
     }
 
     /// <summary>Asks where the comment is. The viewer can be without an answer for a moment, for example while it lays out its pages: only
@@ -78,7 +103,7 @@ internal sealed class PdfAnnotationHighlight : IDisposable
 
     /// <summary>The frame grows with the pages by itself. Turned pages or two beside each other are another layout: then it is laid anew
     /// once the comment's place is known again.</summary>
-    private async void FollowZoom(Func<PdfPageOutline.Spot?> where, PdfPageOutline.Spot laid, int version)
+    private async void FollowZoom(Func<PdfPageOutline.Spot?> where, PdfPageOutline.Spot? laid, int version)
     {
         PdfPageOutline.Spot? last = laid;
         try
@@ -91,7 +116,9 @@ internal sealed class PdfAnnotationHighlight : IDisposable
                 if (version != _version) return;
                 bool rests = now == last;
                 last = now;
-                if (now == null || !rests || now.Page.Size == laid.Page.Size && Math.Abs(now.Page.X - now.Viewport.X - (laid.Page.X - laid.Viewport.X)) < 1) continue;
+                if (now == null || !rests) continue;
+                if (laid == null) { laid = now; continue; }
+                if (now.Page.Size == laid.Page.Size && Math.Abs(now.Page.X - now.Viewport.X - (laid.Page.X - laid.Viewport.X)) < 1) continue;
                 if (await _page.PlaceAsync(now, Theme.Colors[_colour]) == true) laid = now;
                 if (version != _version) { if (!IsShown) _ = _page.RemoveAsync(); return; }
             }
@@ -124,7 +151,7 @@ internal sealed class PdfAnnotationHighlight : IDisposable
                 if (version != _version) return;
                 var now = await AskAsync(where);
                 if (version != _version) return;
-                if (now == null) { Moving(); last = null; continue; }
+                if (now is not { Sure: true }) { Moving(); last = null; continue; }
                 _resting = now == last ? _resting + 1 : Math.Min(_resting, 0);
                 last = now;
                 if (_at == now.Comment) continue;     // where it is outlined already

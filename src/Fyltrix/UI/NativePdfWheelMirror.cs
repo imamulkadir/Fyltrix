@@ -44,9 +44,29 @@ internal sealed class NativePdfWheelMirror : IDisposable
         return result;
     }
 
+    /// <summary>A plain click in this viewer, at a point of the screen: button down and up at the same place. Selecting text by dragging and
+    /// the second click of a double-click are none. The viewer gets its clicks as always.</summary>
+    internal Action<int, Point>? Clicked;
+    private (IntPtr Window, NativePoint At, int Time)? _down;
+
+    private void WatchClick(MSG message)
+    {
+        if (Clicked == null || message.message is not (0x0201 or 0x0202 or 0x0203)) return;
+        var at = new NativePoint(unchecked((short)(message.lParam.ToInt64() & 0xffff)), unchecked((short)((message.lParam.ToInt64() >> 16) & 0xffff)));
+        if (message.message != 0x0202) { _down = message.message == 0x0201 && (message.wParam.ToInt64() & 0x000C) == 0 ? (message.hwnd, at, message.time) : null; return; } // not with Shift or Ctrl
+        if (_down is not { } down || down.Window != message.hwnd) return;
+        _down = null;
+        if (Math.Abs(at.X - down.At.X) > 3 || Math.Abs(at.Y - down.At.Y) > 3 || unchecked(message.time - down.Time) > 600 || !ClientToScreen(message.hwnd, ref at)) return;
+        for (int side = 0; side < 2; side++)
+            if (_panes[side].HasNativePdfInput && IsChild(_panes[side].Web.Handle, message.hwnd)) Clicked(side, new Point(at.X, at.Y));
+    }
+
+    [DllImport("user32.dll")] private static extern bool ClientToScreen(IntPtr window, ref NativePoint point);
+
     private void Filter(ref MSG message, ref bool handled)
     {
         if (_disposed || _forwarding || handled) return;
+        WatchClick(message);
         bool wheel = PlainWheel(message.message, message.wParam);
         if (!wheel && !InterruptsWheel(message.message, message.wParam)) return;
         if (Moves != null && (wheel || message.message == 0x0100))

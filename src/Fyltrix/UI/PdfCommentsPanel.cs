@@ -20,6 +20,8 @@ internal sealed class PdfCommentsPanel : DockPanel
     internal event Action<int, IReadOnlyList<double>>? PageRequested;
     /// <summary>The user chose a comment (Show button, double-click or Enter): show it, and navigate when possible.</summary>
     internal event Action<PdfComment>? CommentRequested;
+    /// <summary>The comment being requested was clicked in the PDF: it is in view already, and the page stays where it is.</summary>
+    internal bool InPlace { get; private set; }
     /// <summary>Visible box and rotation of every page of the loaded document (empty until loaded).</summary>
     internal IReadOnlyList<PdfPageGeometry> PageGeometry { get; private set; } = Array.Empty<PdfPageGeometry>();
     internal IReadOnlyList<double> PageHeights => _heights;
@@ -120,11 +122,12 @@ internal sealed class PdfCommentsPanel : DockPanel
     }
 
     /// <summary>Shows a comment (its card finds and reveals it in the native viewer).</summary>
-    internal void Request(PdfComment comment)
+    internal void Request(PdfComment comment, bool inPlace = false)
     {
         _comments.SelectedItem = comment;
         RememberPosition();
-        CommentRequested?.Invoke(comment);
+        InPlace = inPlace;
+        try { CommentRequested?.Invoke(comment); } finally { InPlace = false; }
     }
 
     /// <summary>True when <paramref name="path"/>'s comments are already read and the file hasn't changed since.</summary>

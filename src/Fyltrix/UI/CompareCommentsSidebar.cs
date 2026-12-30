@@ -34,6 +34,7 @@ internal sealed class CompareCommentsSidebar : DockPanel
         CollapseButton = Theme.SmallButton("\uE89F", "", "Hide the comments");
         CollapseButton.Margin = new Thickness(0, 0, 8, 0); CollapseButton.VerticalAlignment = VerticalAlignment.Center;
         AutomationProperties.SetName(CollapseButton, "Hide the comments");
+        CompareWindow.Reachable(CollapseButton);
         SetDock(CollapseButton, Dock.Right); head.Children.Add(CollapseButton);
         head.Children.Add(new TextBlock { Text = "Comments", FontWeight = FontWeights.SemiBold, Foreground = Theme.Brush("Fg1"), Margin = new Thickness(14, 0, 8, 0), VerticalAlignment = VerticalAlignment.Center }.TextSized(14));
         SetDock(head, Dock.Top); Children.Add(head);
@@ -52,6 +53,7 @@ internal sealed class CompareCommentsSidebar : DockPanel
             content.Children.Add(_names[i]);
             _tabs[i] = new Button { Content = content, Height = 38, Padding = new Thickness(8, 0, 8, 0), BorderThickness = new Thickness(0, 0, 0, 2) };
             _tabs[i].Click += (_, _) => Show(side);
+            CompareWindow.Reachable(_tabs[i]);
             Grid.SetColumn(_tabs[i], i); tabs.Children.Add(_tabs[i]);
         }
         var row = new Border { Child = tabs, BorderBrush = Theme.Brush("Line"), BorderThickness = new Thickness(0, 0, 0, 1) };

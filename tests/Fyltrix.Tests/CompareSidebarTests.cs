@@ -123,6 +123,19 @@ public class CompareSidebarTests
     });
 
     [Fact]
+    public void Every_button_is_reached_with_the_keyboard_and_has_a_name() => With((w, t) =>
+    {
+        w.Sidebar[0].Choose(w.Sidebar[0].Listed[1]); Sta.DoEvents(100);
+        var d = w.Sidebar[0].Details;
+        foreach (var b in new[] { ByTip(w, "Show both files rendered next to each other"), ByTip(w, "Swap left and right"), w.CommentsButton, w.Sidebar.CollapseButton, w.Sidebar.Tabs[0], w.Sidebar.Tabs[1], ByTip(w, "Choose a different file"), d.Previous, d.Next, d.Jump, d.Copy })
+        {
+            Assert.True(b.Focusable && b.IsTabStop && b.FocusVisualStyle != null, b.ToolTip?.ToString());
+            var name = System.Windows.Automation.Peers.UIElementAutomationPeer.CreatePeerForElement(b).GetName();
+            Assert.False(string.IsNullOrWhiteSpace(name) || name.Contains("StackPanel") || name.Contains("DockPanel"), $"{b.ToolTip}: '{name}'");
+        }
+    });
+
+    [Fact]
     public void Other_files_have_no_comments_button() => With((w, t) =>
     {
         w.SetMode(false); Sta.DoEvents(100);

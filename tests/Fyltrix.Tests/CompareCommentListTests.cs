@@ -74,7 +74,7 @@ public class CompareCommentListTests
         ClickRow(Row(list, "Comment number 3"));
         Assert.Equal((1, "c3"), (asked, list.Selected!.Id));
         Sta.WaitUntil(() => w.LeftCommentsFlyout.RevealTask.IsCompleted && w.LeftCommentsFlyout.LastReveal != null, "shown in the PDF", 30000);
-        Assert.True(w.LeftCommentsFlyout.LastReveal!.Level >= RevealLevel.Vertical, w.LeftCommentsFlyout.LastReveal.Detail);
+        Assert.True(w.LeftCommentsFlyout.LastReveal!.Level == RevealLevel.Exact, w.LeftCommentsFlyout.LastReveal.Detail);
         ClickRow(Row(list, "Comment number 3"));                        // once more: back to it
         Assert.Equal(2, asked);
 
@@ -182,6 +182,88 @@ public class CompareCommentListTests
             finally { w.Close(); owner.Close(); }
         });
     }
+
+    [Fact]
+    public void A_point_on_a_page_belongs_to_the_comment_there()
+    {
+        var turned = Letter with { Rotate = 90 };
+        PdfComment big = new(1, "Square", "", "x", null) { Id = "big", Rect = new PdfRect(50, 400, 400, 700) }, words = new(1, "Highlight", "", "x", null) { Id = "words", Rect = new PdfRect(100, 600, 300, 640), Quads = new[] { new PdfRect(200, 626, 300, 640), new PdfRect(100, 600, 160, 614) } };
+        var all = new[] { big, words, C("p2", 2, "x") };
+        string? At(double x, double yFromBottom, int page = 1) => NativePdfLocator.CommentAt(all, new[] { Letter, Letter }, page, new Point(x, 792 - yFromBottom))?.Id;
+        Assert.Equal("words", At(250, 630)); Assert.Equal("words", At(120, 605));     // both lines of the marked words
+        Assert.Equal("big", At(250, 605));                                            // between them is what lies below
+        Assert.Equal("words", At(206, 648)); Assert.Equal("big", At(60, 500));        // the sign above the beginning
+        Assert.Null(At(500, 100)); Assert.Null(At(250, 630, 2)); Assert.Equal("p2", At(110, 695, 2)); Assert.Null(At(110, 695, 3));
+        Assert.Equal("words", NativePdfLocator.CommentAt(new[] { words }, new[] { turned }, 1, new Point(633, 250))?.Id); // as displayed, not as stored
+    }
+
+    [Fact]
+    public void A_click_on_a_comment_in_the_PDF_chooses_it_and_a_click_elsewhere_changes_nothing() => CompareSidebarTests.With((w, t) =>
+    {
+        Sta.WaitUntil(() => w.SyncScrollCheck.IsEnabled, "linked", 30000);
+        var list = w.Sidebar[1];
+        list.Choose(list.Listed[0]);
+        Sta.WaitUntil(() => w.RightCommentsFlyout.RevealTask.IsCompleted && w.RightCommentsFlyout.LastReveal != null, "shown", 30000);
+        Assert.True(w.RightCommentsFlyout.LastReveal!.Level >= RevealLevel.Vertical && w.RightCommentsFlyout.Highlight.InPage, w.RightCommentsFlyout.LastReveal.Detail + " / " + w.RightCommentsFlyout.Highlight.Page.LastAnswer); // the test window is resized while the PDFs load
+        w.Sidebar.Show(0); w.ToggleComments(); Assert.False(w.SidebarShown); Sta.DoEvents(1200);
+        var second = list.Listed[1]; Assert.Equal(1, second.Page);
+        // where a comment is on the screen: from the frame around the chosen one
+        Rect Frame() { var f = w.RightCommentsFlyout.Highlight.Page.WhereAsync(); Sta.WaitUntil(() => f.IsCompleted, "frame"); return f.Result!.Value; }
+        Rect Area() { var a = NativePdfLocator.PageAreaAsync(w.RightPane.Web.Handle, w.RightComments.PageGeometry); Sta.WaitUntil(() => a.IsCompleted, "pages", 20000); return a.Result; }
+        Point On(PdfComment c, PdfComment framed)
+        {
+            var (f, a, r, q) = (Frame(), Area(), framed.Rect!.Value, c.Rect!.Value); double scale = (f.Width - 6) / r.Width;
+            return new(a.X + f.X + 3 + ((q.Left + q.Right) / 2 - r.Left) * scale, a.Y + f.Y + 3 + (r.Top - (q.Top + q.Bottom) / 2) * scale);
+        }
+        void ClickAt(Point screen)
+        {
+            // messages to this off-screen viewer only, to the part that gets the clicks in Compare
+            IntPtr window = IntPtr.Zero; EnumChildWindows(w.RightPane.Web.Handle, (h, _) => { var n = new System.Text.StringBuilder(64); GetClassName(h, n, 64); if (n.ToString() == "Chrome_WidgetWin_0") window = h; return window == IntPtr.Zero; }, IntPtr.Zero);
+            Assert.NotEqual(IntPtr.Zero, window);
+            var p = new P { X = (int)screen.X, Y = (int)screen.Y }; ScreenToClient(window, ref p); var at = (IntPtr)((p.Y & 0xffff) << 16 | p.X & 0xffff);
+            var before = w.ClickTask;
+            for (int i = 0; i < 4 && ReferenceEquals(w.ClickTask, before); i++) // a viewer that is just being laid out can drop one
+            {
+                PostMessage(window, 0x0201, (IntPtr)1, at); PostMessage(window, 0x0202, IntPtr.Zero, at);
+                for (int n = 0; n < 30 && ReferenceEquals(w.ClickTask, before); n++) Sta.DoEvents(50);
+            }
+            Assert.NotSame(before, w.ClickTask);
+            Sta.WaitUntil(() => w.ClickTask.IsCompleted, "click", 10000);
+        }
+        ClickAt(On(second, list.Listed[0]));
+        Assert.Equal((true, 1, second.Id), (w.SidebarShown, w.Sidebar.Active, list.Selected!.Id));  // the sidebar opens with it
+        Assert.Same(second, list.Details.Comment);
+        Sta.WaitUntil(() => w.RightCommentsFlyout.RevealTask.IsCompleted, "outlined", 20000);
+        Assert.True(w.RightCommentsFlyout.Highlight.IsVisible);
+        w.Sidebar.Show(0);
+        var f = Frame(); var blank = On(second, second); blank.X += f.Width * 1.6;
+        ClickAt(blank);
+        Assert.Equal((0, second.Id), (w.Sidebar.Active, list.Selected!.Id));                          // blank paper
+    });
+
+    [Fact]
+    public void After_the_viewer_was_resized_a_comment_is_outlined_at_its_new_place() => CompareSidebarTests.With((w, t) =>
+    {
+        Sta.WaitUntil(() => w.SyncScrollCheck.IsEnabled, "linked", 30000);
+        foreach (var width in new[] { 1000d, 1500d })
+        {
+            w.Width = width; Sta.DoEvents(600);
+            w.Sidebar[0].Choose(w.Sidebar[0].Listed[1]);
+            Sta.WaitUntil(() => w.LeftCommentsFlyout.RevealTask.IsCompleted && w.LeftCommentsFlyout.LastReveal != null, "shown", 30000);
+            Assert.True(w.LeftCommentsFlyout.Highlight.InPage, $"{width}: {w.LeftCommentsFlyout.LastReveal!.Detail} / {w.LeftCommentsFlyout.Highlight.Page.LastAnswer}");
+            Assert.Equal("", w.Sidebar[0].Details.Note);
+            var at = w.LeftCommentsFlyout.Highlight.Page.WhereAsync(); Sta.WaitUntil(() => at.IsCompleted, "frame");
+            Assert.InRange(at.Result!.Value.Left, 0, w.LeftPane.ActualWidth);
+            Assert.True(at.Result.Value.Right <= w.LeftPane.ActualWidth, $"{at.Result}");
+        }
+    });
+
+    private delegate bool Each(IntPtr window, IntPtr parameter);
+    private struct P { public int X, Y; }
+    [System.Runtime.InteropServices.DllImport("user32.dll")] private static extern bool EnumChildWindows(IntPtr parent, Each each, IntPtr parameter);
+    [System.Runtime.InteropServices.DllImport("user32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode)] private static extern int GetClassName(IntPtr window, System.Text.StringBuilder name, int size);
+    [System.Runtime.InteropServices.DllImport("user32.dll")] private static extern bool PostMessage(IntPtr window, int message, IntPtr w, IntPtr l);
+    [System.Runtime.InteropServices.DllImport("user32.dll")] private static extern bool ScreenToClient(IntPtr window, ref P point);
 
     /// <summary>For viewers that don't let the outline into their page.</summary>
     [Fact]

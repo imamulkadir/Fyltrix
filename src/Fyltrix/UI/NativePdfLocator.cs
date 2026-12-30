@@ -22,7 +22,7 @@ internal enum RevealLevel
 /// <param name="Viewport">The native document viewport on screen (physical pixels).</param>
 internal sealed record RevealResult(RevealLevel Level, Rect? Target, Rect Viewport, string Detail)
 {
-    /// <summary>After an exact reveal: where the comment is now, as exactly; null while it is out of view or its place isn't certain.
+    /// <summary>Where the comment is now; null while it is out of view. Whether its horizontal place is certain, the spot says itself.
     /// For the accessibility thread only.</summary>
     internal Func<PdfPageOutline.Spot?>? Where { get; init; }
 }
@@ -52,16 +52,61 @@ internal static class NativePdfLocator
         });
     }
 
-    internal static Task<RevealResult> RevealAsync(IntPtr webView, int page, PdfRect? target, IReadOnlyList<PdfPageGeometry> pages, CancellationToken cancellation) =>
+    internal static Task<RevealResult> RevealAsync(IntPtr webView, int page, PdfRect? target, IReadOnlyList<PdfPageGeometry> pages, CancellationToken cancellation, bool move = true) =>
         NativePdfAccess.OnWorker(() =>
         {
-            try { return Reveal(webView, page, target, pages, cancellation); }
+            try { return Reveal(webView, page, target, pages, cancellation, move); }
             catch (OperationCanceledException) { return new RevealResult(RevealLevel.Unavailable, null, Rect.Empty, "cancelled"); }
             catch (Exception ex) when (ex is ElementNotAvailableException or InvalidOperationException or System.Runtime.InteropServices.COMException or ArgumentException)
             { return new RevealResult(RevealLevel.Unavailable, null, Rect.Empty, "accessibility error: " + ex.GetType().Name); }
         });
 
-    private static RevealResult Reveal(IntPtr webView, int page, PdfRect? target, IReadOnlyList<PdfPageGeometry> pages, CancellationToken cancellation)
+    /// <summary>The part of the screen in which the viewer shows its pages; empty while it doesn't say.</summary>
+    internal static Task<Rect> PageAreaAsync(IntPtr webView, IReadOnlyList<PdfPageGeometry> pages) => NativePdfAccess.OnWorker(() =>
+    {
+        try { return FindLayout(webView, pages, 0)?.Document.Current.BoundingRectangle ?? Rect.Empty; }
+        catch (Exception ex) when (ex is ElementNotAvailableException or InvalidOperationException or System.Runtime.InteropServices.COMException or ArgumentException) { return Rect.Empty; }
+    });
+
+    /// <summary>The page at a point of the screen, and the point on it in points from the top left of the page as it is displayed; null
+    /// beside the pages, on the viewer's toolbar, or while the viewer doesn't say where its pages are.</summary>
+    internal static Task<(int Page, Point At)?> PageAtAsync(IntPtr webView, Point screen, IReadOnlyList<PdfPageGeometry> pages) => NativePdfAccess.OnWorker<(int, Point)?>(() =>
+    {
+        try
+        {
+            if (FindLayout(webView, pages, 0) is not { } layout || !layout.Document.Current.BoundingRectangle.Contains(screen)) return null;
+            for (int page = 1; page <= pages.Count; page++)
+                if (layout.PageRect(page) is { IsEmpty: false } r && r.Contains(screen))
+                    return (page, new Point((screen.X - r.X) / r.Width * pages[page - 1].DisplayWidth, (screen.Y - r.Y) / r.Height * pages[page - 1].DisplayHeight));
+        }
+        catch (Exception ex) when (ex is ElementNotAvailableException or InvalidOperationException or System.Runtime.InteropServices.COMException or ArgumentException) { }
+        return null;
+    });
+
+    /// <summary>The comment at this point of its page: on the marked words or the note itself, or on the small sign the viewer draws above
+    /// their beginning. Of several, the smallest: the others can still be reached beside it.</summary>
+    internal static PdfComment? CommentAt(IReadOnlyList<PdfComment> comments, IReadOnlyList<PdfPageGeometry> pages, int page, Point at)
+    {
+        const double near = 2, sign = 12;
+        if (page < 1 || page > pages.Count) return null;
+        var geometry = pages[page - 1];
+        var sheet = new Rect(0, 0, geometry.DisplayWidth, geometry.DisplayHeight);
+        PdfComment? found = null; double smallest = double.MaxValue;
+        foreach (var c in comments)
+        {
+            if (c.Page != page || c.Target is not { } target) continue;
+            var whole = PdfAnnotationGeometry.ToDisplay(geometry, target, sheet);
+            var parts = c.Quads.Count > 0 ? c.Quads.Select(q => PdfAnnotationGeometry.ToDisplay(geometry, q, sheet)) : [whole];
+            double area = whole.Width * whole.Height;
+            bool on = parts.Any(p => Rect.Inflate(p, near, near).Contains(at));
+            if (!on && !new Rect(parts.First().X - 2, parts.First().Y - sign, sign, sign + 2).Contains(at)) continue;
+            if (!on) area = sign * sign; // it is drawn above whatever is there
+            if (area < smallest) (found, smallest) = (c, area);
+        }
+        return found;
+    }
+
+    private static RevealResult Reveal(IntPtr webView, int page, PdfRect? target, IReadOnlyList<PdfPageGeometry> pages, CancellationToken cancellation, bool move)
     {
         if (webView == IntPtr.Zero || page < 1 || page > pages.Count) return new(RevealLevel.Unavailable, null, Rect.Empty, "no viewer or page");
         // The first query switches the browser's accessibility on; the PDF's page layout follows shortly after.
@@ -87,7 +132,7 @@ internal static class NativePdfLocator
         var scroll = layout.Scroll;
         Rect pageRect = Rect.Empty, shown = Rect.Empty;
         var trying = Stopwatch.StartNew();
-        for (int attempt = 0; attempt < MaxScrollAttempts; attempt++)
+        for (int attempt = 0; move && attempt < MaxScrollAttempts; attempt++)
         {
             WaitUntilStill(layout, page, cancellation);
             viewport = layout.Document.Current.BoundingRectangle;
@@ -129,19 +174,29 @@ internal static class NativePdfLocator
 
         bool centred = IsCentred(pageRect, viewport);
         bool horizontallyVisible = shown.Right > viewport.Left && shown.Left < viewport.Right;
-        if (!centred || !horizontallyVisible)
-            return new(RevealLevel.Vertical, shown, viewport, centred ? "comment outside the visible width" : "page horizontal position not confirmed");
         double before = pages.Take(page - 1).Sum(p => p.DisplayHeight), all = pages.Sum(p => p.DisplayHeight);
-        return new(RevealLevel.Exact, shown, viewport, "exact")
+        PdfPageOutline.Spot? Where()
         {
-            Where = () =>
+            try { return Now(); }
+            catch (Exception ex) when (ex is ElementNotAvailableException or InvalidOperationException or System.Runtime.InteropServices.COMException)
             {
-                var (area, sheet) = (layout.Document.Current.BoundingRectangle, layout.PageRect(page));
-                if (area.IsEmpty || sheet.IsEmpty || !IsCentred(sheet, area) || !PdfAnnotationGeometry.MatchesAspect(geometry, sheet.Width, sheet.Height, 0.03)) return null;
-                var at = PdfAnnotationGeometry.ToDisplay(geometry, annotation, sheet);
-                return at.IntersectsWith(area) ? new(at, sheet, area, scroll.Current.VerticallyScrollable ? scroll.Current.VerticalScrollPercent : -1, geometry.DisplayWidth, before, all) : null;
-            },
-        };
+                // the viewer made its list of pages anew, for example after zooming
+                if (FindLayout(webView, pages, 0) is not { } anew) return null;
+                (layout, scroll) = (anew, anew.Scroll);
+                return Now();
+            }
+        }
+        PdfPageOutline.Spot? Now()
+        {
+            var (area, sheet) = (layout.Document.Current.BoundingRectangle, layout.PageRect(page));
+            if (area.IsEmpty || sheet.IsEmpty || !PdfAnnotationGeometry.MatchesAspect(geometry, sheet.Width, sheet.Height, 0.03)) return null;
+            var at = PdfAnnotationGeometry.ToDisplay(geometry, annotation, sheet);
+            if (at.Bottom < area.Top || at.Top > area.Bottom) return null;
+            return new(at, sheet, area, scroll.Current.VerticallyScrollable ? scroll.Current.VerticalScrollPercent : -1, geometry.DisplayWidth, before, all, page - 1, pages.Count, pages.Max(p => p.DisplayWidth), IsCentred(sheet, area));
+        }
+        return centred && horizontallyVisible
+            ? new(RevealLevel.Exact, shown, viewport, "exact") { Where = Where }
+            : new(RevealLevel.Vertical, shown, viewport, centred ? "comment outside the visible width" : $"page horizontal position not confirmed (page {pageRect.Left:0} to {pageRect.Right:0}, viewport {viewport.Left:0} to {viewport.Right:0})") { Where = Where };
     }
 
     /// <summary>Horizontal bounds are trusted only when the page sits where the viewer lays out a page that fits: centred in the

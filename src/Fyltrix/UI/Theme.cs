@@ -188,7 +188,8 @@ public static class Theme
         if (tones != null) foreach (var (key, value) in tones) all[key] = value;
         // Comparing: what is active is green in every theme (the owner's choice); the greys lie between those of the theme.
         all["Review"] = light ? "#0B7A45" : "#41D98A";
-        all["ReviewTint"] = Mix(all["Bg1"], all["Review"], .12);
+        all["ReviewTint"] = !light && colour == Core.ThemeColour.Amber ? "#28392F" : Mix(all["Bg1"], all["Review"], .12); // the design's own value for its greys
+        (all["Check"], all["CheckMark"]) = (all["Sel"], all["Fg1"]);
         all["OnReview"] = light ? "#FFFFFF" : "#10231A";
         all["TextSelection"] = light ? "#4C9BE8" : "#0A84E0";
         all["ReviewRow"] = Mix(all["Line"], all["Review"], .04);
@@ -212,7 +213,7 @@ public static class Theme
         if (_review is { } made && made.For == Colors && made.Sizes == Metrics.Now) return made.Look;
         var look = new ResourceDictionary { ["AccentBrush"] = Brush("Review"), ["SelBrush"] = Brush("ReviewTint"), [SystemColors.HighlightBrushKey] = Brush("ReviewTint") };
         var theme = Colors;
-        Colors = new(theme) { ["Accent"] = theme["Review"], ["Sel"] = theme["ReviewTint"] };
+        Colors = new(theme) { ["Accent"] = theme["Review"], ["Sel"] = theme["ReviewTint"], ["Check"] = theme["Review"], ["CheckMark"] = theme["OnReview"] };
         try { AddStyles(look); } finally { Colors = theme; }
         _review = (theme, Metrics.Now, look);
         return look;
@@ -726,14 +727,14 @@ public static class Theme
       <ControlTemplate TargetType=""CheckBox"">
         <StackPanel Orientation=""Horizontal"" Background=""Transparent"">
           <Border x:Name=""Box"" Width=""16"" Height=""16"" CornerRadius=""3"" Background=""{C("Bg3")}"" BorderBrush=""{C("Fg3")}"" BorderThickness=""1"" VerticalAlignment=""Center"">
-            <Path x:Name=""Mark"" Data=""M3,8 L6.5,11.5 L13,4.5"" Stroke=""{C("Fg1")}"" StrokeThickness=""1.8"" Visibility=""Collapsed""/>
+            <Path x:Name=""Mark"" Data=""M3,8 L6.5,11.5 L13,4.5"" Stroke=""{C("CheckMark")}"" StrokeThickness=""1.8"" Visibility=""Collapsed""/>
           </Border>
           <ContentPresenter Margin=""8,0,0,0"" VerticalAlignment=""Center""/>
         </StackPanel>
         <ControlTemplate.Triggers>
           <Trigger Property=""IsChecked"" Value=""True"">
             <Setter TargetName=""Mark"" Property=""Visibility"" Value=""Visible""/>
-            <Setter TargetName=""Box"" Property=""Background"" Value=""{C("Sel")}""/>
+            <Setter TargetName=""Box"" Property=""Background"" Value=""{C("Check")}""/>
             <Setter TargetName=""Box"" Property=""BorderBrush"" Value=""{C("Accent")}""/>
           </Trigger>
           <Trigger Property=""IsMouseOver"" Value=""True""><Setter TargetName=""Box"" Property=""BorderBrush"" Value=""{C("Accent")}""/></Trigger>

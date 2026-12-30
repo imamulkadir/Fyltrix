@@ -14,6 +14,7 @@ internal sealed class CompareCommentDetails : Border
 {
     private readonly TextBlock _author = new(), _date = new(), _position = new(), _note = new(), _copied;
     private readonly StackPanel _body = new();
+    private readonly Action? Fit;
     private readonly ScrollViewer _scroll;
     private readonly DispatcherTimer _copiedTimer = new() { Interval = TimeSpan.FromSeconds(1.6) };
     internal Button Jump { get; }
@@ -45,12 +46,26 @@ internal sealed class CompareCommentDetails : Border
         var who = new Grid(); who.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto }); who.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto }); who.ColumnDefinitions.Add(new ColumnDefinition());
         Grid.SetColumn(_date, 1); who.Children.Add(_author); who.Children.Add(_date);
         head.Children.Add(who);
-        who.SizeChanged += (_, _) => _author.MaxWidth = Math.Max(40, who.ActualWidth - (_date.Text.Length == 0 ? 0 : _date.ActualWidth + 17));
+        head.SizeChanged += (_, _) => FitHead();
+        steps.SizeChanged += (_, _) => FitHead();
+        Fit = FitHead;
+        void FitHead() // the name gives way first, then the date
+        {
+            double room = Math.Max(0, head.ActualWidth - steps.ActualWidth), date = 0;
+            if (_date.Text.Length > 0)
+            {
+                _date.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+                bool fits = room >= _date.DesiredSize.Width + 48;
+                _date.Visibility = fits ? Visibility.Visible : Visibility.Collapsed;
+                if (fits) date = _date.DesiredSize.Width;
+            }
+            _author.MaxWidth = Math.Max(30, room - date);
+        }
 
         _note.Foreground = Theme.Brush("Fg2"); _note.TextWrapping = TextWrapping.Wrap; _note.Margin = new Thickness(14, 4, 14, 0); _note.TextSized(11.5);
 
         Jump = new Button { Padding = new Thickness(10, 0, 11, 0), Height = 30, Focusable = true, ToolTip = "Go back to this comment in the PDF" };
-        Copy = new Button { Padding = new Thickness(10, 0, 11, 0), Height = 30, Focusable = true, Margin = new Thickness(6, 0, 0, 0), ToolTip = "Copy the whole text of this comment", BorderBrush = Theme.Brush("Line"), Background = Theme.Brush("Bg3") };
+        Copy = new Button { Padding = new Thickness(10, 0, 11, 0), Height = 30, Focusable = true, Margin = new Thickness(6, 0, 0, 0), ToolTip = "Copy the whole text of this comment", BorderBrush = Theme.Brush("Line"), Background = Theme.Brush("Line") };
         TextBlock Label(Button b, string glyph, string text, string colour)
         {
             var icon = Theme.Icon(glyph, 14, colour); var label = new TextBlock { Text = text, Margin = new Thickness(8, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center, Foreground = Theme.Brush(colour) };
@@ -59,8 +74,10 @@ internal sealed class CompareCommentDetails : Border
             AutomationProperties.SetName(b, text);
             return label;
         }
-        Label(Jump, "\uE1D2", "Jump to annotation", "OnReview").FontWeight = FontWeights.SemiBold;
+        var jump = Label(Jump, "\uE1D2", "Jump to annotation", "OnReview"); jump.FontWeight = FontWeights.SemiBold;
+        SizeChanged += (_, _) => jump.Text = ActualWidth is > 0 and < 290 ? "Jump" : "Jump to annotation";
         _copied = Label(Copy, "\uE8C8", "Copy", "Fg1");
+        foreach (var b in new[] { Previous, Next, Jump, Copy }) CompareWindow.Reachable(b);
         PaintJump();
         var buttons = new WrapPanel { Margin = new Thickness(14, 8, 14, 12), Children = { Jump, Copy } };
         Copy.Click += (_, _) => CopyText();
@@ -87,7 +104,7 @@ internal sealed class CompareCommentDetails : Border
         Texts = Array.Empty<TextBox>();
         if (comment == null) return;
         _author.Text = comment.Author.Length > 0 ? comment.Author : comment.Type;
-        ShowDate(_date, comment, year: true);
+        ShowDate(_date, comment, year: true); Fit?.Invoke();
         _author.ToolTip = $"{comment.Type}, page {comment.Page}{(comment.Author.Length > 0 ? ", by " + comment.Author : "")}";
         var texts = new List<TextBox>();
         if (comment.Text.Length > 0) { var text = PlainText(comment.Text, 14, "Comment"); texts.Add(text); _body.Children.Add(text); }
@@ -98,7 +115,7 @@ internal sealed class CompareCommentDetails : Border
             if (reply.Author.Length == 0) who.Visibility = Visibility.Collapsed;
             var head = new DockPanel { LastChildFill = false, Children = { who, when } };
             if (reply.Author.Length == 0 && when.Text.Length == 0) head.Visibility = Visibility.Collapsed;
-            var text = PlainText(reply.Text, 13, reply.Author.Length > 0 ? "Reply by " + reply.Author : "Reply"); text.Margin = new Thickness(0, 2, 0, 0);
+            var text = PlainText(reply.Text, 13, reply.Author.Length > 0 ? "Reply by " + reply.Author : "Reply"); text.Foreground = Theme.Brush("FgCell"); text.Margin = new Thickness(0, 2, 0, 0);
             texts.Add(text);
             _body.Children.Add(new Border { BorderBrush = Theme.Brush("Line"), BorderThickness = new Thickness(2, 0, 0, 0), Padding = new Thickness(11, 1, 0, 1), Margin = new Thickness(0, _body.Children.Count == 0 ? 0 : 11, 0, 0),
                 Child = new StackPanel { Children = { head, text } } });
@@ -154,6 +171,7 @@ internal sealed class CompareCommentDetails : Border
             Background = Brushes.Transparent, Foreground = Theme.Brush("Fg1"), Template = _plain, FlowDirection = TextDirection.Of(text), SelectionBrush = Theme.Brush("TextSelection"), SelectionOpacity = 0.55, IsUndoEnabled = false,
         };
         box.TextSized(size);
+        TextBlock.SetLineHeight(box, Metrics.Now.Scaled(size) * 1.5); // at least: scripts that need more get it
         AutomationProperties.SetName(box, name);
         return box;
     }

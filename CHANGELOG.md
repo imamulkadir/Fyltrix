@@ -9,7 +9,7 @@ The release workflow uses that exact section as the GitHub release notes.
 ### Changed
 
 - Comparing two PDFs: the comments of both are in a sidebar beside them, which never covers a page. Drag its edge to resize it, or hide it with the Comments button.
-- One line per comment, by page, with a search. Click a line to go to the comment.
+- One line per comment, by page, with a search. Click a line to go to the comment, or click a comment in the PDF to see it in the sidebar.
 - The chosen comment is shown in full below the list, with its replies: select and copy its text, go to the next or previous one, or jump back to it.
 - The outline around a comment stays, and moves with the page.
 - Swapping the two PDFs keeps their page, zoom, search and chosen comment.

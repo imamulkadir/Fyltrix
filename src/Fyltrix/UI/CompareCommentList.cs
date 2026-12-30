@@ -55,7 +55,7 @@ internal sealed class CompareCommentList : DockPanel
         LastChildFill = true;
 
         // ---------- search ----------
-        _search.Height = 32; _search.Padding = new Thickness(30, 0, 28, 0);
+        _search.Height = 32; _search.Background = Theme.Brush("Bg1"); _search.BorderBrush = Theme.Brush("Scroll"); _search.Padding = new Thickness(30, 0, 28, 0);
         _hint.Foreground = Theme.Brush("Fg3"); _hint.IsHitTestVisible = false; _hint.VerticalAlignment = VerticalAlignment.Center;
         _hint.Margin = new Thickness(34, 0, 28, 0); _hint.TextTrimming = TextTrimming.CharacterEllipsis;
         var glass = Theme.Icon(LocationIcons.Search, 13, "Fg2"); glass.Margin = new Thickness(11, 0, 0, 0); glass.HorizontalAlignment = HorizontalAlignment.Left; glass.IsHitTestVisible = false;
@@ -225,11 +225,12 @@ internal sealed class CompareCommentList : DockPanel
     // ------------------------------------------------------------------ choosing
 
     /// <summary>Selects the comment and shows it in its PDF.</summary>
-    internal void Choose(PdfComment comment)
+    /// <param name="inPlace">It was clicked in the PDF: the page stays where it is.</param>
+    internal void Choose(PdfComment comment, bool inPlace = false)
     {
         _selected = comment.Id;
         Mark();
-        _source.Request(comment);
+        _source.Request(comment, inPlace);
     }
 
     /// <summary>To the comment before or after, among those listed: all of the document, or what the search found.</summary>

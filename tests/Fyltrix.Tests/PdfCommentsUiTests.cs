@@ -40,6 +40,7 @@ public class PdfCommentsUiTests
                 // The note always matches what was achieved; it never claims a precise position it didn't reach.
                 var level = flyout.LastReveal!.Level;
                 if (level == Fyltrix.UI.RevealLevel.Exact) Assert.Equal("", flyout.Card.LocationNote);
+                else if (level == Fyltrix.UI.RevealLevel.Vertical && flyout.Highlight.InPage) Assert.Equal("", flyout.Card.LocationNote);
                 else if (level == Fyltrix.UI.RevealLevel.Vertical) Assert.Contains("isn't outlined", flyout.Card.LocationNote);
                 else Assert.Contains("couldn't be confirmed", flyout.Card.LocationNote);
                 Assert.False(flyout.Popup.IsOpen);                            // the list made room for the card

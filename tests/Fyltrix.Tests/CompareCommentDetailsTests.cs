@@ -98,6 +98,18 @@ public class CompareCommentDetailsTests
         Sta.Render(w, "details-long");
     });
 
+    [Fact]
+    public void In_a_narrow_sidebar_nothing_overlaps() => With((d, w) =>
+    {
+        w.Width = 262;
+        d.Show(new PdfComment(1, "Highlight", "A rather long name of a reviewer", "text", new DateTime(2026, 12, 30)) { Id = "n" }); d.ShowPosition(3, 1200, true); Sta.DoEvents(80);
+        var parts = VisualTree.FindDescendants<TextBlock>(d).Where(t => t.IsVisible && t.Text.Length > 0 && t.TransformToAncestor(d).Transform(new Point()).Y < 30).Concat<FrameworkElement>(new[] { d.Previous, d.Next })
+            .Select(e => (e, At: e.TransformToAncestor(d).TransformBounds(new Rect(e.RenderSize)))).Where(p => p.e is Button || VisualTree.FindAncestor<Button>(p.e) == null).OrderBy(p => p.At.Left).ToList();
+        for (int i = 1; i < parts.Count; i++) Assert.True(parts[i].At.Left >= parts[i - 1].At.Right - .5, $"{parts[i - 1].At} {parts[i].At}");
+        Assert.Equal(d.Jump.TransformToAncestor(d).Transform(new Point()).Y, d.Copy.TransformToAncestor(d).Transform(new Point()).Y); // side by side
+        Sta.Render(w, "details-narrow");
+    });
+
     [Theory]
     [InlineData("Proszę podać przykład takiej dokumentacji.", false)] [InlineData("„Barrierefreiheit“ auch in der Zusammenfassung", false)] [InlineData("“Co-developing” 建议改为“主导开发”，更有力。", false)]
     [InlineData("請補充時間範圍，例如每天或每週。", false)] [InlineData("তারিখের ফরম্যাট সব জায়গায় একই রাখুন।", false)] [InlineData("يرجى إضافة رابط لمعرض الأعمال", true)] [InlineData("(12) يرجى إضافة GitHub", true)] [InlineData("GitHub: يرجى", false)] [InlineData("2026 – 12", false)] [InlineData("", false)]

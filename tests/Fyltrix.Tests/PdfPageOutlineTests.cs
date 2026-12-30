@@ -121,6 +121,24 @@ public class PdfPageOutlineTests
                     Js(bar, "document.getElementById('zoom-in').click()"); Sta.DoEvents(400); Js(bar, "document.getElementById('zoom-in').click()"); Fits(id + " larger");
                     Js(bar, "document.getElementById('zoom-out').click()"); Sta.DoEvents(600);
                 }
+                // resized: the viewer fits its pages again, but tells the old places
+                foreach (var width in new[] { 560, 1000, 700 })
+                {
+                    w.Width = width; Sta.DoEvents(500);
+                    foreach (var id in new[] { "b5", "b0" })
+                    {
+                        var c = comments.Items.Single(x => x.Id == id);
+                        var found = Done(NativePdfLocator.RevealAsync(pane.Web.Handle, c.Page, c.Target, comments.Pages, CancellationToken.None), "found");
+                        var shown = outline.ShowAsync(found); Sta.WaitUntil(() => shown.IsCompleted, "outlined", 20000);
+                        Assert.True(shown.Result && outline.InPage, $"{width} {id}: {found.Level} {found.Detail} / {outline.Page.LastAnswer}");
+                        Fits($"{width} wide, {id}");
+                        // and a point on the block is on the comment
+                        var frame = Done(outline.Page.WhereAsync(), "frame")!.Value;
+                        var hit = Done(outline.Page.PageAtAsync(new Point(frame.X + frame.Width / 2, frame.Y + frame.Height / 2), comments.Pages), "point");
+                        if (hit is { } h) Assert.Same(c, NativePdfLocator.CommentAt(comments.Items, comments.Pages, h.Page, h.At));
+                        _output.WriteLine($"   {found.Level}, {outline.Page.LastAnswer}, point {hit}");
+                    }
+                }
                 outline.Hide(); Sta.DoEvents(300);
                 Assert.True(Picture().Frame.IsEmpty);
             }

@@ -122,7 +122,7 @@ internal sealed class PdfCommentsFlyout : IDisposable
         (ShownComment, ShownPath) = (comment, path);
         Say("Finding the comment…");
         var cancellation = _reveal = new CancellationTokenSource();
-        RevealTask = RevealAsync(comment, path, cancellation.Token);
+        RevealTask = RevealAsync(comment, path, _panel.InPlace, cancellation.Token);
         CommentShown?.Invoke(comment);
     }
 
@@ -135,7 +135,7 @@ internal sealed class PdfCommentsFlyout : IDisposable
 
     /// <summary>Scrolls the native viewer to the comment and places the card (and, when exact, the outline) by it.
     /// A newer comment, another document or a closed card makes the result obsolete; it is then ignored.</summary>
-    private async Task RevealAsync(PdfComment comment, string path, CancellationToken cancellation)
+    private async Task RevealAsync(PdfComment comment, string path, bool inPlace, CancellationToken cancellation)
     {
         var result = new RevealResult(RevealLevel.Unavailable, null, Rect.Empty, "the native PDF viewer isn't showing this document");
         // chosen before the viewer was there: the comments are read faster than a large PDF is shown
@@ -143,12 +143,22 @@ internal sealed class PdfCommentsFlyout : IDisposable
         if (cancellation.IsCancellationRequested) return;
         if (_pane.ShowsNativePdf && string.Equals(_pane.CurrentPath, path, StringComparison.OrdinalIgnoreCase) && _panel.PageGeometry.Count > 0)
         {
-            NativeScrolling?.Invoke();
-            result = await NativePdfLocator.RevealAsync(_pane.Web.Handle, comment.Page, comment.Target, _panel.PageGeometry, cancellation);
+            if (!inPlace) NativeScrolling?.Invoke();
+            if (_docked && comment.Target is { } target && await Highlight.ShowByLayoutAsync(target, comment.Page, _panel.PageGeometry, bring: !inPlace,
+                () => NativePdfLocator.RevealAsync(_pane.Web.Handle, comment.Page, comment.Target, _panel.PageGeometry, cancellation, move: false)))
+            {
+                if (cancellation.IsCancellationRequested) return;
+                LastReveal = new RevealResult(RevealLevel.Exact, null, Rect.Empty, "by the viewer's layout");
+                Say("");
+                return; // the other side follows by itself when this one has moved
+            }
+            if (cancellation.IsCancellationRequested) return;
+            result = await NativePdfLocator.RevealAsync(_pane.Web.Handle, comment.Page, comment.Target, _panel.PageGeometry, cancellation, move: !inPlace);
         }
         if (cancellation.IsCancellationRequested || !ReferenceEquals(_docked ? ShownComment : Card.Comment, comment) || !string.Equals(ShownPath, path, StringComparison.OrdinalIgnoreCase)) return;
         LastReveal = result;
-        if (result.Level >= RevealLevel.Vertical) NativeScrolled?.Invoke();
+        if (inPlace) { Say(""); if (result.Level >= RevealLevel.Vertical) await Highlight.ShowAsync(result, bring: false); return; } // nothing moves, and the user knows where it is
+        else if (result.Level >= RevealLevel.Vertical) NativeScrolled?.Invoke();
         else _panel.RequestPage(comment); // Compare's page estimate (no-op where page navigation isn't available)
 
         var area = result.Target is { } screen ? ToViewer(screen) : null;
@@ -158,7 +168,11 @@ internal sealed class PdfCommentsFlyout : IDisposable
                 Say("", exact);
                 await Highlight.ShowAsync(result);
                 break;
+            case RevealLevel.Vertical when area != null && await Highlight.ShowAsync(result): // for example on a page wider than the viewer
+                if (!cancellation.IsCancellationRequested) Say("", Highlight.Area.IsEmpty ? null : Highlight.Area);
+                break;
             case RevealLevel.Vertical or RevealLevel.Exact when area is { } band:
+                if (cancellation.IsCancellationRequested) return;
                 // Beside the viewer's right edge at the comment's height; nothing is outlined.
                 Say("Scrolled to the comment. Its horizontal position couldn't be confirmed, so it isn't outlined.",
                     new Rect(Math.Max(0, _pane.ActualWidth - 2), band.Y, 0, band.Height));

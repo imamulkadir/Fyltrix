@@ -1,5 +1,19 @@
 # Installation and update infrastructure progress
 
+## PDF Compare, step D: click in the PDF, and the design on a real screen (2026-12-31)
+
+Status: **Step D complete locally; owner review pending.** Based on `b58878e`. Step E (rename box) and then the full test set are left.
+
+- **Both ways** (owner's wish): a click on a comment in a PDF, on its words or on the small note icon above them, chooses it in the sidebar, which opens if it was hidden. The page doesn't move. This is the one exception to "a click in a PDF doesn't change the active document". Any other click, selecting text and double-clicks change nothing. Only in Compare.
+- **Place of a comment by calculation:** the viewer goes on telling where its pages were before it was resized, until it is scrolled. Compare now works the layout out from the measured size of all pages, in two ways that must agree (`PdfPageOutline.Model`), and only otherwise asks the viewer. Proven in pictures of the real viewer after scrolling, zooming and resizing. No more waiting for the viewer in long documents.
+- **The sidebar takes its room before the PDFs load:** before, they were fitted to the wide window and then cut off at the side.
+- **Seen on the owner's second monitor** with a separate test window (1920 x 1080, 100 %), with copies of two PDFs of the owner and with a sample like the one in the design (Arabic, Bengali, Chinese, Danish, French, German, Italian, Polish). Photographed and measured against both screenshots: the edges of toolbar, headers, tabs, search, list and buttons are within about 2 pixels, colours the same or a few steps apart. The owner's files are byte for byte the same.
+- **Corrected:** text 13 instead of 12, filled green check box, colour of Copy and of the search box, line spacing in the details, and in a narrow sidebar the date ran into the position and Copy fell below Jump.
+- **Keyboard:** all buttons of Compare are reached with Tab, have a ring then, and names for screen readers.
+- **Differences that stay:** the viewer's own toolbar (other buttons in this version of WebView2); the folder button in the headers (chosen by the owner); the line between the PDFs 4 wide instead of 2; selected text in the details is tinted light blue instead of white; the comment icon in Jump. Text is drawn by Windows and differs slightly from the design's font.
+- **Not checked on a screen:** other scaling than 100 %, light theme, a screen reader; clicks with a real mouse (messages were sent to the test window only).
+- **Tests, only related ones:** all passed in the last rounds.
+
 ## PDF Compare, step C: comment details; the outline is part of the page (2026-12-31)
 
 Status: **Step C complete locally; owner review pending.** Based on `071f4b0`. Steps D (visual match, languages, narrow windows, on a screen) and E (rename box) are not started.

@@ -77,7 +77,7 @@ public sealed class CompareWindow : Window, ILookChanged
         // keep Compare above it even when the user activates the directory window.
         Title = "Compare";
         Background = Theme.Brush("Bg1");
-        this.TextSized(12);
+        this.TextSized(13);
         var wa = SystemParameters.WorkArea;
         Width = Math.Min(1700, wa.Width * 0.9);
         Height = Math.Min(1000, wa.Height * 0.88);
@@ -147,6 +147,7 @@ public sealed class CompareWindow : Window, ILookChanged
         _btnComments.Click += (_, _) => ToggleComments();
         DockPanel.SetDock(_btnComments, Dock.Right);
         bar.Children.Add(_btnComments);
+        foreach (var button in new[] { _btnSide, _btnDiff, swap, _btnComments }) Reachable(button);
         foreach (var button in new[] { _btnSide, _btnDiff, swap }) _labels.Add((TextBlock)((StackPanel)button.Content).Children[1]);
 
         _files = new Grid { Margin = new Thickness(8, 0, 8, 0) };
@@ -196,6 +197,7 @@ public sealed class CompareWindow : Window, ILookChanged
             var choose = Theme.SmallButton("\uE838", "", "Choose a different file");
             System.Windows.Automation.AutomationProperties.SetName(choose, "Choose a different file for this side");
             choose.Click += (_, _) => ChooseFile(Side() == 0);
+            Reachable(choose);
             pane.AddHeaderAction(choose);
         }
         body.Children.Add(_sideBySide);
@@ -270,6 +272,8 @@ public sealed class CompareWindow : Window, ILookChanged
         label.Margin = new Thickness(6, 0, 0, 0);
         var change = Theme.SmallButton("\uE838", "", "Choose a different file");
         change.Click += (_, _) => ChooseFile(isLeft);
+        System.Windows.Automation.AutomationProperties.SetName(change, $"Choose a different file for the {(isLeft ? "left" : "right")} side");
+        Reachable(change);
         var dp = new DockPanel { Margin = new Thickness(0, 0, 8, 0) };
         DockPanel.SetDock(change, Dock.Left);
         dp.Children.Add(change);
@@ -305,11 +309,33 @@ public sealed class CompareWindow : Window, ILookChanged
                 if (side == 0 || SyncScrolling) _leftFlyout.Highlight.Moving();
                 if (side == 1 || SyncScrolling) _rightFlyout.Highlight.Moving();
             },
+            Clicked = (side, at) => ClickTask = ChooseAtAsync(side == 0 ? _leftPane : _rightPane, at),
         };
     }
 
-    /// <summary>The active document is the one whose comments the sidebar shows. Only its tab and its header choose it, never a click or
-    /// scrolling in a PDF: the other document can be looked at without losing the place in the comments.</summary>
+    internal Task ClickTask { get; private set; } = Task.CompletedTask;
+
+    /// <summary>A click on a comment in a PDF chooses it, as in the list; the sidebar opens for it. The page doesn't move. A click anywhere
+    /// else changes nothing.</summary>
+    private async Task ChooseAtAsync(PreviewPane pane, Point screen)
+    {
+        int Side() => ReferenceEquals(pane, _leftPane) ? 0 : 1;
+        var comments = _sidebar[Side()].Source;
+        if (!_nativePdf || comments.Comments.Count == 0 || comments.PageGeometry.Count == 0) return;
+        var (all, pages) = (comments.Comments, comments.PageGeometry);
+        var outline = (Side() == 0 ? _leftFlyout : _rightFlyout).Highlight.Page;
+        var area = await NativePdfLocator.PageAreaAsync(pane.Web.Handle, pages);
+        if (area.IsEmpty || !area.Contains(screen)) return;               // the viewer's toolbar
+        var at = await outline.PageAtAsync(new Point(screen.X - area.X, screen.Y - area.Y), pages) ?? await NativePdfLocator.PageAtAsync(pane.Web.Handle, screen, pages);
+        if (_closed || at is not { } place || !ReferenceEquals(all, comments.Comments)) return;
+        if (NativePdfLocator.CommentAt(all, pages, place.Page, place.At) is not { } comment) return;
+        if (!_sidebarShown) ToggleComments();
+        _sidebar.Show(Side());
+        _sidebar[Side()].Choose(comment, inPlace: true);
+    }
+
+    /// <summary>The active document is the one whose comments the sidebar shows. Its tab, its header or a click on one of its
+    /// comments choose it, never another click or scrolling in a PDF: the other document can be looked at without losing the place in the comments.</summary>
     private void ShowActive()
     {
         if (_sidebar == null) return;
@@ -357,13 +383,15 @@ public sealed class CompareWindow : Window, ILookChanged
         ArrangeSidebar();
     }
 
-    /// <summary>The sidebar has a column of its own beside the PDFs. By itself it opens only when there are comments, and gives way when
+    /// <summary>The sidebar has a column of its own beside the PDFs. By itself it is there only when there are comments, and gives way when
     /// the window is too narrow for two readable documents; the button always opens it.</summary>
     private void ArrangeSidebar()
     {
         int count = _leftComments.Comments.Count + _rightComments.Comments.Count;
+        // from the start, not only once the comments are read: a PDF fits its page to the room there is when it is opened
+        bool any = count > 0 || !_leftComments.HasResult || !_rightComments.HasResult;
         double room = ActualWidth > 0 ? ActualWidth : Width;
-        bool show = _nativePdf && _commentsWanted && (_commentsAsked || count > 0 && room >= 2 * PaneGoodWidth + CompareCommentsSidebar.SmallestWidth);
+        bool show = _nativePdf && _commentsWanted && (_commentsAsked || any && room >= 2 * PaneGoodWidth + CompareCommentsSidebar.SmallestWidth);
         _btnComments.Visibility = _nativePdf ? Visibility.Visible : Visibility.Collapsed;
         _btnComments.Background = show ? Theme.Brush("ReviewTint") : System.Windows.Media.Brushes.Transparent;
         ((TextBlock)((StackPanel)_btnComments.Content).Children[0]).Foreground = Theme.Brush(show ? "Review" : "Fg1");
@@ -379,6 +407,15 @@ public sealed class CompareWindow : Window, ILookChanged
         if (_sidebarCol.Width.Value != width) _sidebarCol.Width = new GridLength(width);
         _sidebar.Visibility = _sidebarSplitter.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
         _sidebarShown = show;
+    }
+
+    /// <summary>With the Tab key, too, and then with a ring around it; and with a name for screen readers.</summary>
+    internal static void Reachable(Button button)
+    {
+        button.Focusable = true;
+        button.SetResourceReference(FocusVisualStyleProperty, "FlCardFocus");
+        if (System.Windows.Automation.AutomationProperties.GetName(button).Length == 0 && (button.Content as StackPanel)?.Children.OfType<TextBlock>().LastOrDefault() is { Text.Length: > 1 } label)
+            System.Windows.Automation.AutomationProperties.SetName(button, label.Text);
     }
 
     /// <summary>In a narrow window only the icons stay; their tooltips say what they do.</summary>
