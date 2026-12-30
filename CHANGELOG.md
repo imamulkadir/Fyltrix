@@ -6,6 +6,10 @@ The release workflow uses that exact section as the GitHub release notes.
 
 ## [Unreleased]
 
+## [0.1.21] - 2026-12-31
+
+Comments beside the PDFs you compare, and a better name box when renaming.
+
 ### Changed
 
 - Comparing two PDFs: the comments of both are in a sidebar beside them, which never covers a page. Drag its edge to resize it, or hide it with the Comments button.

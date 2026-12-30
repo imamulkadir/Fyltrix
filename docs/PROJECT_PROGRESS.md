@@ -1,5 +1,14 @@
 # Installation and update infrastructure progress
 
+## Release 0.1.21 prepared (2026-12-31)
+
+Status: **Prepared locally. The owner commits, runs the Release workflow, tags, uploads and publishes** ([RELEASING.md](RELEASING.md)). Based on `83d0c06`.
+
+- **Contents:** the redesigned comments sidebar in PDF Compare, the rename box, and the smaller fixes since 0.1.20; see `CHANGELOG.md`. The README describes the sidebar now.
+- **Checks:** `Set-ReleaseVersion.ps1` and `Test-Release.ps1` passed. The full test set ran once before the version was set (results in the entry below); after it, 67 related app tests, updater 136, packaging 39, installer 10 and release 14: all passed.
+- **Linked scrolling test** (`Native_pdfs_synchronize_both...`): fails now and then on this PC. In 5 more tries each it failed once on this code and twice on the released 0.1.20, so it isn't new. The likely reason was found before 0.1.20: test windows are active for a moment, and a key typed elsewhere on the PC then scrolls the hidden PDF. That would also explain the two `LargeFolderTests` in the entry below, but it isn't proven.
+- **Not built here:** start program and installer; this PC lacks the tools, GitHub builds them.
+
 ## Rename box, and two buttons less in Compare (2026-12-31)
 
 Status: **Complete locally; owner review pending.** Based on `99768d7`. Last step of the Compare redesign and rename specification.
