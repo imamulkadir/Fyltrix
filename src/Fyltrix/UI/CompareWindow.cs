@@ -7,7 +7,7 @@ using Fyltrix.Preview;
 namespace Fyltrix.UI;
 
 /// <summary>Two files next to each other (rendered), or a line-by-line text diff.</summary>
-public sealed class CompareWindow : Window
+public sealed class CompareWindow : Window, ILookChanged
 {
     /// <summary>The same text diff and rendered families this window actually supports; extensions may differ.</summary>
     internal static bool Compatible(string left, string right)
@@ -49,12 +49,28 @@ public sealed class CompareWindow : Window
     private bool _nativePdf, _closed;
     private readonly PdfCommentsPanel _leftComments = new(), _rightComments = new();
     private readonly PdfCommentsFlyout _leftFlyout, _rightFlyout;
+    private readonly AppSettings? _settings;
+    private readonly CompareCommentsSidebar _sidebar;
+    private readonly ColumnDefinition _sidebarCol = new() { Width = new GridLength(0) };
+    private readonly GridSplitter _sidebarSplitter;
+    private readonly Button _btnComments;
+    private readonly TextBlock _commentCount = new() { Margin = new Thickness(8, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
+    private readonly Grid _files;
+    private readonly System.Windows.Shapes.Path _sideIcon = MainWindow.SidesIcon();
+    private readonly List<TextBlock> _labels = new();
+    private bool _commentsWanted, _commentsAsked, _sidebarShown;
+    private double _sidebarWidth;
+    private const double PaneMinWidth = 240, PaneGoodWidth = 320, LabelsFrom = 900;
     private NativePdfWheelMirror? _pdfWheel;
     private NativePdfAccess? _pdfAccess;
     private int _pdfGeneration;
 
-    public CompareWindow(Window owner, string left, string right)
+    public CompareWindow(Window owner, string left, string right, AppSettings? settings = null)
     {
+        _settings = settings;
+        _commentsWanted = settings?.CompareComments ?? true;
+        _sidebarWidth = settings?.CompareCommentsWidth is { } kept && double.IsFinite(kept) ? Math.Clamp(kept, CompareCommentsSidebar.SmallestWidth, 900) : CompareCommentsSidebar.DefaultWidth;
+        Resources = new ResourceDictionary { MergedDictionaries = { Theme.ReviewLook() } };
         _left = left;
         _right = right;
         // Use the opening window for initial placement/lifetime only. WPF ownership would
@@ -65,6 +81,7 @@ public sealed class CompareWindow : Window
         var wa = SystemParameters.WorkArea;
         Width = Math.Min(1700, wa.Width * 0.9);
         Height = Math.Min(1000, wa.Height * 0.88);
+        MinWidth = 640; MinHeight = 360;
         WindowStartupLocation = WindowStartupLocation.CenterScreen;
         ShowInTaskbar = true;
         Icon = AppIcon.ForWindow();
@@ -88,10 +105,13 @@ public sealed class CompareWindow : Window
 
         var root = new DockPanel();
         // ---------- toolbar ----------
-        var bar = new DockPanel { Background = Theme.Brush("Bg2"), Height = 42, LastChildFill = true };
-        var tools = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 8, 0), VerticalAlignment = VerticalAlignment.Center };
+        // left: how to compare; right: the comments of both PDFs; between them, in the text diff, which files these are
+        var bar = new DockPanel { Background = Theme.Brush("Bg2"), Height = 43, LastChildFill = true };
+        var tools = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(10, 0, 8, 0), VerticalAlignment = VerticalAlignment.Center };
         _btnSide = Theme.SmallButton("\uE8A9", "Side by side", "Show both files rendered next to each other");
-        _btnDiff = Theme.SmallButton("\uE8AB", "Text diff", "Line-by-line differences (text, JSON, XML, CSV, code…)");
+        ((StackPanel)_btnSide.Content).Children.RemoveAt(0);
+        ((StackPanel)_btnSide.Content).Children.Insert(0, _sideIcon);
+        _btnDiff = Theme.SmallButton("\uE8A5", "Text diff", "Line-by-line differences (text, JSON, XML, CSV, code…)");
         var swap = Theme.SmallButton("\uE8AB", "Swap", "Swap left and right");
         _btnSide.Click += (_, _) => SetMode(false);
         _btnDiff.Click += (_, _) => SetMode(true);
@@ -109,35 +129,50 @@ public sealed class CompareWindow : Window
             else if (SyncScrolling) _leftPane.RequestScrollReport();
         };
         _syncScroll.Unchecked += (_, _) => _pdfAccess?.EnableSync(false);
-        tools.Children.Add(_syncScroll);
-        tools.Children.Add(_btnSide);
-        tools.Children.Add(_btnDiff);
+        _btnSide.Margin = _btnDiff.Margin = new Thickness(0);
+        tools.Children.Add(new Border { Child = new StackPanel { Orientation = Orientation.Horizontal, Children = { _btnSide, _btnDiff } }, Padding = new Thickness(1),
+            BorderBrush = Theme.Brush("Line"), BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(7), Background = Theme.Brush("Bg1") });
+        tools.Children.Add(new Border { Width = 1, Height = 20, Background = Theme.Brush("Line"), Margin = new Thickness(10, 0, 9, 0) });
         tools.Children.Add(swap);
-        DockPanel.SetDock(tools, Dock.Right);
+        _syncScroll.Margin = new Thickness(12, 0, 12, 0);
+        tools.Children.Add(_syncScroll);
+        DockPanel.SetDock(tools, Dock.Left);
         bar.Children.Add(tools);
 
-        var files = new Grid { Margin = new Thickness(8, 0, 8, 0) };
-        files.ColumnDefinitions.Add(new ColumnDefinition());
-        files.ColumnDefinitions.Add(new ColumnDefinition());
+        _btnComments = Theme.SmallButton("\uE90A", "Comments", "Show or hide the comments of both PDFs");
+        _btnComments.Margin = new Thickness(0, 0, 10, 0);
+        _btnComments.VerticalAlignment = VerticalAlignment.Center;
+        _commentCount.Foreground = Theme.Brush("Fg2");
+        ((StackPanel)_btnComments.Content).Children.Add(_commentCount);
+        _btnComments.Click += (_, _) => ToggleComments();
+        DockPanel.SetDock(_btnComments, Dock.Right);
+        bar.Children.Add(_btnComments);
+        foreach (var button in new[] { _btnSide, _btnDiff, swap }) _labels.Add((TextBlock)((StackPanel)button.Content).Children[1]);
+
+        _files = new Grid { Margin = new Thickness(8, 0, 8, 0) };
+        _files.ColumnDefinitions.Add(new ColumnDefinition());
+        _files.ColumnDefinitions.Add(new ColumnDefinition());
         var lp = FilePicker(_leftLabel, isLeft: true);
         var rp = FilePicker(_rightLabel, isLeft: false);
         Grid.SetColumn(rp, 1);
-        files.Children.Add(lp);
-        files.Children.Add(rp);
-        bar.Children.Add(files);
+        _files.Children.Add(lp);
+        _files.Children.Add(rp);
+        bar.Children.Add(_files);
         DockPanel.SetDock(bar, Dock.Top);
         root.Children.Add(new Border { Child = bar, BorderBrush = Theme.Brush("Line"), BorderThickness = new Thickness(0, 0, 0, 1) });
         DockPanel.SetDock(root.Children[0], Dock.Top);
 
         // ---------- body ----------
         var body = new Grid();
-        _sideBySide.ColumnDefinitions.Add(new ColumnDefinition());
-        _sideBySide.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(5) });
-        _sideBySide.ColumnDefinitions.Add(new ColumnDefinition());
-        var splitter = new GridSplitter { HorizontalAlignment = HorizontalAlignment.Stretch, Background = Theme.Brush("Line") };
+        body.ColumnDefinitions.Add(new ColumnDefinition());
+        body.ColumnDefinitions.Add(_sidebarCol);
+        _sideBySide.ColumnDefinitions.Add(new ColumnDefinition { MinWidth = PaneMinWidth });
+        _sideBySide.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(4) });
+        _sideBySide.ColumnDefinitions.Add(new ColumnDefinition { MinWidth = PaneMinWidth });
+        var splitter = new GridSplitter { HorizontalAlignment = HorizontalAlignment.Stretch, Background = Theme.Brush("Bg0"), Focusable = false };
         Grid.SetColumn(splitter, 1);
-        _leftFlyout = new PdfCommentsFlyout(this, _leftPane, _leftComments, () => _left);
-        _rightFlyout = new PdfCommentsFlyout(this, _rightPane, _rightComments, () => _right);
+        _leftFlyout = new PdfCommentsFlyout(this, _leftPane, _leftComments, () => _left, docked: true);
+        _rightFlyout = new PdfCommentsFlyout(this, _rightPane, _rightComments, () => _right, docked: true);
         Grid.SetColumn(_rightPane, 2);
         _sideBySide.Children.Add(_leftPane);
         _sideBySide.Children.Add(splitter);
@@ -151,8 +186,33 @@ public sealed class CompareWindow : Window
         _rightFlyout.NativeScrolled += () => _pdfAccess?.AlignPeerAfterReveal(1);
         _leftPane.NativePdfLoaded += (_, _) => RefreshPdfAccess(0);
         _rightPane.NativePdfLoaded += (_, _) => RefreshPdfAccess(1);
+        foreach (var (pane, isLeft) in new[] { (_leftPane, true), (_rightPane, false) })
+        {
+            pane.UseCompareHeader(CompareCommentsSidebar.SideIcon(right: !isLeft));
+            var choose = Theme.SmallButton("\uE838", "", "Choose a different file");
+            System.Windows.Automation.AutomationProperties.SetName(choose, $"Choose a different file for the {(isLeft ? "left" : "right")} side");
+            choose.Click += (_, _) => ChooseFile(isLeft);
+            pane.AddHeaderAction(choose);
+            pane.SizeChanged += (_, _) => _pdfAccess?.RefreshGeometry();
+        }
         body.Children.Add(_sideBySide);
         body.Children.Add(_diffPane);
+
+        _sidebar = new CompareCommentsSidebar(_leftComments, _rightComments) { Visibility = Visibility.Collapsed };
+        _sidebar.CollapseButton.Click += (_, _) => { if (_sidebarShown) ToggleComments(); };
+        var sidebarFrame = new Border { Child = _sidebar, BorderBrush = Theme.Brush("Bg0"), BorderThickness = new Thickness(1, 0, 0, 0) };
+        Grid.SetColumn(sidebarFrame, 1);
+        body.Children.Add(sidebarFrame);
+        // inside the sidebar's own edge: nothing of WPF can be drawn or grabbed above a PDF
+        _sidebarSplitter = new GridSplitter { Width = 6, HorizontalAlignment = HorizontalAlignment.Left, Background = System.Windows.Media.Brushes.Transparent, Focusable = false,
+            ResizeBehavior = GridResizeBehavior.PreviousAndCurrent, Visibility = Visibility.Collapsed, ToolTip = "Drag to resize; double-click for the usual width" };
+        _sidebarSplitter.DragCompleted += (_, _) => KeepSidebarWidth(_sidebarCol.ActualWidth);
+        _sidebarSplitter.MouseDoubleClick += (_, e) => { KeepSidebarWidth(CompareCommentsSidebar.DefaultWidth); e.Handled = true; };
+        Grid.SetColumn(_sidebarSplitter, 1);
+        body.Children.Add(_sidebarSplitter);
+        _leftComments.StateChanged += (_, _) => ArrangeSidebar();
+        _rightComments.StateChanged += (_, _) => ArrangeSidebar();
+        SizeChanged += (_, _) => { ArrangeToolbar(); ArrangeSidebar(); };
         root.Children.Add(body);
         Content = root;
 
@@ -199,22 +259,95 @@ public sealed class CompareWindow : Window
         label.TextTrimming = TextTrimming.CharacterEllipsis;
         label.VerticalAlignment = VerticalAlignment.Center;
         label.Margin = new Thickness(6, 0, 0, 0);
-        var change = Theme.SmallButton("\uE8E5", "", "Choose a different file");
-        change.Click += (_, _) =>
-        {
-            var current = isLeft ? _left : _right;
-            var dlg = new Microsoft.Win32.OpenFileDialog { InitialDirectory = Path.GetDirectoryName(current), Title = "Choose a file to compare" };
-            if (dlg.ShowDialog(this) == true)
-            {
-                if (isLeft) _left = dlg.FileName; else _right = dlg.FileName;
-                Reload();
-            }
-        };
+        var change = Theme.SmallButton("\uE838", "", "Choose a different file");
+        change.Click += (_, _) => ChooseFile(isLeft);
         var dp = new DockPanel { Margin = new Thickness(0, 0, 8, 0) };
         DockPanel.SetDock(change, Dock.Left);
         dp.Children.Add(change);
         dp.Children.Add(label);
         return dp;
+    }
+
+    private void ChooseFile(bool isLeft)
+    {
+        var current = isLeft ? _left : _right;
+        var dlg = new Microsoft.Win32.OpenFileDialog { InitialDirectory = Path.GetDirectoryName(current), Title = "Choose a file to compare" };
+        if (dlg.ShowDialog(this) != true) return;
+        if (isLeft) _left = dlg.FileName; else _right = dlg.FileName;
+        Reload();
+    }
+
+    // ------------------------------------------------------------------ comments
+
+    internal CompareCommentsSidebar Sidebar => _sidebar;
+    internal Button CommentsButton => _btnComments;
+    internal bool SidebarShown => _sidebarShown;
+    internal double SidebarWidth => _sidebarCol.Width.Value;
+
+    internal void ToggleComments()
+    {
+        _commentsWanted = _commentsAsked = !_sidebarShown;
+        if (_commentsWanted) { _leftFlyout.ReadAgainIfChanged(); _rightFlyout.ReadAgainIfChanged(); }
+        if (_settings != null) { _settings.CompareComments = _commentsWanted; _settings.Save(); }
+        ArrangeSidebar();
+        if (_sidebarShown) (_sidebar.Active == 0 ? _leftComments : _rightComments).RestorePosition();
+    }
+
+    internal void KeepSidebarWidth(double width)
+    {
+        _sidebarWidth = Math.Clamp(Math.Round(width), CompareCommentsSidebar.SmallestWidth, 900);
+        if (_settings != null) { _settings.CompareCommentsWidth = _sidebarWidth; _settings.Save(); }
+        ArrangeSidebar();
+    }
+
+    /// <summary>The sidebar has a column of its own beside the PDFs. By itself it opens only when there are comments, and gives way when
+    /// the window is too narrow for two readable documents; the button always opens it.</summary>
+    private void ArrangeSidebar()
+    {
+        int count = _leftComments.Comments.Count + _rightComments.Comments.Count;
+        double room = ActualWidth > 0 ? ActualWidth : Width;
+        bool show = _nativePdf && _commentsWanted && (_commentsAsked || count > 0 && room >= 2 * PaneGoodWidth + CompareCommentsSidebar.SmallestWidth);
+        _btnComments.Visibility = _nativePdf ? Visibility.Visible : Visibility.Collapsed;
+        _btnComments.Background = show ? Theme.Brush("ReviewTint") : System.Windows.Media.Brushes.Transparent;
+        ((TextBlock)((StackPanel)_btnComments.Content).Children[0]).Foreground = Theme.Brush(show ? "Review" : "Fg1");
+        _commentCount.Text = _leftComments.HasResult && _rightComments.HasResult ? count.ToString() : "";
+        System.Windows.Automation.AutomationProperties.SetName(_btnComments, $"Comments, {count}, {(show ? "shown" : "hidden")}");
+        _sidebar.Update(0, _left);
+        _sidebar.Update(1, _right);
+        double pane = _commentsAsked ? PaneMinWidth : PaneGoodWidth;
+        double width = show ? Math.Clamp(_sidebarWidth, Math.Min(150, room), Math.Max(150, room - 2 * pane - 24)) : 0;
+        _sidebarCol.MinWidth = show ? Math.Min(width, CompareCommentsSidebar.SmallestWidth) : 0;
+        _sidebarCol.MaxWidth = show ? Math.Max(150, room - 2 * PaneMinWidth - 24) : 0;
+        if (_sidebarCol.Width.Value != width) _sidebarCol.Width = new GridLength(width);
+        _sidebar.Visibility = _sidebarSplitter.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
+        _sidebarShown = show;
+    }
+
+    /// <summary>In a narrow window only the icons stay; their tooltips say what they do.</summary>
+    private void ArrangeToolbar()
+    {
+        var labels = ActualWidth is > 0 and < LabelsFrom ? Visibility.Collapsed : Visibility.Visible;
+        foreach (var label in _labels) label.Visibility = labels;
+    }
+
+    void ILookChanged.LookChanged()
+    {
+        Resources.MergedDictionaries[0] = Theme.ReviewLook();
+        _sidebar.Show(_sidebar.Active);
+        ArrangeSidebar();
+        ShowMode();
+    }
+
+    private void ShowMode()
+    {
+        foreach (var (button, on) in new[] { (_btnSide, !_diffMode), (_btnDiff, _diffMode) })
+        {
+            button.Background = on ? Theme.Brush("Line") : System.Windows.Media.Brushes.Transparent;
+            var colour = Theme.Brush(on ? "Review" : "Fg1");
+            if (button == _btnSide) _sideIcon.Stroke = colour; else ((TextBlock)((StackPanel)button.Content).Children[0]).Foreground = colour;
+            System.Windows.Automation.AutomationProperties.SetItemStatus(button, on ? "Selected" : "");
+        }
+        _files.Visibility = _diffMode ? Visibility.Visible : Visibility.Collapsed; // side by side, each document has its own header
     }
 
     internal void SetMode(bool diff)
@@ -231,8 +364,7 @@ public sealed class CompareWindow : Window
         _rightLabel.Text = Path.GetFileName(_right);
         _rightLabel.ToolTip = _right;
         Title = $"Compare – {Path.GetFileName(_left)}  ↔  {Path.GetFileName(_right)}";
-        _btnSide.Background = _diffMode ? Theme.Brush("Bg2") : Theme.Brush("Sel");
-        _btnDiff.Background = _diffMode ? Theme.Brush("Sel") : Theme.Brush("Bg2");
+        ShowMode();
         _nativePdf = !_diffMode && (FileKinds.KindFor(_left, false) == PreviewKind.Pdf || FileKinds.KindFor(_right, false) == PreviewKind.Pdf);
         _leftPane.ReportsScroll = FileKinds.KindFor(_left, false) != PreviewKind.Pdf;
         _rightPane.ReportsScroll = FileKinds.KindFor(_right, false) != PreviewKind.Pdf;
@@ -256,6 +388,7 @@ public sealed class CompareWindow : Window
         }
         _leftComments.ShowFile(_diffMode ? "" : _left);
         _rightComments.ShowFile(_diffMode ? "" : _right);
+        ArrangeSidebar();
         ConnectPdfAccess();
     }
 

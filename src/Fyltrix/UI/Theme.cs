@@ -160,7 +160,7 @@ public static class Theme
         ["Drop"] = "#668A5A00",   // what is being dragged would go here
     };
 
-    public static Dictionary<string, string> Colors { get; private set; } = Dark;
+    public static Dictionary<string, string> Colors { get; private set; } = Palette(false, Core.ThemeColour.Blue);
     public static bool IsLight { get; private set; }
 
     private static Core.ThemeColour _colour;
@@ -186,7 +186,33 @@ public static class Theme
         };
         var all = new Dictionary<string, string>(light ? Light : Dark);
         if (tones != null) foreach (var (key, value) in tones) all[key] = value;
+        // Comparing: what is active is green in every theme (the owner's choice); the greys lie between those of the theme.
+        all["Review"] = light ? "#0B7A45" : "#41D98A";
+        all["ReviewTint"] = Mix(all["Bg1"], all["Review"], .12);
+        all["Side"] = Mix(all["Bg1"], all["Bg2"], .55);
+        all["SideDetails"] = Mix(all["Bg2"], all["Bg3"], .33);
         return all;
+    }
+
+    private static string Mix(string a, string b, double part)
+    {
+        var (x, y) = ((Color)ColorConverter.ConvertFromString(a), (Color)ColorConverter.ConvertFromString(b));
+        byte M(byte p, byte q) => (byte)Math.Round(p + (q - p) * part);
+        return $"#{M(x.R, y.R):X2}{M(x.G, y.G):X2}{M(x.B, y.B):X2}";
+    }
+
+    private static (Dictionary<string, string> For, Metrics Sizes, ResourceDictionary Look)? _review;
+
+    /// <summary>The styles with the green of comparing in place of the theme's accent, for a window's own resources.</summary>
+    internal static ResourceDictionary ReviewLook()
+    {
+        if (_review is { } made && made.For == Colors && made.Sizes == Metrics.Now) return made.Look;
+        var look = new ResourceDictionary { ["AccentBrush"] = Brush("Review"), ["SelBrush"] = Brush("ReviewTint"), [SystemColors.HighlightBrushKey] = Brush("ReviewTint") };
+        var theme = Colors;
+        Colors = new(theme) { ["Accent"] = theme["Review"], ["Sel"] = theme["ReviewTint"] };
+        try { AddStyles(look); } finally { Colors = theme; }
+        _review = (theme, Metrics.Now, look);
+        return look;
     }
 
     /// <summary>The palette for the preview pages, appended to their style sheet so that they match the window.</summary>
@@ -248,6 +274,16 @@ public static class Theme
         look[SystemColors.MenuBrushKey] = Brush("Bg2");
         look[SystemColors.MenuTextBrushKey] = Brush("Fg1");
 
+        AddStyles(look);
+        // in one step: every open window looks its styles up again only once
+        var all = app.Resources.MergedDictionaries;
+        int at = _look == null ? -1 : all.IndexOf(_look);
+        if (at >= 0) all[at] = look; else all.Add(look);
+        _look = look;
+    }
+
+    private static void AddStyles(ResourceDictionary look)
+    {
         foreach (var snippet in Snippets())
         {
             try
@@ -262,11 +298,6 @@ public static class Theme
                 System.Diagnostics.Debug.WriteLine("Theme snippet failed: " + ex.Message);
             }
         }
-        // in one step: every open window looks its styles up again only once
-        var all = app.Resources.MergedDictionaries;
-        int at = _look == null ? -1 : all.IndexOf(_look);
-        if (at >= 0) all[at] = look; else all.Add(look);
-        _look = look;
     }
 
     private static ResourceDictionary? _look;

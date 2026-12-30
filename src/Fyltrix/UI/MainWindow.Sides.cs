@@ -113,7 +113,7 @@ public sealed partial class MainWindow
     }
 
     /// <summary>A window with a line down the middle; the icon font has nothing that says it.</summary>
-    private static FrameworkElement SidesIcon() => new System.Windows.Shapes.Path
+    internal static System.Windows.Shapes.Path SidesIcon() => new System.Windows.Shapes.Path
     {
         Data = System.Windows.Media.Geometry.Parse("M2.5,1.5 H11.5 A2,2 0 0 1 13.5,3.5 V10.5 A2,2 0 0 1 11.5,12.5 H2.5 A2,2 0 0 1 0.5,10.5 V3.5 A2,2 0 0 1 2.5,1.5 Z M7,1.5 V12.5"),
         Stroke = Theme.Brush("Fg1"), StrokeThickness = 1, Width = 14, Height = 14, VerticalAlignment = VerticalAlignment.Center,

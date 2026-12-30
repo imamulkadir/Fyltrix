@@ -15,7 +15,7 @@ internal sealed class PdfCommentsFlyout : IDisposable
     private readonly PdfCommentsPanel _panel;
     private readonly Func<string> _path;
     private readonly PreviewPane _pane;
-    private readonly bool _hideWhenEmpty;
+    private readonly bool _hideWhenEmpty, _docked;
     internal Button Button { get; }
     internal PdfCommentsPanel Panel => _panel;
     internal Popup Popup { get; }
@@ -35,13 +35,21 @@ internal sealed class PdfCommentsFlyout : IDisposable
     internal event Action<PdfComment>? CommentShown;
 
     /// <param name="hideWhenEmpty">Preview pane: no button for PDFs without comments, so the header stays uncluttered.</param>
-    internal PdfCommentsFlyout(Window window, PreviewPane pane, PdfCommentsPanel panel, Func<string> path, bool hideWhenEmpty = false)
+    /// <param name="docked">Compare: the list is in the window's sidebar. No button and no popup for it, only the card and the outline.</param>
+    internal PdfCommentsFlyout(Window window, PreviewPane pane, PdfCommentsPanel panel, Func<string> path, bool hideWhenEmpty = false, bool docked = false)
     {
+        _docked = docked;
         _window = window; _panel = panel; _path = path; _pane = pane; _hideWhenEmpty = hideWhenEmpty;
         Card = new PdfAnnotationPopup(pane);
-        Highlight = new PdfAnnotationHighlight(pane);
+        Highlight = new PdfAnnotationHighlight(pane, docked ? "Review" : "Accent");
         Card.Popup.Closed += (_, _) => { if (Card.Comment == null) StopReveal(); }; // closed by the user (not re-placed)
         Button = Theme.SmallButton("\uE90A", "Comments", "Show PDF comments");
+        if (docked)
+        {
+            Popup = new Popup();
+            Listen();
+            return;
+        }
         pane.AddHeaderAction(Button);
         var close = Theme.SmallButton("\uE711", "", "Close comments");
         var header = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
@@ -63,25 +71,37 @@ internal sealed class PdfCommentsFlyout : IDisposable
             e.Handled = true; Close(); Button.Focus();
         };
         Popup.Opened += (_, _) => { close.Focus(); _panel.RestorePosition(); };
-        panel.StateChanged += Update;
-        panel.CommentRequested += ShowComment;
-        pane.IsVisibleChanged += PaneVisibilityChanged;
-        window.LocationChanged += CloseOnChange;
-        window.SizeChanged += CloseOnChange;
-        window.StateChanged += CloseOnChange;
+        Listen();
+    }
+
+    private void Listen()
+    {
+        _panel.StateChanged += Update;
+        _panel.CommentRequested += ShowComment;
+        _pane.IsVisibleChanged += PaneVisibilityChanged;
+        _pane.SizeChanged += PaneSizeChanged; // the sidebar opened, or a line between was dragged: the card and outline would be beside it
+        _window.LocationChanged += CloseOnChange;
+        _window.SizeChanged += CloseOnChange;
+        _window.StateChanged += CloseOnChange;
         Update(this, EventArgs.Empty);
+    }
+
+    private void PaneSizeChanged(object sender, SizeChangedEventArgs e) { if (_docked) CloseOnChange(sender, e); }
+
+    /// <summary>Reads the comments again if the file changed since.</summary>
+    internal void ReadAgainIfChanged()
+    {
+        var path = _path();
+        if (_panel.IsCurrent(path)) return;
+        bool navigation = _panel.NavigationAvailable;
+        _panel.ShowFile(path);
+        _panel.NavigationAvailable = navigation;
     }
 
     private void Toggle(object sender, RoutedEventArgs args)
     {
         if (Popup.IsOpen) { Close(); return; }
-        var path = _path();
-        if (!_panel.IsCurrent(path))
-        {
-            bool navigation = _panel.NavigationAvailable;
-            _panel.ShowFile(path); // pick up comments added since the document was read (it changed on disk)
-            _panel.NavigationAvailable = navigation;
-        }
+        ReadAgainIfChanged(); // comments added since the document was read
         Popup.HorizontalOffset = Math.Min(0, Button.ActualWidth - 370);
         Popup.IsOpen = true;
         _ = PrewarmWhenRead();
@@ -206,6 +226,7 @@ internal sealed class PdfCommentsFlyout : IDisposable
         Card.Dispose();
         _panel.CommentRequested -= ShowComment;
         _pane.IsVisibleChanged -= PaneVisibilityChanged;
+        _pane.SizeChanged -= PaneSizeChanged;
         _panel.StopLoading();
         _panel.StateChanged -= Update;
         Button.Click -= Toggle;

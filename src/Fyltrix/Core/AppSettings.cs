@@ -47,6 +47,9 @@ public sealed class AppSettings
     public bool SidebarCollapsed { get; set; }
     public SidebarIconStyle SidebarIcons { get; set; }
     public double PreviewWidth { get; set; } = 560;
+    /// <summary>The comments beside two compared PDFs: shown, and how wide.</summary>
+    public bool CompareComments { get; set; } = true;
+    public double CompareCommentsWidth { get; set; } = 344;
     public bool ShowHidden { get; set; }
     /// <summary>The default view, for folders that have no view of their own (see <see cref="FolderViews"/>): 0 = Details;
     /// 48 / 96 / 160 / 256 = thumbnails at that size. (Before views were per folder this was the one view for everything,

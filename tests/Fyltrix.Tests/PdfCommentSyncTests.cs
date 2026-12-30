@@ -184,12 +184,16 @@ public class PdfCommentSyncTests
                 Sta.WaitUntil(()=>compare.LeftComments.LoadTask.IsCompleted&&compare.RightComments.LoadTask.IsCompleted,"comments loaded");
                 Assert.Equal("Visible left comment",Assert.Single(compare.LeftComments.Comments).Text);
                 Assert.Equal("Left author",compare.LeftComments.Comments[0].Author);
-                Assert.False(compare.LeftCommentsFlyout.Popup.IsOpen);
-                Assert.False(compare.RightCommentsFlyout.Popup.IsOpen);
-                Assert.Equal(Visibility.Visible, compare.LeftCommentsFlyout.Button.Visibility);
-                Assert.Contains(VisualTree.FindDescendants<System.Windows.Controls.TextBlock>(compare.LeftCommentsFlyout.Button),
-                    text => text.Text == "Comments (1)");
-                Assert.Empty(VisualTree.FindDescendants<PdfCommentsPanel>(compare)); // no permanent panel under either PDF
+                // both lists are in the sidebar, one document at a time; nothing above or below the PDFs
+                Assert.True(compare.SidebarShown);
+                Assert.Equal(2,VisualTree.FindDescendants<PdfCommentsPanel>(compare.Sidebar).Count());
+                Assert.True(compare.LeftComments.IsVisible);
+                Assert.False(compare.RightComments.IsVisible);
+                Assert.Contains(VisualTree.FindDescendants<System.Windows.Controls.TextBlock>(compare.CommentsButton),
+                    text => text.Text == (rightComment ? "2" : "1"));
+                compare.Sidebar.Show(1);Sta.DoEvents(50);
+                Assert.False(compare.LeftComments.IsVisible);
+                Assert.True(compare.RightComments.IsVisible);
                 if(rightComment)
                 {
                     Assert.Equal("Different right comment",Assert.Single(compare.RightComments.Comments).Text);
@@ -200,7 +204,7 @@ public class PdfCommentSyncTests
                     Assert.Empty(compare.RightComments.Comments);
                     Assert.Contains("No comments",compare.RightComments.Status);
                 }
-                Sta.Render(compare,"pdf-comments-flyouts-closed");
+                Sta.Render(compare,"compare-sidebar");
             }
             finally{compare.Close();owner.Close();}
         });

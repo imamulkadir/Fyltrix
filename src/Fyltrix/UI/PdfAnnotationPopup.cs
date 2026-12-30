@@ -169,9 +169,9 @@ internal sealed class PdfAnnotationHighlight : IDisposable
     /// <summary>The outlined area relative to the viewer (device-independent units), including padding.</summary>
     internal Rect Area { get; private set; } = Rect.Empty;
 
-    internal PdfAnnotationHighlight(FrameworkElement viewer)
+    internal PdfAnnotationHighlight(FrameworkElement viewer, string colour = "Accent")
     {
-        var accent = Theme.Brush("Accent");
+        var accent = Theme.Brush(colour);
         var fill = accent is SolidColorBrush s ? new SolidColorBrush(Color.FromArgb(0x26, s.Color.R, s.Color.G, s.Color.B)) : Brushes.Transparent;
         _box = new Border { BorderBrush = accent, BorderThickness = new Thickness(2), CornerRadius = new CornerRadius(3), Background = fill, IsHitTestVisible = false };
         _popup = new Popup

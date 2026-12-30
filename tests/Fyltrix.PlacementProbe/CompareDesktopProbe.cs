@@ -39,13 +39,11 @@ internal static class CompareDesktopProbe
         bool tracing = false;
         void SaveState()
         {
-            IntPtr PopupHandle(PdfCommentsFlyout flyout) => flyout.Popup.IsOpen && flyout.Popup.Child != null
-                ? (PresentationSource.FromVisual(flyout.Popup.Child) as HwndSource)?.Handle ?? IntPtr.Zero : IntPtr.Zero;
             File.WriteAllText(Path.Combine(control,"state.json"), JsonSerializer.Serialize(new
             {
                 processId = Environment.ProcessId, left = compare.LeftPane.Web.Handle.ToInt64(), right = compare.RightPane.Web.Handle.ToInt64(),
                 leftComments = compare.LeftComments.Comments, rightComments = compare.RightComments.Comments,
-                leftPopup = PopupHandle(compare.LeftCommentsFlyout).ToInt64(), rightPopup = PopupHandle(compare.RightCommentsFlyout).ToInt64(),
+                sidebar = compare.SidebarShown, sidebarDocument = compare.Sidebar.Active,
                 sync = compare.SyncScrolling, ready = compare.SyncScrollCheck.IsEnabled,
                 forwarded = compare.PdfWheel?.ForwardedCount, dispatchMs = compare.PdfWheel?.LastDispatchMilliseconds,
                 leftRouting = compare.LeftPane.HasNativePdfInput, rightRouting = compare.RightPane.HasNativePdfInput,
@@ -61,9 +59,9 @@ internal static class CompareDesktopProbe
             handled = true;
             switch (parameter.ToInt32())
             {
-                case 2: compare.LeftCommentsFlyout.Button.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Button.ClickEvent)); break;
-                case 3: compare.RightCommentsFlyout.Button.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Button.ClickEvent)); break;
-                case 4: compare.LeftCommentsFlyout.Close(); compare.RightCommentsFlyout.Close(); break;
+                case 2: compare.Sidebar.Show(0); break;
+                case 3: compare.Sidebar.Show(1); break;
+                case 4: compare.ToggleComments(); break;
                 case 5: compare.SyncScrolling = false; break;
                 case 6: compare.SyncScrolling = true; break;
                 case 7: compare.LeftPane.Web.CoreWebView2.Reload(); break;

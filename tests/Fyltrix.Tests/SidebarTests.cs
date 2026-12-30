@@ -390,7 +390,7 @@ public class SidebarTests
                 w.AnimationsEnabled = () => false;
                 List<string> Colours() => w.SidebarRows("Quick access").Select(r => Hex(r.Brush)).ToList();
                 Assert.Equal(SidebarIconStyle.ThemeColour, w.Settings.SidebarIcons);
-                Assert.InRange(Colours().Distinct().Count(), 1, 2); // the accent, and Home
+                Assert.Equal(Hex(Theme.Brush("Accent")), Assert.Single(Colours().Distinct())); // all of them, also Home
 
                 // chosen in Settings, applied on Save
                 var dialog = new SettingsPage(w, w.Settings, templates: new List<Core.Templates.FileTemplate>(), host: w.SettingsHostFor());

@@ -1,5 +1,19 @@
 # Installation and update infrastructure progress
 
+## PDF Compare, step A: comments in a sidebar (2026-12-31)
+
+Status: **Step A complete locally; owner review pending.** Based on `8b95f17`. The owner's design (two screenshots) is built in five steps: A layout, B tabs and list, C details, D visual match and languages, E rename box. B to E are not started.
+
+- **Sidebar:** `CompareCommentsSidebar.cs`, a column of its own at the right, 344 wide, resizable (at least 240) and collapsible. It never covers a PDF. By itself it opens only when there are comments, and gives way in a window narrower than 880; the Comments button always opens it. Width and open or closed are remembered: `CompareComments`, `CompareCommentsWidth` (new settings; none renamed or removed).
+- **In it for now** the two lists as they were, one at a time behind a tab. Steps B and C replace them. Choosing a comment still shows the card and the outline.
+- **Toolbar:** Side by side / Text diff, Swap, Sync scrolling at the left; Comments with the number of both PDFs at the right. File names are in the PDFs' headers; there, a folder button chooses a different file. The text diff has no such headers, so names and choosing stay in the toolbar. Below 900 only icons, with tooltips.
+- **Green in Compare in every theme** (the owner's choice), with the greys of the chosen theme: `Theme.ReviewLook`, four new colours. The owner's Amber theme gives the greys of the screenshots.
+- **Kept:** the Preview pane has its Comments button and popup as before. One test demanded that Compare has no permanent comments panel (decision of 2026-11-03); it now checks the sidebar, which replaces that decision.
+- **Home icon:** with sidebar icons in the theme's colour, Home was always grey. It now has that colour, also in its tab.
+- **Tests:** at the owner's request only related ones until all steps are done: 126 of 126 (PDF compare and comments, preview recovery, sidebar, settings, themes): seven new, two changed. Pictures without the documents in all six themes: the PDF viewer can't be captured off-screen.
+- **Visual verification on a screen: NOT VERIFIED,** planned for step D, where the owner allowed a test window.
+- **Differences from the screenshots so far:** no active look of the PDF headers yet (B); the line between the PDFs is 4 wide instead of 2, so that it can be grabbed.
+
 ## Linked scrolling of PDFs is ready at once (2026-12-31)
 
 Status: **Complete locally; owner review pending.** Based on `6dd1e1f`, for the version after 0.1.20.

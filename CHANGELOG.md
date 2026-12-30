@@ -6,8 +6,14 @@ The release workflow uses that exact section as the GitHub release notes.
 
 ## [Unreleased]
 
+### Changed
+
+- Comparing two PDFs: the comments of both are in a sidebar beside them, which never covers a page. Drag its edge to resize it, or hide it with the Comments button.
+- What is active while comparing is green in every theme.
+
 ### Fixed
 
+- With sidebar icons in the theme's colour, Home follows the colour, too.
 - Comparing two PDFs: linked scrolling is ready much sooner when you open a comparison right after closing another.
 - Choosing a comment right after a PDF was opened finds it more reliably.
 

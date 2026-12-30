@@ -116,6 +116,14 @@ internal sealed class PdfCommentsPanel : DockPanel
         _comments.SelectionChanged += (_, _) => { if (_comments.SelectedItem is PdfComment selected) _keepId = selected.Id; };
     }
 
+    /// <summary>In a sidebar: as high as there is room, below a tab that already names the document.</summary>
+    internal void Docked()
+    {
+        Height = double.NaN;
+        _heading.Visibility = Visibility.Collapsed;
+        Background = _comments.Background = Theme.Brush("Side");
+    }
+
     /// <summary>Shows a comment (its card finds and reveals it in the native viewer).</summary>
     internal void Request(PdfComment comment)
     {

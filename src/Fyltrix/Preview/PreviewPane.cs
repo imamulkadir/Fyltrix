@@ -32,6 +32,7 @@ public sealed class PreviewPane : Grid, ILookChanged
     private readonly TextBlock _infoTitle = new();
     private readonly TextBlock _infoText = new();
     private readonly TextBlock _title = new();
+    private readonly DockPanel _header = new() { Height = 42, Background = Theme.Brush("Bg1"), LastChildFill = true };
     private readonly StackPanel _actions = new() { Orientation = Orientation.Horizontal };
     private readonly Button _btnSlideText, _btnScripts, _btnUnblock, _btnDownload, _btnOpen, _btnPopOut, _btnRetry;
 
@@ -92,6 +93,15 @@ public sealed class PreviewPane : Grid, ILookChanged
     internal bool HasNativePdfInput => _hostInputEnabled && _currentKind == PreviewKind.Pdf;
     /// <summary>The native PDF viewer is showing <see cref="CurrentPath"/> (so its page layout can be read).</summary>
     internal bool ShowsNativePdf => _ready && !_failed && _currentKind == PreviewKind.Pdf && _currentPath != null && _web.Visibility == Visibility.Visible;
+    /// <summary>Compare: a lower header, with a sign for the side.</summary>
+    internal void UseCompareHeader(UIElement side)
+    {
+        _header.Height = 34;
+        DockPanel.SetDock(side, Dock.Left);
+        ((FrameworkElement)side).Margin = new Thickness(14, 0, 0, 0);
+        _header.Children.Insert(_header.Children.IndexOf(_title), side);
+    }
+
     internal void AddHeaderAction(Button button) => _actions.Children.Insert(0, button);
 
     public PreviewPane(bool showHeader = true, bool showPopOut = true, bool nativePdfInput = false)
@@ -129,7 +139,7 @@ public sealed class PreviewPane : Grid, ILookChanged
         if (showPopOut) _actions.Children.Add(_btnPopOut);
         _actions.Margin = new Thickness(0, 0, 6, 0);
 
-        var header = new DockPanel { Height = 42, Background = Theme.Brush("Bg1"), LastChildFill = true };
+        var header = _header;
         DockPanel.SetDock(_actions, Dock.Right);
         header.Children.Add(_actions);
         header.Children.Add(_title);

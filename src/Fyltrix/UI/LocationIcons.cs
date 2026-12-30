@@ -4,7 +4,7 @@ namespace Fyltrix.UI;
 
 /// <summary>
 /// The one icon (Segoe Fluent glyph + theme brush) for each place, so Quick Access, Favourites, tabs and This PC agree:
-/// Desktop, Downloads, Documents, Pictures, Music and Videos keep their own icons, drives the drive icon, This PC the PC
+/// Home, Desktop, Downloads, Documents, Pictures, Music and Videos keep their own icons, drives the drive icon, This PC the PC
 /// icon, and any other folder the standard folder icon — all in the Quick Access colour (Accent).
 /// </summary>
 public static class LocationIcons
@@ -33,11 +33,11 @@ public static class LocationIcons
     public static IReadOnlyList<Place> QuickAccess()
     {
         var list = new List<Place>();
-        void Add(string name, string? path, string glyph, string brush = Brush)
+        void Add(string name, string? path, string glyph)
         {
-            if (!string.IsNullOrEmpty(path) && Directory.Exists(path)) list.Add(new Place(name, path, glyph, brush));
+            if (!string.IsNullOrEmpty(path) && Directory.Exists(path)) list.Add(new Place(name, path, glyph, Brush));
         }
-        Add("Home", Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), G(0xE80F), "Fg2");
+        Add("Home", Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), G(0xE80F));
         Add("Desktop", Environment.GetFolderPath(Environment.SpecialFolder.Desktop), G(0xE7F4));
         Add("Downloads", AppSettings.DownloadsFolder, G(0xE896));
         Add("Documents", Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), G(0xE8A5));

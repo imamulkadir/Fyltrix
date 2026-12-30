@@ -1557,7 +1557,7 @@ public sealed partial class MainWindow : Window, IFolderHost, ILookChanged
         var files = View.SelectedItems.Where(i => !i.IsDirectory).Select(i => i.FullPath).ToList();
         string left = files[0], right = files[1];
 
-        var w = new CompareWindow(this, left, right);
+        var w = new CompareWindow(this, left, right, Settings);
         _compareWindows.Add(w);
         w.Closed += (_, _) => _compareWindows.Remove(w);
         w.Show();
