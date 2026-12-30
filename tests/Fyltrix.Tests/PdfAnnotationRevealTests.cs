@@ -72,6 +72,18 @@ public class PdfAnnotationRevealTests
         return (w, pane);
     }
 
+    /// <summary>A question to a viewer that is being closed can hang for half a minute.</summary>
+    [Fact]
+    public async Task A_search_that_hangs_holds_up_no_other()
+    {
+        using var never = new ManualResetEventSlim();
+        var stuck = NativePdfAccess.OnWorker(() => never.Wait(20000));
+        Assert.Equal(7, await NativePdfAccess.OnWorker(() => 7).WaitAsync(TimeSpan.FromSeconds(10)));
+        Assert.False(stuck.IsCompleted);
+        never.Set();
+        await stuck;
+    }
+
     [Fact]
     public void Pages_out_of_view_without_a_position_do_not_hide_the_page_with_the_comment()
     {
@@ -165,10 +177,8 @@ public class PdfAnnotationRevealTests
         Sta.Run(() =>
         {
             var w = MainWindowUiTests.OpenWindow(t, t.Path, s => s.PreviewVisible = true);
-            var saved = PdfAnnotationHighlight.Duration;
             try
             {
-                PdfAnnotationHighlight.Duration = TimeSpan.FromMilliseconds(800);
                 var flyout = w.PreviewCommentsForTest;
                 var preview = w.PreviewForTest;
                 preview.Show(pdf, delayMs: 0);
@@ -191,7 +201,8 @@ public class PdfAnnotationRevealTests
                 // The card is beside the outline (to its right, or to its left when there is no room).
                 double cardLeft = flyout.Card.Popup.HorizontalOffset;
                 Assert.True(cardLeft >= area.Right - 4 || cardLeft + PdfAnnotationPopup.CardWidth <= area.Left + 4, $"card {cardLeft} vs outline {area}");
-                Sta.WaitUntil(() => !flyout.Highlight.IsShown, "outline removed after a moment", 5000);
+                Sta.DoEvents(3500);
+                Assert.True(flyout.Highlight.IsVisible); // it stays; before, it went after two and a half seconds
 
                 // Another file: card, outline and any pending reveal are gone.
                 flyout.Panel.Request(top);
@@ -199,7 +210,7 @@ public class PdfAnnotationRevealTests
                 Assert.False(flyout.Card.Popup.IsOpen);
                 Assert.False(flyout.Highlight.IsShown);
             }
-            finally { PdfAnnotationHighlight.Duration = saved; w.Close(); }
+            finally { w.Close(); }
         });
     }
 

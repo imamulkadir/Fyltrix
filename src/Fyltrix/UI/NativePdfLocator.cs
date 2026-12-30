@@ -20,7 +20,12 @@ internal enum RevealLevel
 
 /// <param name="Target">Where the comment is on screen (physical pixels) after scrolling; set for Vertical and Exact.</param>
 /// <param name="Viewport">The native document viewport on screen (physical pixels).</param>
-internal sealed record RevealResult(RevealLevel Level, Rect? Target, Rect Viewport, string Detail);
+internal sealed record RevealResult(RevealLevel Level, Rect? Target, Rect Viewport, string Detail)
+{
+    /// <summary>After an exact reveal: where the comment and the viewer's page area are now, as exactly; null while the comment is out
+    /// of view or its place isn't certain. For the accessibility thread only.</summary>
+    internal Func<(Rect Comment, Rect Viewport)?>? Where { get; init; }
+}
 
 /// <summary>
 /// Locates and reveals a PDF annotation in the native WebView2 PDF viewer through public UI Automation only
@@ -122,17 +127,27 @@ internal static class NativePdfLocator
         if (!verticallyVisible)
             return new(RevealLevel.Page, null, viewport, $"comment not confirmed in view (centre {centreY:0}, viewport {viewport.Top:0}–{viewport.Bottom:0}, page top {pageRect.Top:0}, scrolled {scroll.Current.VerticalScrollPercent:0.0}% of view {scroll.Current.VerticalViewSize:0.0}%)");
 
-        // Horizontal bounds are trusted only when the page sits where the viewer lays out a page that fits:
-        // centred in the viewport (allowing for a vertical scrollbar). Otherwise (zoomed wider than the viewer, or
-        // bounds that haven't caught up with a resize) only the vertical position is used.
-        double content_width = viewport.Width;
-        double offCentre = Math.Abs(pageRect.Left + pageRect.Width / 2 - (viewport.Left + viewport.Width / 2));
-        bool centred = pageRect.Width <= content_width && offCentre <= Math.Max(12, viewport.Width * 0.02);
+        bool centred = IsCentred(pageRect, viewport);
         bool horizontallyVisible = shown.Right > viewport.Left && shown.Left < viewport.Right;
-        return centred && horizontallyVisible
-            ? new(RevealLevel.Exact, shown, viewport, "exact")
-            : new(RevealLevel.Vertical, shown, viewport, centred ? "comment outside the visible width" : "page horizontal position not confirmed");
+        if (!centred || !horizontallyVisible)
+            return new(RevealLevel.Vertical, shown, viewport, centred ? "comment outside the visible width" : "page horizontal position not confirmed");
+        return new(RevealLevel.Exact, shown, viewport, "exact")
+        {
+            Where = () =>
+            {
+                var (area, sheet) = (layout.Document.Current.BoundingRectangle, layout.PageRect(page));
+                if (area.IsEmpty || sheet.IsEmpty || !IsCentred(sheet, area) || !PdfAnnotationGeometry.MatchesAspect(geometry, sheet.Width, sheet.Height, 0.03)) return null;
+                var at = PdfAnnotationGeometry.ToDisplay(geometry, annotation, sheet);
+                return at.IntersectsWith(area) ? (at, area) : null;
+            },
+        };
     }
+
+    /// <summary>Horizontal bounds are trusted only when the page sits where the viewer lays out a page that fits: centred in the
+    /// viewport (allowing for a vertical scrollbar). Otherwise (zoomed wider than the viewer, or bounds that haven't caught up with a
+    /// resize) only the vertical position is used.</summary>
+    private static bool IsCentred(Rect page, Rect viewport) => page.Width <= viewport.Width
+        && Math.Abs(page.Left + page.Width / 2 - (viewport.Left + viewport.Width / 2)) <= Math.Max(12, viewport.Width * 0.02);
 
     /// <summary>Bounded wait until the page's on-screen position is the same on consecutive reads.</summary>
     private static void WaitUntilStill(Layout layout, int page, CancellationToken cancellation)

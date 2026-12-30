@@ -40,9 +40,9 @@ internal sealed class PdfCommentsFlyout : IDisposable
     {
         _docked = docked;
         _window = window; _panel = panel; _path = path; _pane = pane; _hideWhenEmpty = hideWhenEmpty;
-        Card = new PdfAnnotationPopup(pane);
+        Card = new PdfAnnotationPopup(pane) { TakesFocus = !docked };
         Highlight = new PdfAnnotationHighlight(pane, docked ? "Review" : "Accent");
-        Card.Popup.Closed += (_, _) => { if (Card.Comment == null) StopReveal(); }; // closed by the user (not re-placed)
+        Card.Popup.Closed += (_, _) => { if (Card.Comment == null && !_docked) StopReveal(); }; // closed by the user (not re-placed); beside a list the outline stays
         Button = Theme.SmallButton("\uE90A", "Comments", "Show PDF comments");
         if (docked)
         {
@@ -124,6 +124,9 @@ internal sealed class PdfCommentsFlyout : IDisposable
     private async Task RevealAsync(PdfComment comment, string path, CancellationToken cancellation)
     {
         var result = new RevealResult(RevealLevel.Unavailable, null, Rect.Empty, "the native PDF viewer isn't showing this document");
+        // chosen before the viewer was there: the comments are read faster than a large PDF is shown
+        for (int i = 0; i < 100 && !_pane.ShowsNativePdf && !cancellation.IsCancellationRequested && string.Equals(_pane.CurrentPath, path, StringComparison.OrdinalIgnoreCase); i++) await Task.Delay(80);
+        if (cancellation.IsCancellationRequested) return;
         if (_pane.ShowsNativePdf && string.Equals(_pane.CurrentPath, path, StringComparison.OrdinalIgnoreCase) && _panel.PageGeometry.Count > 0)
         {
             NativeScrolling?.Invoke();
@@ -139,7 +142,7 @@ internal sealed class PdfCommentsFlyout : IDisposable
         {
             case RevealLevel.Exact when area is { } exact:
                 Card.Show(comment, path, exact);
-                Highlight.Show(exact);
+                Highlight.Show(result.Target!.Value, result.Viewport, result.Where);
                 break;
             case RevealLevel.Vertical or RevealLevel.Exact when area is { } band:
                 // Beside the viewer's right edge at the comment's height; nothing is outlined.
@@ -215,7 +218,15 @@ internal sealed class PdfCommentsFlyout : IDisposable
         if (Button.Visibility != Visibility.Visible) Close();
     }
 
-    private void CloseOnChange(object? sender, EventArgs args) { Close(); StopReveal(); Card.Close(); }
+    private void CloseOnChange(object? sender, EventArgs args)
+    {
+        Close();
+        if (!_docked) StopReveal(); // beside a list the outline stays, and finds its new place
+        Card.Close();
+    }
+
+    /// <summary>The documents changed sides or the sidebar went: the card would be at the wrong place.</summary>
+    internal void CloseCard() => Card.Close();
     internal void Close() => Popup.IsOpen = false;
 
     public void Dispose()

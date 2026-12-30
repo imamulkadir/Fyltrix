@@ -93,13 +93,33 @@ public sealed class PreviewPane : Grid, ILookChanged
     internal bool HasNativePdfInput => _hostInputEnabled && _currentKind == PreviewKind.Pdf;
     /// <summary>The native PDF viewer is showing <see cref="CurrentPath"/> (so its page layout can be read).</summary>
     internal bool ShowsNativePdf => _ready && !_failed && _currentKind == PreviewKind.Pdf && _currentPath != null && _web.Visibility == Visibility.Visible;
-    /// <summary>Compare: a lower header, with a sign for the side.</summary>
-    internal void UseCompareHeader(UIElement side)
+    private UI.SideSign? _sideSign;
+    private Border? _activeLine;
+    /// <summary>Compare: the header was clicked, beside its buttons.</summary>
+    internal event Action? HeaderClicked;
+
+    /// <summary>Compare: a lower header with a sign for the side, which shows whether this is the document being worked on.</summary>
+    internal void UseCompareHeader(bool right)
     {
-        _header.Height = 34;
-        DockPanel.SetDock(side, Dock.Left);
-        ((FrameworkElement)side).Margin = new Thickness(14, 0, 0, 0);
-        _header.Children.Insert(_header.Children.IndexOf(_title), side);
+        _header.Height = 36;
+        _sideSign = new UI.SideSign(right) { Margin = new Thickness(14, 0, 0, 0) };
+        DockPanel.SetDock(_sideSign, Dock.Left);
+        _activeLine = new Border { Height = 2 };
+        DockPanel.SetDock(_activeLine, Dock.Top);
+        _header.Children.Insert(0, _activeLine);
+        _header.Children.Insert(_header.Children.IndexOf(_title), _sideSign);
+        _header.MouseLeftButtonDown += (_, e) => { HeaderClicked?.Invoke(); e.Handled = true; };
+    }
+
+    /// <param name="active">Null where there is nothing to choose (files without comments).</param>
+    internal void ShowCompareSide(bool right, bool? active)
+    {
+        if (_sideSign == null) return;
+        _sideSign.Right = right;
+        _sideSign.Paint(active == true ? "Review" : "Fg2");
+        _activeLine!.Background = active == true ? Theme.Brush("Review") : Brushes.Transparent;
+        _header.Background = Theme.Brush(active == true ? "ReviewTint" : "Bg1");
+        _title.Foreground = Theme.Brush(active == false ? "Fg2" : "Fg1");
     }
 
     internal void AddHeaderAction(Button button) => _actions.Children.Insert(0, button);

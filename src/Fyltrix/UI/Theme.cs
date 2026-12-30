@@ -189,6 +189,7 @@ public static class Theme
         // Comparing: what is active is green in every theme (the owner's choice); the greys lie between those of the theme.
         all["Review"] = light ? "#0B7A45" : "#41D98A";
         all["ReviewTint"] = Mix(all["Bg1"], all["Review"], .12);
+        all["ReviewRow"] = Mix(all["Line"], all["Review"], .04);
         all["Side"] = Mix(all["Bg1"], all["Bg2"], .55);
         all["SideDetails"] = Mix(all["Bg2"], all["Bg3"], .33);
         return all;

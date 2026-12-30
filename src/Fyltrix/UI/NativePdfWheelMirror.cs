@@ -14,6 +14,8 @@ internal sealed class NativePdfWheelMirror : IDisposable
     private readonly Func<bool> _enabled;
     private readonly double[] _residue = new double[2];
     private bool _forwarding, _disposed;
+    /// <summary>The user turns the wheel or presses a key in this viewer: its page may move now.</summary>
+    internal Action<int>? Moves;
     internal int ForwardedCount { get; private set; }
     internal double LastDispatchMilliseconds { get; private set; }
 
@@ -46,7 +48,11 @@ internal sealed class NativePdfWheelMirror : IDisposable
     {
         if (_disposed || _forwarding || handled) return;
         bool wheel = PlainWheel(message.message, message.wParam);
-        if (!wheel && !InterruptsWheel(message.message, message.wParam) || !_enabled()) return;
+        if (!wheel && !InterruptsWheel(message.message, message.wParam)) return;
+        if (Moves != null && (wheel || message.message == 0x0100))
+            for (int side = 0; side < 2; side++)
+                if (_panes[side].HasNativePdfInput && IsChild(_panes[side].Web.Handle, message.hwnd)) Moves(side);
+        if (!_enabled()) return;
         var access = _access();
         if (access == null) return;
         for (int source = 0; source < 2; source++)

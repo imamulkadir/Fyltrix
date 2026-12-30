@@ -38,8 +38,8 @@ public sealed class CompareWindow : Window, ILookChanged
         catch { return false; }
     }
     private string _left, _right;
-    private readonly PreviewPane _leftPane = new(showHeader: true, showPopOut: false, nativePdfInput: true);
-    private readonly PreviewPane _rightPane = new(showHeader: true, showPopOut: false, nativePdfInput: true);
+    private PreviewPane _leftPane = new(showHeader: true, showPopOut: false, nativePdfInput: true);
+    private PreviewPane _rightPane = new(showHeader: true, showPopOut: false, nativePdfInput: true);
     private readonly PreviewPane _diffPane = new(showHeader: false, showPopOut: false);
     private readonly Grid _sideBySide = new();
     private readonly Button _btnSide, _btnDiff;
@@ -47,8 +47,8 @@ public sealed class CompareWindow : Window, ILookChanged
     private readonly CheckBox _syncScroll;
     private bool _diffMode;
     private bool _nativePdf, _closed;
-    private readonly PdfCommentsPanel _leftComments = new(), _rightComments = new();
-    private readonly PdfCommentsFlyout _leftFlyout, _rightFlyout;
+    private PdfCommentsPanel _leftComments = new(), _rightComments = new();
+    private PdfCommentsFlyout _leftFlyout, _rightFlyout;
     private readonly AppSettings? _settings;
     private readonly CompareCommentsSidebar _sidebar;
     private readonly ColumnDefinition _sidebarCol = new() { Width = new GridLength(0) };
@@ -95,7 +95,7 @@ public sealed class CompareWindow : Window, ILookChanged
         Loaded += (_, _) => PlaceInitially(); // after the destination monitor's DPI has been applied
         Loaded += (_, _) =>
         {
-            _pdfWheel ??= new NativePdfWheelMirror(_leftPane, _rightPane, () => _pdfAccess, () => _nativePdf && SyncScrolling);
+            MirrorWheel();
             ConnectPdfAccess();
         };
         LocationChanged += (_, _) => _pdfAccess?.RefreshGeometry();
@@ -115,7 +115,7 @@ public sealed class CompareWindow : Window, ILookChanged
         var swap = Theme.SmallButton("\uE8AB", "Swap", "Swap left and right");
         _btnSide.Click += (_, _) => SetMode(false);
         _btnDiff.Click += (_, _) => SetMode(true);
-        swap.Click += (_, _) => { (_left, _right) = (_right, _left); Reload(); };
+        swap.Click += (_, _) => Swap();
         // side by side: scrolling one file scrolls the other to the same place (the text diff is one table, so it always does)
         _syncScroll = new CheckBox
         {
@@ -171,34 +171,38 @@ public sealed class CompareWindow : Window, ILookChanged
         _sideBySide.ColumnDefinitions.Add(new ColumnDefinition { MinWidth = PaneMinWidth });
         var splitter = new GridSplitter { HorizontalAlignment = HorizontalAlignment.Stretch, Background = Theme.Brush("Bg0"), Focusable = false };
         Grid.SetColumn(splitter, 1);
-        _leftFlyout = new PdfCommentsFlyout(this, _leftPane, _leftComments, () => _left, docked: true);
-        _rightFlyout = new PdfCommentsFlyout(this, _rightPane, _rightComments, () => _right, docked: true);
+        PdfCommentsFlyout Flyout(PreviewPane pane, PdfCommentsPanel comments) => new(this, pane, comments, () => ReferenceEquals(pane, _leftPane) ? _left : _right, docked: true);
+        _leftFlyout = Flyout(_leftPane, _leftComments);
+        _rightFlyout = Flyout(_rightPane, _rightComments);
         Grid.SetColumn(_rightPane, 2);
         _sideBySide.Children.Add(_leftPane);
         _sideBySide.Children.Add(splitter);
         _sideBySide.Children.Add(_rightPane);
-        _leftComments.PageRequested += (page, heights) => _pdfAccess?.GoToPage(0, page, heights);
-        _rightComments.PageRequested += (page, heights) => _pdfAccess?.GoToPage(1, page, heights);
-        // A comment reveal scrolled one side natively: the other side follows under the usual sync rules.
-        _leftFlyout.NativeScrolling += () => _pdfAccess?.PreferNativeInput(0);
-        _rightFlyout.NativeScrolling += () => _pdfAccess?.PreferNativeInput(1);
-        _leftFlyout.NativeScrolled += () => _pdfAccess?.AlignPeerAfterReveal(0);
-        _rightFlyout.NativeScrolled += () => _pdfAccess?.AlignPeerAfterReveal(1);
-        _leftPane.NativePdfLoaded += (_, _) => RefreshPdfAccess(0);
-        _rightPane.NativePdfLoaded += (_, _) => RefreshPdfAccess(1);
-        foreach (var (pane, isLeft) in new[] { (_leftPane, true), (_rightPane, false) })
+        // Viewer, comments and card belong to a document and change sides with it: which side it is on is looked up each time.
+        foreach (var (pane, comments, flyout) in new[] { (_leftPane, _leftComments, _leftFlyout), (_rightPane, _rightComments, _rightFlyout) })
         {
-            pane.UseCompareHeader(CompareCommentsSidebar.SideIcon(right: !isLeft));
-            var choose = Theme.SmallButton("\uE838", "", "Choose a different file");
-            System.Windows.Automation.AutomationProperties.SetName(choose, $"Choose a different file for the {(isLeft ? "left" : "right")} side");
-            choose.Click += (_, _) => ChooseFile(isLeft);
-            pane.AddHeaderAction(choose);
+            int Side() => ReferenceEquals(pane, _leftPane) ? 0 : 1;
+            comments.PageRequested += (page, heights) => _pdfAccess?.GoToPage(Side(), page, heights);
+            // A comment reveal scrolled one side natively: the other side follows under the usual sync rules.
+            flyout.NativeScrolling += () => _pdfAccess?.PreferNativeInput(Side());
+            flyout.NativeScrolled += () => _pdfAccess?.AlignPeerAfterReveal(Side());
+            comments.StateChanged += (_, _) => ArrangeSidebar();
+            pane.NativePdfLoaded += (_, _) => RefreshPdfAccess(Side());
+            pane.Scrolled += (_, p) => { if (SyncScrolling) (Side() == 0 ? _rightPane : _leftPane).ScrollTo(p); };
+            pane.EscapePressed += (_, _) => Close();
             pane.SizeChanged += (_, _) => _pdfAccess?.RefreshGeometry();
+            pane.UseCompareHeader(right: Side() == 1);
+            pane.HeaderClicked += () => { if (_nativePdf) _sidebar!.Show(Side()); };
+            var choose = Theme.SmallButton("\uE838", "", "Choose a different file");
+            System.Windows.Automation.AutomationProperties.SetName(choose, "Choose a different file for this side");
+            choose.Click += (_, _) => ChooseFile(Side() == 0);
+            pane.AddHeaderAction(choose);
         }
         body.Children.Add(_sideBySide);
         body.Children.Add(_diffPane);
 
-        _sidebar = new CompareCommentsSidebar(_leftComments, _rightComments) { Visibility = Visibility.Collapsed };
+        _sidebar = new CompareCommentsSidebar(new CompareCommentList(_leftComments), new CompareCommentList(_rightComments)) { Visibility = Visibility.Collapsed };
+        _sidebar.ActiveChanged += ShowActive;
         _sidebar.CollapseButton.Click += (_, _) => { if (_sidebarShown) ToggleComments(); };
         var sidebarFrame = new Border { Child = _sidebar, BorderBrush = Theme.Brush("Bg0"), BorderThickness = new Thickness(1, 0, 0, 0) };
         Grid.SetColumn(sidebarFrame, 1);
@@ -210,20 +214,19 @@ public sealed class CompareWindow : Window, ILookChanged
         _sidebarSplitter.MouseDoubleClick += (_, e) => { KeepSidebarWidth(CompareCommentsSidebar.DefaultWidth); e.Handled = true; };
         Grid.SetColumn(_sidebarSplitter, 1);
         body.Children.Add(_sidebarSplitter);
-        _leftComments.StateChanged += (_, _) => ArrangeSidebar();
-        _rightComments.StateChanged += (_, _) => ArrangeSidebar();
         SizeChanged += (_, _) => { ArrangeToolbar(); ArrangeSidebar(); };
         root.Children.Add(body);
         Content = root;
 
         _leftPane.ReportsScroll = _rightPane.ReportsScroll = true;
-        _leftPane.Scrolled += (_, p) => { if (SyncScrolling) _rightPane.ScrollTo(p); };
-        _rightPane.Scrolled += (_, p) => { if (SyncScrolling) _leftPane.ScrollTo(p); };
-
-        PreviewKeyDown += (_, e) => { if (e.Key == Key.Escape) Close(); };
+        PreviewKeyDown += (_, e) =>
+        {
+            if (e.Key != Key.Escape) return;
+            var search = _sidebar[_sidebar.Active].Search;
+            if (search.IsKeyboardFocused && search.Text.Length > 0) { search.Text = ""; e.Handled = true; return; } // first the search, then the window
+            Close();
+        };
         _diffPane.EscapePressed += (_, _) => Close();
-        _leftPane.EscapePressed += (_, _) => Close();
-        _rightPane.EscapePressed += (_, _) => Close();
         Closed += (_, _) =>
         {
             _closed = true;
@@ -268,6 +271,56 @@ public sealed class CompareWindow : Window, ILookChanged
         return dp;
     }
 
+    /// <summary>The documents change sides. Side by side nothing is loaded again: viewers, comments, search and what is chosen go along,
+    /// and so do zoom and page.</summary>
+    internal void Swap()
+    {
+        _leftFlyout.CloseCard(); _rightFlyout.CloseCard();
+        (_left, _right) = (_right, _left);
+        (_leftPane, _rightPane) = (_rightPane, _leftPane);
+        (_leftComments, _rightComments) = (_rightComments, _leftComments);
+        (_leftFlyout, _rightFlyout) = (_rightFlyout, _leftFlyout);
+        Grid.SetColumn(_leftPane, 0);
+        Grid.SetColumn(_rightPane, 2);
+        _sidebar.Swap();
+        if (_pdfWheel != null) MirrorWheel();
+        if (_diffMode) { Reload(); return; }
+        ShowNames();
+        ArrangeSidebar();
+        ConnectPdfAccess();
+    }
+
+    private void MirrorWheel()
+    {
+        _pdfWheel?.Dispose();
+        _pdfWheel = new NativePdfWheelMirror(_leftPane, _rightPane, () => _pdfAccess, () => _nativePdf && SyncScrolling)
+        {
+            Moves = side => // with linked scrolling, both pages
+            {
+                if (side == 0 || SyncScrolling) _leftFlyout.Highlight.Moving();
+                if (side == 1 || SyncScrolling) _rightFlyout.Highlight.Moving();
+            },
+        };
+    }
+
+    /// <summary>The active document is the one whose comments the sidebar shows. Only its tab and its header choose it, never a click or
+    /// scrolling in a PDF: the other document can be looked at without losing the place in the comments.</summary>
+    private void ShowActive()
+    {
+        if (_sidebar == null) return;
+        _leftPane.ShowCompareSide(right: false, _nativePdf ? _sidebar.Active == 0 : null);
+        _rightPane.ShowCompareSide(right: true, _nativePdf ? _sidebar.Active == 1 : null);
+    }
+
+    private void ShowNames()
+    {
+        _leftLabel.Text = Path.GetFileName(_left);
+        _leftLabel.ToolTip = _left;
+        _rightLabel.Text = Path.GetFileName(_right);
+        _rightLabel.ToolTip = _right;
+        Title = $"Compare – {Path.GetFileName(_left)}  ↔  {Path.GetFileName(_right)}";
+    }
+
     private void ChooseFile(bool isLeft)
     {
         var current = isLeft ? _left : _right;
@@ -290,7 +343,6 @@ public sealed class CompareWindow : Window, ILookChanged
         if (_commentsWanted) { _leftFlyout.ReadAgainIfChanged(); _rightFlyout.ReadAgainIfChanged(); }
         if (_settings != null) { _settings.CompareComments = _commentsWanted; _settings.Save(); }
         ArrangeSidebar();
-        if (_sidebarShown) (_sidebar.Active == 0 ? _leftComments : _rightComments).RestorePosition();
     }
 
     internal void KeepSidebarWidth(double width)
@@ -314,6 +366,7 @@ public sealed class CompareWindow : Window, ILookChanged
         System.Windows.Automation.AutomationProperties.SetName(_btnComments, $"Comments, {count}, {(show ? "shown" : "hidden")}");
         _sidebar.Update(0, _left);
         _sidebar.Update(1, _right);
+        ShowActive();
         double pane = _commentsAsked ? PaneMinWidth : PaneGoodWidth;
         double width = show ? Math.Clamp(_sidebarWidth, Math.Min(150, room), Math.Max(150, room - 2 * pane - 24)) : 0;
         _sidebarCol.MinWidth = show ? Math.Min(width, CompareCommentsSidebar.SmallestWidth) : 0;
@@ -359,11 +412,7 @@ public sealed class CompareWindow : Window, ILookChanged
     private void Reload()
     {
         _leftFlyout.Close(); _rightFlyout.Close();
-        _leftLabel.Text = Path.GetFileName(_left);
-        _leftLabel.ToolTip = _left;
-        _rightLabel.Text = Path.GetFileName(_right);
-        _rightLabel.ToolTip = _right;
-        Title = $"Compare – {Path.GetFileName(_left)}  ↔  {Path.GetFileName(_right)}";
+        ShowNames();
         ShowMode();
         _nativePdf = !_diffMode && (FileKinds.KindFor(_left, false) == PreviewKind.Pdf || FileKinds.KindFor(_right, false) == PreviewKind.Pdf);
         _leftPane.ReportsScroll = FileKinds.KindFor(_left, false) != PreviewKind.Pdf;

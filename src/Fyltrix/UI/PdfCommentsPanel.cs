@@ -35,6 +35,9 @@ internal sealed class PdfCommentsPanel : DockPanel
     internal event EventHandler? StateChanged;
     internal IReadOnlyList<PdfComment> Comments { get; private set; } = Array.Empty<PdfComment>();
     internal string Status => _state.Text;
+    internal string? DocumentPath => _path;
+    /// <summary>Some annotations couldn't be read.</summary>
+    internal bool Partial { get; private set; }
     internal Task LoadTask { get; private set; } = Task.CompletedTask;
 
     internal PdfCommentsPanel()
@@ -114,14 +117,6 @@ internal sealed class PdfCommentsPanel : DockPanel
                 _keepOffset = e.VerticalOffset;
         }));
         _comments.SelectionChanged += (_, _) => { if (_comments.SelectedItem is PdfComment selected) _keepId = selected.Id; };
-    }
-
-    /// <summary>In a sidebar: as high as there is room, below a tab that already names the document.</summary>
-    internal void Docked()
-    {
-        Height = double.NaN;
-        _heading.Visibility = Visibility.Collapsed;
-        Background = _comments.Background = Theme.Brush("Side");
     }
 
     /// <summary>Shows a comment (its card finds and reveals it in the native viewer).</summary>
@@ -218,7 +213,7 @@ internal sealed class PdfCommentsPanel : DockPanel
         }
         _heights = Array.Empty<double>();
         PageGeometry = Array.Empty<PdfPageGeometry>();
-        HasResult = false;
+        HasResult = Partial = false;
         NavigationAvailable = false;
         bool pdf = FileKinds.KindFor(path, false) == PreviewKind.Pdf;
         Visibility = pdf ? Visibility.Visible : Visibility.Collapsed;
@@ -242,6 +237,7 @@ internal sealed class PdfCommentsPanel : DockPanel
             finally { _loadGate.Release(); }
             if (version != _version) return;
             Comments = result.Items;
+            Partial = result.Partial;
             _heights = result.PageHeights;
             PageGeometry = result.Pages;
             _stamp = Stamp(path);

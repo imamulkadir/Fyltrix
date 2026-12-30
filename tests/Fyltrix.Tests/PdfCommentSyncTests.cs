@@ -186,14 +186,15 @@ public class PdfCommentSyncTests
                 Assert.Equal("Left author",compare.LeftComments.Comments[0].Author);
                 // both lists are in the sidebar, one document at a time; nothing above or below the PDFs
                 Assert.True(compare.SidebarShown);
-                Assert.Equal(2,VisualTree.FindDescendants<PdfCommentsPanel>(compare.Sidebar).Count());
-                Assert.True(compare.LeftComments.IsVisible);
-                Assert.False(compare.RightComments.IsVisible);
+                Assert.Empty(VisualTree.FindDescendants<PdfCommentsPanel>(compare));
+                Assert.True(compare.Sidebar[0].IsVisible);
+                Assert.False(compare.Sidebar[1].IsVisible);
                 Assert.Contains(VisualTree.FindDescendants<System.Windows.Controls.TextBlock>(compare.CommentsButton),
                     text => text.Text == (rightComment ? "2" : "1"));
                 compare.Sidebar.Show(1);Sta.DoEvents(50);
-                Assert.False(compare.LeftComments.IsVisible);
-                Assert.True(compare.RightComments.IsVisible);
+                Assert.False(compare.Sidebar[0].IsVisible);
+                Assert.True(compare.Sidebar[1].IsVisible);
+                if(!rightComment)Assert.Contains("No comments",compare.Sidebar[1].Message);
                 if(rightComment)
                 {
                     Assert.Equal("Different right comment",Assert.Single(compare.RightComments.Comments).Text);

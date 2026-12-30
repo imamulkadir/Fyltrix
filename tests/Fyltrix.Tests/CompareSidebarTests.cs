@@ -79,7 +79,7 @@ public class CompareSidebarTests
         Assert.True(w.CommentsButton.IsVisible);
         Click(w.CommentsButton);
         Assert.True(w.SidebarShown);
-        Assert.Contains("No comments", w.LeftComments.Status);
+        Assert.Contains("No comments", w.Sidebar[0].Message);
     }, comments: false);
 
     [Fact]
@@ -112,7 +112,8 @@ public class CompareSidebarTests
             Assert.Contains(tips, x => x!.Contains("Unblock removes that mark"));
         }
         List<string> Names() => VisualTree.FindDescendants<TextBlock>(w).Where(x => x.IsVisible && x.Text == "left.pdf").Select(x => x.Text).ToList();
-        Assert.Equal(2, Names().Count);                              // the PDF's header and its tab, no longer the toolbar
+        Assert.Single(Names());                                      // the PDF's header, no longer the toolbar
+        Assert.Equal("left.pdf", w.Sidebar.TabName(0));
         w.SetMode(true); Sta.DoEvents(100);
         Assert.False(w.SidebarShown);
         Assert.False(w.CommentsButton.IsVisible);

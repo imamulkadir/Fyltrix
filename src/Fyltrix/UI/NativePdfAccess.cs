@@ -8,12 +8,10 @@ namespace Fyltrix.UI;
 /// <summary>Document-scoped, public Windows accessibility scrolling. No browser internals or global input.</summary>
 internal sealed class NativePdfAccess : IDisposable
 {
-    // One non-UI thread for the scroll links of all Compare windows. It registers no accessibility events: signing them on and
-    // off can take Windows two seconds for every window on the desktop that doesn't answer, such as those of an app it has put
-    // to sleep, and the next comparison waited for that. The positions are read instead (Look), which only asks the viewers.
-    private static readonly Lazy<Dispatcher> Worker = new(() => StartWorker("PDF accessibility"));
-    // Finding a comment can take seconds (the viewer builds its page layout first); scrolling together doesn't wait for it.
-    private static readonly Lazy<Dispatcher> Reader = new(() => StartWorker("PDF comment position"));
+    // Each scroll link has a thread of its own: a question to a viewer that is just being closed can hang for up to half a minute, and
+    // the next comparison must not wait for that. No accessibility events are registered: signing them on and off can take Windows two
+    // seconds for every window on the desktop that doesn't answer. The positions are read instead (Look), which only asks the viewers.
+    private readonly Dispatcher _worker = StartWorker("PDF accessibility");
     private static Dispatcher StartWorker(string name)
     {
         Dispatcher? dispatcher = null;
@@ -73,8 +71,8 @@ internal sealed class NativePdfAccess : IDisposable
         Enqueue(Start);
     }
 
-    /// <summary>Runs accessibility reads and scrolling on an MTA thread of their own (never on the UI thread).</summary>
-    internal static Task<T> OnWorker<T>(Func<T> work) => Reader.Value.InvokeAsync(work).Task;
+    /// <summary>Runs accessibility reads and scrolling away from the UI thread, each on its own: one that hangs holds up no other.</summary>
+    internal static Task<T> OnWorker<T>(Func<T> work) => Task.Run(work);
 
     /// <summary>After a comment reveal scrolled one side natively: align the other side under the usual sync rules
     /// (the reveal is an explicit navigation, like Go to page).</summary>
@@ -90,7 +88,7 @@ internal sealed class NativePdfAccess : IDisposable
     private void Enqueue(Action action)
     {
         if (_stopped) return;
-        Worker.Value.BeginInvoke(new Action(() =>
+        _worker.BeginInvoke(new Action(() =>
         {
             if (_stopped) return;
             try { action(); }
@@ -107,9 +105,9 @@ internal sealed class NativePdfAccess : IDisposable
     {
         for (int side = 0; side < 2; side++)
             if (_handles[side] != IntPtr.Zero) _roots[side] = AutomationElement.FromHandle(_handles[side]);
-        _acknowledgement = new DispatcherTimer(DispatcherPriority.Background, Worker.Value) { Interval = TimeSpan.FromMilliseconds(200) };
+        _acknowledgement = new DispatcherTimer(DispatcherPriority.Background, _worker) { Interval = TimeSpan.FromMilliseconds(200) };
         _acknowledgement.Tick += (_, _) => CheckAcknowledgements();
-        _look = new DispatcherTimer(DispatcherPriority.Background, Worker.Value) { Interval = LookResting };
+        _look = new DispatcherTimer(DispatcherPriority.Background, _worker) { Interval = LookResting };
         _look.Tick += (_, _) => { if (!_stopped) Look(); };
         _look.Start();
         RetryDiscovery();
@@ -163,7 +161,7 @@ internal sealed class NativePdfAccess : IDisposable
     {
         _startup?.Stop();
         var deadline = Stopwatch.StartNew();
-        _startup = new DispatcherTimer(DispatcherPriority.Background, Worker.Value) { Interval = TimeSpan.FromMilliseconds(200) };
+        _startup = new DispatcherTimer(DispatcherPriority.Background, _worker) { Interval = TimeSpan.FromMilliseconds(200) };
         _startup.Tick += (_, _) =>
         {
             if (_stopped) { _startup?.Stop(); return; }
@@ -207,6 +205,7 @@ internal sealed class NativePdfAccess : IDisposable
         for (int side = 0; side < 2; side++) DetachDocument(side);
         _roots[0] = _roots[1] = null;
         Completion.TrySetResult();
+        _worker.BeginInvokeShutdown(DispatcherPriority.Background);
     }
 
     private void DetachDocument(int side)
@@ -540,6 +539,6 @@ internal sealed class NativePdfAccess : IDisposable
         if (Interlocked.Exchange(ref _disposeRequested, 1) != 0) return;
         _enabled = false;
         _stopped = true;
-        Worker.Value.BeginInvoke(new Action(Cleanup));
+        _worker.BeginInvoke(new Action(Cleanup));
     }
 }

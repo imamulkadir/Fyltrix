@@ -1,5 +1,19 @@
 # Installation and update infrastructure progress
 
+## PDF Compare, step B: two documents, compact list, lasting outline (2026-12-31)
+
+Status: **Step B complete locally; owner review pending.** Based on `079c166`. Steps C (details), D (visual match, languages) and E (rename box) are not started.
+
+- **List** (`CompareCommentList.cs`): a line per comment with its kind and number of replies, below page headings, in the order of the page as displayed; comments without a position come last, no place is guessed. A click on the line shows the comment (owner's wish; no Show button), a second click goes back to it. Arrow keys, Home, End, Page Up and Down, Enter.
+- **Search** in the document's text, authors, replies, kind and page; every word must be found. Upper and lower case don't matter, accents and vowel signs do. Esc clears it first, then closes the window.
+- **Active document:** green tab, green line and tint in its header. Chosen with the tab or the header, never by a click or scrolling in a PDF.
+- **Belongs to the document:** selection, search and place in the list. **Swap** moves the viewers instead of loading both PDFs again, so zoom and page stay, too. Page groups can't be folded, as in the owner's screenshots.
+- **Outline** (`PdfAnnotationHighlight.cs`; owner's wish after step A): it stays until another comment is chosen, also when the card is closed. The viewer reports its position only about every 85 ms while a page moves, so the outline would trail behind; it is hidden while the page moves and shown at the comment again about a quarter of a second after it rests. Cut off at the viewer's edge; hidden when zoomed wider than the viewer, where its place isn't certain. Now a window that belongs to Fyltrix, no longer above other programs. In the Preview pane it also stays, until the card is closed.
+- **The card is never on the comment:** right, left, below or above it. It goes in step C.
+- **Found and fixed:** a question to a viewer that is being closed can hang for up to half a minute and held up all later ones, very likely the cause of "reveal finished" on GitHub. Every comparison and search now has its own thread. A comment chosen before the PDF is shown waits for it.
+- **Tests, only related ones:** 70 in the last round for linked scrolling, recovery, themes and annotations; before that the new list tests four times at once with the sidebar, preview and position tests, 115 of 115. With 1,500 comments: 16 rows made, choosing 46 ms, search 71 ms.
+- **Visual verification on a screen: NOT VERIFIED** (step D).
+
 ## PDF Compare, step A: comments in a sidebar (2026-12-31)
 
 Status: **Step A complete locally; owner review pending.** Based on `8b95f17`. The owner's design (two screenshots) is built in five steps: A layout, B tabs and list, C details, D visual match and languages, E rename box. B to E are not started.

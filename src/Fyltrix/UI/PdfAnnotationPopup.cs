@@ -22,6 +22,8 @@ internal sealed class PdfAnnotationPopup : IDisposable
     private readonly StackPanel _replies = new();
     private readonly Button _close;
     internal Popup Popup { get; }
+    /// <summary>False beside a list, where the arrow keys go on to the next comment.</summary>
+    internal bool TakesFocus { get; init; } = true;
     internal PdfComment? Comment { get; private set; }
     internal string? DocumentPath { get; private set; }
     internal string LocationNote => _location.Text;
@@ -71,7 +73,7 @@ internal sealed class PdfAnnotationPopup : IDisposable
             if (e.Key != Key.Escape) return;
             e.Handled = true; Close();
         };
-        Popup.Opened += (_, _) => _close.Focus(); // so Escape works; focus stays within Fyltrix
+        Popup.Opened += (_, _) => { if (TakesFocus) _close.Focus(); }; // so Escape works; focus stays within Fyltrix
     }
 
     private static TextBox ReadOnlyText(double size) => new()
@@ -113,12 +115,20 @@ internal sealed class PdfAnnotationPopup : IDisposable
         Popup.IsOpen = false; // reposition when another comment is chosen
         if (target is { } t && !t.IsEmpty)
         {
-            // Beside the comment: to its right when there is room inside the viewer, otherwise to its left.
-            double outer = CardWidth + 16;
-            double x = t.Right + 8 + outer <= _viewer.ActualWidth ? t.Right + 4 : Math.Max(0, t.Left - outer - 4);
+            // Never on the comment: to its right when there is room inside the viewer, else to its left, else below or above it.
+            double outer = CardWidth + 16, width = _viewer.ActualWidth, height = _viewer.ActualHeight;
             Popup.Placement = PlacementMode.Relative;
-            Popup.HorizontalOffset = x;
-            Popup.VerticalOffset = Math.Max(0, t.Top - 12);
+            if (t.Right + 8 + outer <= width) (Popup.HorizontalOffset, Popup.VerticalOffset) = (t.Right + 4, Math.Max(0, t.Top - 12));
+            else if (t.Left - outer - 4 >= 0) (Popup.HorizontalOffset, Popup.VerticalOffset) = (t.Left - outer - 4, Math.Max(0, t.Top - 12));
+            else
+            {
+                var card = (FrameworkElement)Popup.Child;
+                card.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+                double tall = card.DesiredSize.Height;
+                bool below = t.Bottom + 4 + tall <= height || height - t.Bottom >= t.Top;
+                Popup.HorizontalOffset = Math.Clamp(t.Left - 8, 0, Math.Max(0, width - outer));
+                Popup.VerticalOffset = below ? t.Bottom + 4 : t.Top - tall - 4;
+            }
         }
         else
         {
@@ -151,59 +161,4 @@ internal sealed class PdfAnnotationPopup : IDisposable
     }
 
     public void Dispose() => Close();
-}
-
-/// <summary>
-/// A brief outline around a comment's confirmed on-screen position. Drawn above the native viewer in its own
-/// click-through popup (transparent except a thin border), never on the PDF itself. Shown only for an exact reveal and
-/// removed after <see cref="Duration"/> or whenever the comment, document or window changes.
-/// </summary>
-internal sealed class PdfAnnotationHighlight : IDisposable
-{
-    internal static TimeSpan Duration = TimeSpan.FromSeconds(2.5);
-    private const double Pad = 3;
-    private readonly Popup _popup;
-    private readonly Border _box;
-    private readonly System.Windows.Threading.DispatcherTimer _timer;
-    internal bool IsShown => _popup.IsOpen;
-    /// <summary>The outlined area relative to the viewer (device-independent units), including padding.</summary>
-    internal Rect Area { get; private set; } = Rect.Empty;
-
-    internal PdfAnnotationHighlight(FrameworkElement viewer, string colour = "Accent")
-    {
-        var accent = Theme.Brush(colour);
-        var fill = accent is SolidColorBrush s ? new SolidColorBrush(Color.FromArgb(0x26, s.Color.R, s.Color.G, s.Color.B)) : Brushes.Transparent;
-        _box = new Border { BorderBrush = accent, BorderThickness = new Thickness(2), CornerRadius = new CornerRadius(3), Background = fill, IsHitTestVisible = false };
-        _popup = new Popup
-        {
-            PlacementTarget = viewer, Placement = PlacementMode.Relative, AllowsTransparency = true, StaysOpen = true,
-            IsHitTestVisible = false, PopupAnimation = PopupAnimation.None, Child = _box, Focusable = false,
-        };
-        _timer = new System.Windows.Threading.DispatcherTimer { Interval = Duration };
-        _timer.Tick += (_, _) => Hide();
-    }
-
-    /// <param name="area">The comment's rectangle relative to the viewer, in device-independent units.</param>
-    internal void Show(Rect area)
-    {
-        Area = new Rect(area.X - Pad, area.Y - Pad, Math.Max(6, area.Width + 2 * Pad), Math.Max(6, area.Height + 2 * Pad));
-        _popup.IsOpen = false;
-        _popup.HorizontalOffset = Area.X;
-        _popup.VerticalOffset = Area.Y;
-        _box.Width = Area.Width;
-        _box.Height = Area.Height;
-        _popup.IsOpen = true;
-        _timer.Stop();
-        _timer.Interval = Duration;
-        _timer.Start();
-    }
-
-    internal void Hide()
-    {
-        _timer.Stop();
-        _popup.IsOpen = false;
-        Area = Rect.Empty;
-    }
-
-    public void Dispose() => Hide();
 }
