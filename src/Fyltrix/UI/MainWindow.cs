@@ -125,6 +125,7 @@ public sealed partial class MainWindow : Window, IFolderHost, ILookChanged
         ApplyWindowChrome();
         Content = BuildLayout();
         ApplyToolbar();
+        StartDownloads();
         OneStopEach();
         Mark("layout");
         SourceInitialized += (_, _) => { TaskbarIdentity.Apply(this); Shell.UseDarkTitleBar(this); AppIcon.ApplyToHwnd(this); StartClipboardNotifications(); StartDriveMonitoring(); };
@@ -156,7 +157,7 @@ public sealed partial class MainWindow : Window, IFolderHost, ILookChanged
             }
             // A modal confirmation can pump messages; recheck update-only safety after it returns.
             if (_updateCloseRequested && UpdateCloseProblem() != null) { e.Cancel = true; return; }
-            if (KeepSharingInsteadOfClosing(e)) return;
+            if (KeepWorkingInsteadOfClosing(e)) return;
             SaveSettings();
         };
         Closed += (_, _) =>
@@ -169,6 +170,8 @@ public sealed partial class MainWindow : Window, IFolderHost, ILookChanged
             StopDriveMonitoring();
             StopFollowingOtherCopies();
             CloseSearchIndex();
+            _downloadTimer.Stop();
+            Downloads.Close();
             DisposeSharing();
             JobWindow.CancelAll();
             _quickView?.Close();
@@ -317,7 +320,7 @@ public sealed partial class MainWindow : Window, IFolderHost, ILookChanged
         var rightCommands = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(8, 0, 0, 0) };
         DockPanel.SetDock(rightCommands, Dock.Right);
         commandBar.Children.Add(rightCommands);
-        var cmd = new WrapPanel();
+        var cmd = _toolbarRow;
         commandBar.Children.Add(cmd);
         // every button has an id, so Settings → Toolbar can hide it (hidden buttons are only collapsed: the code that
         // enables them or changes their icon keeps working)
@@ -333,7 +336,7 @@ public sealed partial class MainWindow : Window, IFolderHost, ILookChanged
             if (id is "newfolder" or "cut" or "copy" or "paste" or "rename" or "delete" or "undo" or "quickview" or "compare" or "sides" or "preview") ShowsKeys(() => b.ToolTip = ToolbarTip(id, tip));
             b.Click += (_, _) => { if (CanExecute(id)) act(); };
             keep?.Invoke(b);
-            if (id is "preview" or "settings" or "sides") rightCommands.Children.Add(b);
+            if (id is "preview" or "settings" or "sides" or "downloads") rightCommands.Children.Add(b);
             else cmd.Children.Add(b);
             _toolbar.Add((id, name, b));
         }
@@ -371,8 +374,12 @@ public sealed partial class MainWindow : Window, IFolderHost, ILookChanged
         Sep();
         // the folder's own right-click menu, reachable even when items fill the whole list
         Button? moreBtn = null;
-        Cmd("more", "More actions (…)", "\uE712", "", "More actions for this folder (New, Paste, Refresh\u2026)", () => View?.ShowBackgroundMenu(moreBtn!), b => { moreBtn = b; _folderMenuButton = b; System.Windows.Automation.AutomationProperties.SetName(b, "More actions for this folder"); });
+        Cmd("more", "More actions (…)", "\uE712", "", "More actions for this folder (New, Paste, Refresh\u2026)", () => ShowMoreMenu(moreBtn!), b => { moreBtn = b; _folderMenuButton = b; _toolbarRow.More = b; System.Windows.Automation.AutomationProperties.SetName(b, "More actions for this folder"); });
+        _toolbarRow.Extras = _toolbarExtras;
+        _toolbarRow.LeftChanged += ShowMoreButton;
         cmd.Children.Add(_toolbarExtras); // commands added in Settings → Toolbar
+        Cmd("download", "Download (web folders)", "\uE896", "Download", "Download what is selected to a folder you choose", DownloadSelection, b => { _btnDownload = b; _toolbarRow.Kept = b; });
+        Cmd("downloads", "Download manager (while there are downloads)", LocationIcons.DownloadManager, "", "Download manager", () => OpenDownloads(), b => { _btnDownloads = b; ((StackPanel)b.Content).Children.Add(_downloadBar); });
         Cmd("sides", "Two folders side by side", "\uE89A", "Two sides", "Two folders side by side", ToggleSides, b => { _btnSides = b; var icon = ((StackPanel)b.Content).Children; icon.RemoveAt(0); icon.Insert(0, SidesIcon()); });
         Cmd("settings", "Settings", "\uE713", "Settings", "Settings", OpenSettings);
         Cmd("preview", "Preview pane", "\uE8A1", "Preview", "Show/hide the preview pane", () => SetPreviewVisible(!Settings.PreviewVisible), b => _btnPreview = b);
@@ -552,7 +559,7 @@ public sealed partial class MainWindow : Window, IFolderHost, ILookChanged
             e.Handled = true;
         };
         header.AllowDrop = true;
-        header.DragOver += (_, e) => { if (tab.IsFolder && e.Data.GetDataPresent(DataFormats.FileDrop)) { ActivateTab(tab); } };
+        header.DragOver += (_, e) => { if (tab.IsFolder && (e.Data.GetDataPresent(DataFormats.FileDrop) || WebItems.In(e.Data))) { ActivateTab(tab); } };
         return tab;
     }
 
@@ -701,11 +708,11 @@ public sealed partial class MainWindow : Window, IFolderHost, ILookChanged
 
     private void AddFavourite(string path)
     {
-        if (path == FolderView.ThisPC || !Directory.Exists(path)) return;
+        if (path == FolderView.ThisPC || !Core.Web.WebFolder.Is(path) && !Directory.Exists(path)) return;
         if (!IsFavourite(path)) Settings.Favourites.Add(path);
         Settings.Save();
         PlacesChanged();
-        SetStatus($"Added '{Path.GetFileName(path.TrimEnd('\\'))}' to Favourites.");
+        SetStatus($"Added '{FolderView.NameOf(path)}' to Favourites.");
     }
 
     private void MoveFavourite(int index, int delta)
@@ -742,6 +749,8 @@ public sealed partial class MainWindow : Window, IFolderHost, ILookChanged
         UpdateSearchChrome(); // the stop button turns back into "clear" when a search finishes
 
         var focused = sel.Count == 1 ? sel[0] : (sel.Count > 1 ? view.FocusedItem : null);
+        if (focused is { IsWeb: true }) { PreviewWeb(focused); return; }
+        _webPreview?.Cancel();
         if (focused is { IsVirtual: true })
         {
             if (Settings.PreviewVisible || _quickView != null) PreviewVirtual(focused, quickView: false);
@@ -783,6 +792,7 @@ public sealed partial class MainWindow : Window, IFolderHost, ILookChanged
     public void OpenItem(FolderView view, FileItem item)
     {
         if (item.IsDirectory) { view.Navigate(item.FullPath); view.FocusList(); }
+        else if (item.IsWeb) OpenWeb(item);
         else if (item.IsVirtual) OpenVirtual(item);
         else if (Settings.OpenArchivesAsFolders && ArchiveFormats.IsArchive(item.FullPath)) { view.Navigate(item.FullPath); view.FocusList(); }
         else Shell.Open(item.FullPath);
@@ -857,6 +867,8 @@ public sealed partial class MainWindow : Window, IFolderHost, ILookChanged
         var m = new ContextMenu();
         var files = sel.Where(i => !i.IsDirectory).ToList();
         bool canPaste = Availability(view, sel, executing: true).Paste;
+
+        if (view.IsWeb) { AddWebMenuItems(m, view, sel); return m; }
 
         if (sel.Count == 0 && view.IsArchive)
         {
@@ -1096,6 +1108,7 @@ public sealed partial class MainWindow : Window, IFolderHost, ILookChanged
         if (view == null) return;
         var sel = view.SelectedItems.ToList();
         if (!Availability(view, sel, executing: true).Allows(cut ? "cut" : "copy")) return;
+        if (view.IsWeb) { if (!cut) CopyWeb(sel); return; }
         if (view.IsArchive)
         {
             if (cut) { SetStatus("Archives are read-only here. Use Copy, or extract the files first."); return; }
@@ -1125,6 +1138,7 @@ public sealed partial class MainWindow : Window, IFolderHost, ILookChanged
     private void Paste()
     {
         if (View == null || !CanExecute("paste")) return;
+        if (View.IsWeb) { SetStatus("Nothing can be added to a web folder."); return; }
         if (View.IsArchive) { SetStatus("Archives are read-only here. Extract the archive to add or change files."); return; }
         if (!View.CanModify) return;
         PasteInto(View.CurrentPath);
@@ -1142,6 +1156,7 @@ public sealed partial class MainWindow : Window, IFolderHost, ILookChanged
         {
             var data = _clipboard.Read();
             if (data == null) return;
+            if (WebItems.Read(data) is { } fromWeb) { StartDownload(fromWeb, targetDir); return; }
             // File drops take priority over images, including when the advertised file data is invalid.
             if (!data.GetDataPresent(DataFormats.FileDrop))
             {
@@ -1499,31 +1514,28 @@ public sealed partial class MainWindow : Window, IFolderHost, ILookChanged
     {
         if (_quickView != null && path == null) { _quickView.Close(); return; }
         if (!CanExecute("quickview")) return;
-        if (path != null && !File.Exists(path) && View?.IsArchive != true) return;
+        if (path != null && !File.Exists(path) && View is not { IsArchive: true } and not { IsWeb: true }) return;
         if (path == null && View?.FocusedItem is { IsVirtual: true, IsDirectory: false } virt)
         {
-            if (_quickView == null)
-            {
-                _quickView = new QuickViewWindow(this);
-                _quickView.Closed += (_, _) => { _quickView = null; Activate(); View?.FocusList(); };
-                _quickView.StepRequested += (_, d) => StepSelection(d);
-                _quickView.ImageToolsRequested += (_, p) => OpenImageTools(p);
-                _quickView.Show();
-            }
-            PreviewVirtual(virt, quickView: true);
+            OpenQuickView();
+            if (virt.IsWeb) PreviewWeb(virt); else PreviewVirtual(virt, quickView: true);
             return;
         }
         path ??= View?.SelectedItems.FirstOrDefault(i => !i.IsDirectory)?.FullPath ?? View?.FocusedItem?.FullPath;
         if (path == null) return;
-        if (_quickView == null)
-        {
-            _quickView = new QuickViewWindow(this);
-            _quickView.Closed += (_, _) => { _quickView = null; Activate(); View?.FocusList(); };
-            _quickView.StepRequested += (_, d) => StepSelection(d);
-            _quickView.ImageToolsRequested += (_, p) => OpenImageTools(p);
-            _quickView.Show();
-        }
-        _quickView.ShowPath(path);
+        OpenQuickView().ShowPath(path);
+    }
+
+    private QuickViewWindow OpenQuickView()
+    {
+        if (_quickView != null) return _quickView;
+        _quickView = new QuickViewWindow(this);
+        _quickView.Closed += (_, _) => { _quickView = null; Activate(); View?.FocusList(); };
+        _quickView.StepRequested += (_, d) => StepSelection(d);
+        _quickView.ImageToolsRequested += (_, p) => OpenImageTools(p);
+        _quickView.DownloadRequested += (_, address) => DownloadShown(address);
+        _quickView.Show();
+        return _quickView;
     }
 
     private void StepSelection(int delta)
@@ -1540,6 +1552,7 @@ public sealed partial class MainWindow : Window, IFolderHost, ILookChanged
     private void CompareSelection()
     {
         if (View == null || !CanExecute("compare")) return;
+        if (View.IsWeb) { SetStatus("Download the files first to compare them."); return; }
         if (View.IsArchive) { SetStatus("Extract the files first to compare them."); return; }
         var files = View.SelectedItems.Where(i => !i.IsDirectory).Select(i => i.FullPath).ToList();
         string left = files[0], right = files[1];
@@ -1563,7 +1576,13 @@ public sealed partial class MainWindow : Window, IFolderHost, ILookChanged
             e.Handled = true;
             var text = _address.Text.Trim().Trim('"');
             var path = FolderView.NormalizePath(text);
-            if (path != FolderView.ThisPC && File.Exists(path))
+            if (Core.Web.WebFolder.Is(path)) OpenAddress(View, path);
+            else if (Uri.TryCreate(text, UriKind.Absolute, out var server) && server.Scheme is "ftp" or "ftps" or "sftp")
+            {
+                SetStatus("FTP and SFTP servers aren't supported yet.");
+                return;
+            }
+            else if (path != FolderView.ThisPC && File.Exists(path))
             {
                 View.Navigate(Path.GetDirectoryName(path)!, select: path);
             }
@@ -1597,7 +1616,7 @@ public sealed partial class MainWindow : Window, IFolderHost, ILookChanged
         _filterTimer.Stop();
         if (!Settings.FilterWhileTyping) { if (_search.Text.Length == 0) View.SetFilter(""); return; } // Enter filters / searches
         _filterTimer.Start();
-        if (_search.Text.Length > 0 && SearchesSubfolders && !View.IsThisPC && !View.IsArchive)
+        if (_search.Text.Length > 0 && SearchesSubfolders && !View.IsThisPC && !View.IsArchive && !View.IsWeb)
             SetStatus("Filtering this folder. Press Enter to search all subfolders too.");
     }
 

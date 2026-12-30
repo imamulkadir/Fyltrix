@@ -16,6 +16,7 @@ public sealed partial class MainWindow
 
     /// <summary>What closing Fyltrix's own windows cannot solve: work that must finish, automation and sharing.</summary>
     internal string? UpdateWorkProblem() => FilesAreBusy ? "Wait for file operations to finish."
+        : Downloads.Unfinished > 0 ? "Wait for downloads to finish, or cancel them."
         : !_automationPaused && Settings.AutomationEnabled || _automation != null ? "Turn off automation before preparing an update."
         : InBackground || ShareHost.Current.ActiveSessions.Count > 0 ? "Stop active shares before preparing an update."
         : null;

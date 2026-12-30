@@ -25,6 +25,9 @@ internal static class SidebarIcons
     }
 
     private const string ThisPCShellName = "::{20D04FE0-3AEA-1069-A2D8-08002B30309D}";
+    /// <summary>Windows 11's Home. The user's own folder, which Home opens, has only the icon of any folder.</summary>
+    private const string HomeShellName = "::{F874310E-B6B7-47DC-BC84-B9E6B38F5903}";
+    private static readonly string HomePath = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
     /// <summary>Windows' icons by path; null when Windows has none. Kept for the session: they rarely change.</summary>
     private static readonly ConcurrentDictionary<string, ImageSource?> Cache = new(StringComparer.OrdinalIgnoreCase);
 
@@ -36,6 +39,8 @@ internal static class SidebarIcons
         foreach (var path in paths)
             Cache.GetOrAdd(path, p =>
             {
+                if (Core.Web.WebFolder.Is(p)) return null; // Windows would give the browser's
+                if (AppSettings.SameFolder(p, HomePath)) return ShellThumbnails.GetIcon(HomeShellName, 32); // none before Windows 11: then the line icon of a house
                 try { return ShellThumbnails.GetIcon(p == FolderView.ThisPC ? ThisPCShellName : p, 32); }
                 catch (Exception ex) when (ex is IOException or ArgumentException or UnauthorizedAccessException) { return null; }
             });

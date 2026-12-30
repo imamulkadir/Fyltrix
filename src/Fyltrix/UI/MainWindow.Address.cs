@@ -122,6 +122,7 @@ public sealed partial class MainWindow
     {
         var list = new List<Crumb>();
         if (path == FolderView.ThisPC) { list.Add(new("This PC", FolderView.ThisPC, true)); return list; }
+        if (Core.Web.WebFolder.Is(path)) return Core.Web.WebFolder.Parts(path).ConvertAll(p => new Crumb(p.Name, p.Path, true));
         string root;
         try { root = Path.GetPathRoot(path) ?? ""; } catch (ArgumentException) { root = ""; }
         if (root.Length == 0) { list.Add(new(path, path, false)); return list; }
@@ -178,6 +179,8 @@ public sealed partial class MainWindow
 
     internal static Task<List<FolderEntry>> ListFolders(string path, bool showHidden, CancellationToken token) => Task.Run(() =>
     {
+        if (Core.Web.WebFolder.Is(path))
+            return Core.Web.WebFolder.List(path, token).Where(e => e.IsDirectory).Select(e => new FolderEntry(e.Name, e.Url)).OrderBy(e => e.Name, Comparer<string>.Create(Native.StrCmpLogicalW)).ToList();
         var options = new EnumerationOptions
         {
             IgnoreInaccessible = true, RecurseSubdirectories = false,

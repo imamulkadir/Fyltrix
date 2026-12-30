@@ -6,6 +6,21 @@ The release workflow uses that exact section as the GitHub release notes.
 
 ## [Unreleased]
 
+### Added
+
+- Web folders: paste the address of a server that lists its files, such as http://10.0.0.5/Films/, into the address bar, and it opens as a folder. Add it to Favourites to keep it in the sidebar.
+- Videos and music on such a server play without a download: with a double-click in your usual player, such as PotPlayer or VLC, and with Space in Fyltrix. Files and whole folders can be downloaded with the button in the toolbar, from the right-click menu, with copy and paste, or by dragging them into a folder. A download goes on by itself after a broken connection.
+- Download manager in a tab: every download with its progress, speed and time left; pause, resume, stop or try again, also several at once. Four run at the same time, the others wait. A button in the toolbar shows how far they are.
+- Downloads can continue after you close Fyltrix, and unfinished ones go on at the next start.
+
+### Changed
+
+- The toolbar stays in one row in a narrow window. Commands without room are in its … menu, with icon and name.
+
+### Fixed
+
+- With Windows icons in the sidebar, Home has its own icon instead of a folder.
+
 ## [0.1.18] - 2026-12-30
 
 Better tabs, instant search in your own folders, your own shortcuts, and updates with one button.

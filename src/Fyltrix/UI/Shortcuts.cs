@@ -165,6 +165,7 @@ internal sealed class ShortcutMap
         Cmd("Tools", ShortcutScope.Files, "Share on this network…"),
         Cmd("Tools", ShortcutScope.Folder, "Active shares…"),
         Cmd("Tools", ShortcutScope.Folder, "Automation rules…"),
+        Cmd("Tools", ShortcutScope.Everywhere, "Download manager"),
         Cmd("Tools", ShortcutScope.Files, "Open terminal here"),
         Cmd("Tools", ShortcutScope.Files, "Open Git Bash here"),
         Cmd("Tools", ShortcutScope.Files, "Open in File Explorer"),

@@ -27,7 +27,7 @@ public sealed partial class FolderView
     private bool _groupStyleAdded;
 
     /// <summary>Whether this folder may be grouped at all (a real folder, not search results, an archive or This PC).</summary>
-    public bool CanGroupByDate => !IsSearchResults && !IsArchive && !IsThisPC;
+    public bool CanGroupByDate => !IsSearchResults && !IsArchive && !IsWeb && !IsThisPC;
 
     private bool WantsDateGroups => CanGroupByDate && GroupByDateFor?.Invoke(CurrentPath) == true;
 

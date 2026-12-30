@@ -20,7 +20,7 @@ public sealed partial class FolderView : ITabContent
     string ITabContent.TabTitle => Title;
     string ITabContent.TabTip => IsSearchResults ? $"Search for '{SearchQuery}' in {CurrentPath}" : CurrentPath == ThisPC ? "This PC" : CurrentPath;
     // the same icon the sidebar shows for this place (Downloads, Documents…, a drive, or the folder icon)
-    (string Glyph, string Brush) ITabContent.TabIcon => LocationIcons.For(CurrentPath, IsThisPC, IsSearchResults, IsArchive);
+    (string Glyph, string Brush) ITabContent.TabIcon => LocationIcons.For(CurrentPath, IsThisPC, IsSearchResults, IsArchive, IsWeb);
     void ITabContent.Shown() => FocusList();
     bool ITabContent.CloseTab() { Close(); return true; }
 }

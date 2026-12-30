@@ -2,7 +2,7 @@
 
 Tracks the stages in the [roadmap](FYLTRIX_AGENT_IMPLEMENTATION_ROADMAP.md). The roadmap defines the scope; this file only records progress. A stage may start only when the owner approves **that** stage.
 
-**Current position (2026-12-30):** Stages 0 to 1C are complete, committed by the owner and released in 0.1.15. A few manual checks are open, see below. 2A, two folders side by side, is complete, committed and checked on the owner's screen; it is released in 0.1.17. 2B, advanced tabs, is complete. 2C, custom shortcuts, is complete. Of 3A, deleting and undoing in the background is complete. 3C, one button for updates, is complete. 4B, very large folders, is complete. 4A, instant search, is complete. 6, default file manager, is complete. All of these are released in 0.1.18. 5A and 5B come in the release after it. For 6 the owner decided: folders from other programs open in Fyltrix; Win+E stays with File Explorer. **No later stage is authorized.**
+**Current position (2026-12-30):** Stages 0 to 1C are complete, committed by the owner and released in 0.1.15. A few manual checks are open, see below. 2A, two folders side by side, is complete, committed and checked on the owner's screen; it is released in 0.1.17. 2B, advanced tabs, is complete. 2C, custom shortcuts, is complete. Of 3A, deleting and undoing in the background is complete. 3C, one button for updates, is complete. 4B, very large folders, is complete. 4A, instant search, is complete. 6, default file manager, is complete. All of these are released in 0.1.18. 5A and 5B come in the release after it; of 5A, web folders were built first and wait for review. For 6 the owner decided: folders from other programs open in Fyltrix; Win+E stays with File Explorer. **No later stage is authorized.**
 
 | Stage | Title | Status | Date | Source |
 |---|---|---|---|---|
@@ -16,11 +16,11 @@ Tracks the stages in the [roadmap](FYLTRIX_AGENT_IMPLEMENTATION_ROADMAP.md). The
 | 2B | Advanced tabs, without renaming (owner's choice) | Order, pinning, reopening complete (`05f118b`); a tab in its own window complete (`0cf520f`) and checked on the owner's screen | 2026-12-29 | `05f118b`, `0cf520f`, `7052697` |
 | 2C | Custom shortcuts; those of Windows stay fixed (owner's choice) | Complete; committed by the owner | 2026-12-29 | `e3158c0` |
 | 3A | Transfer worker | Owner chose a small part: deleting and undoing in the background. Complete; a check on a screen is open. The separate worker process is not authorized | 2026-12-29 | `11e6137` |
-| 3B | Transfer center | Not authorized | – | – |
+| 3B | Transfer center | Not authorized for copying and moving. For downloads from web servers a Downloads tab is complete locally | 2026-12-30 | [WEB_FOLDERS.md](WEB_FOLDERS.md) |
 | 3C | Unified updates | Complete. An update of the installed copy is open (from 0.1.18 on) | 2026-12-30 | `8fee4f5` |
 | 4A | Indexed search | Complete | 2026-12-30 | `fed4522` |
 | 4B | Performance optimization | Very large folders complete | 2026-12-30 | `dd4f429` |
-| 5A | FTP / SFTP | Approved, not started | – | – |
+| 5A | FTP / SFTP | Web folders come first by the owner's choice (not in the roadmap): complete locally. SFTP and FTP: approved, not started; open questions are the outside libraries, passwords and what may be changed on a server | 2026-12-30 | [WEB_FOLDERS.md](WEB_FOLDERS.md) |
 | 5B | Cloud storage | Approved, not started | – | – |
 | 6 | Default file manager | Complete for folders, checked on the owner's desktop. Win+E left out by the owner: Windows 11 25H2 ignores the entry | 2026-12-30 | `99fabd5` |
 

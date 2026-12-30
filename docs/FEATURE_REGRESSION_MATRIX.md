@@ -30,6 +30,8 @@ Build (Release): 0 errors, 4 known warnings (three `CS8602`, one `WFAC010`).
 | `PdfAnnotationRevealTests.Every_comment_is_scrolled_into_view…` *(found in Stage 1C)* | The scroll position could not be confirmed, once | 8 of 8 passed on `bff0753`, 8 of 8 with Stage 1C |
 | `MediaUiTests.Avi_plays_in_the_native_media_foundation_player` *(release run of 0.1.15)* | The video did not open within 15 s on the GitHub machine, once | Passed in the re-run and in the run before |
 | `NativePdfCompareTests.Both_panes_use…` *(preparing 0.1.18)* | Access to the native PDF after swapping the sides was not there in time, once | 3 of 3 passed alone; PDF and Compare code unchanged since 0.1.17 |
+| `MainWindowUiTests.Browse_extract_and_compress…` *(web folders)* | Undo entry checked before the extraction had ended, once; a list that did not come within 15 s during another build, once | 8 of 9 later runs passed; the first is a race of the test |
+| `NumberedRenameUiTests.Rename_routes_share…` *(web folders)* | A file was in use by another program | Also failed once on the code before |
 
 Commands (repository root):
 
@@ -121,6 +123,8 @@ Not run in Stage 0: `tests/installer/verify_*.py`, building or running Setup, an
 | Search, saved searches | `SearchCriteria.cs`, `.Search.cs` | Auto: `SearchCriteriaTests`, `SearchUiTests` | – |
 | Instant search (index of names) | `Core/Search/*`, `.SearchIndex.cs` | Auto: `NameIndexTests` compares every answer with a search on the disk | Manual: an external disk, on screen |
 | Archives | `Core/Archives/*` | Auto: `ArchiveTests`, `ArchiveFixtureTests` | – |
+| Web folders | `Core/Web/*`, `.Web.cs` | Auto: `WebFolderTests` with a server on this computer | Manual: on screen, full screen, VLC |
+| Downloads | `Core/Web/Downloads.cs`, `DownloadStore.cs`, `DownloadsPage.cs`, `.Downloads.cs` | Auto: `DownloadTests` | Manual: on screen, several gigabytes, a lost network, in the background |
 | Duplicates, folder sizes, checksums | `Core/Tools/*` | Auto: `DuplicateFinderTests`, `FolderAnalyzerTests`, `FileHasherTests`, `ToolsUiTests` | – |
 | Folder compare and sync | `FolderSync.cs` | Auto: `FolderSyncTests` | Manual: network folder |
 | PDF and image tools | `PdfService.cs`, `ImageService.cs` | Auto: `PdfTests`, `ImageServiceTests` | – |

@@ -10,7 +10,7 @@ namespace Fyltrix.UI;
 /// a new one starts.</summary>
 public sealed partial class MainWindow
 {
-    private const string CanOpenQuestion = "open?", OpenRequest = "open ";
+    private const string CanOpenQuestion = "open?", OpenRequest = "open ", ComeBackRequest = "back from downloading";
     private long _lastUsed = Environment.TickCount64;
 
     /// <summary>Set for a normal start: the choice of the default file manager in Settings.</summary>
@@ -32,6 +32,18 @@ public sealed partial class MainWindow
         return false;
     }
 
+    /// <summary>Fyltrix was started while a copy without a window is still downloading: that one shows itself again, with its tabs and
+    /// downloads. False when there is none.</summary>
+    internal static bool BringBackDownloading()
+    {
+        foreach (var process in CopyLink.Others())
+        {
+            AllowSetForegroundWindow(process);
+            if (ReadAnswer(CopyLink.AskAsync(process, ComeBackRequest, TimeSpan.FromMilliseconds(600)).GetAwaiter().GetResult()) is { Can: true }) return true;
+        }
+        return false;
+    }
+
     private static OpenAnswer? ReadAnswer(string? text)
     {
         try { return text == null ? null : JsonSerializer.Deserialize<OpenAnswer>(text); }
@@ -43,6 +55,11 @@ public sealed partial class MainWindow
     {
         bool can = IsLoaded && IsEnabled && !_installing && _closedForUpdate == null && !_exitUpdatePreparing;
         if (question == CanOpenQuestion) return (JsonSerializer.Serialize(new OpenAnswer(can, _lastUsed)), null);
+        if (question == ComeBackRequest)
+        {
+            can &= _inBackground && Downloads.Unfinished > 0;
+            return (JsonSerializer.Serialize(new OpenAnswer(can, _lastUsed)), can ? () => Dispatcher.BeginInvoke(ComeForward) : null);
+        }
         if (!question.StartsWith(OpenRequest, StringComparison.Ordinal)) return null;
         string folder = "";
         try { folder = JsonSerializer.Deserialize<string>(question[OpenRequest.Length..]) ?? ""; } catch (JsonException) { }

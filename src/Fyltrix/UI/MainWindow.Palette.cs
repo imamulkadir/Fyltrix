@@ -49,8 +49,9 @@ public sealed partial class MainWindow
     {
         bool folder = _active is not { IsFolder: false };
         foreach (var e in _folderChrome) e.Visibility = folder ? Visibility.Visible : Visibility.Collapsed;
-        _settingsBar.Child = folder ? null : SettingsTab?.SearchField;
-        _settingsBar.Visibility = folder ? Visibility.Collapsed : Visibility.Visible;
+        bool settings = _active is { First: SettingsPage };
+        _settingsBar.Child = settings ? SettingsTab?.SearchField : null;
+        _settingsBar.Visibility = settings ? Visibility.Visible : Visibility.Collapsed;
         FitPreview();
     }
 
@@ -225,7 +226,8 @@ public sealed partial class MainWindow
         }
         foreach (var clip in _clipHistory) { var e = clip; Cmd($"Copy again: {e.Title}", "Clipboard", () => RestoreClipboard(e), null, true, e.When.ToString("t")); }
         Cmd("Automation rules…", "Tools", OpenAutomation);
-        Cmd("Add this folder to Favourites", "Places", () => AddFavourite(view!.CurrentPath), null, canModify);
+        Cmd("Download manager", "Tools", () => OpenDownloads());
+        Cmd("Add this folder to Favourites", "Places", () => AddFavourite(view!.CurrentPath), null, canModify || view?.IsWeb == true);
 
         // places
         if (includePlaces)
@@ -245,7 +247,7 @@ public sealed partial class MainWindow
 
         void Place(string path, string category, string? title = null)
         {
-            var name = title ?? (Path.GetFileName(path.TrimEnd('\\')) is { Length: > 0 } n ? n : path);
+            var name = title ?? FolderView.NameOf(path);
             list.Add(new PaletteEntry(name, category, () => { var v = FolderTab(); v?.Navigate(path); v?.FocusList(); }, null, path));
         }
     }

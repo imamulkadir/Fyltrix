@@ -410,6 +410,13 @@ public class SidebarTests
                 Sta.DoEvents(200);
                 Assert.All(w.SidebarRowElements.Where(r => MainWindow.SidebarRowName(r) is "Documents" or "Work" or "This PC"),
                     r => Assert.Single(VisualTree.FindDescendants<Image>(r)));
+                Assert.Null(SidebarIcons.TryGetWindows("http://10.0.0.1/Films", out var none) ? none : null);
+                if (Environment.OSVersion.Version.Build >= 22000 && SidebarIcons.TryGetWindows(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), out var home) && home is System.Windows.Media.Imaging.BitmapSource house
+                    && SidebarIcons.TryGetWindows(t["Work"], out var plain) && plain is System.Windows.Media.Imaging.BitmapSource folder)
+                {
+                    static string Pixels(System.Windows.Media.Imaging.BitmapSource b) { var p = new byte[b.PixelWidth * b.PixelHeight * 4]; new System.Windows.Media.Imaging.FormatConvertedBitmap(b, PixelFormats.Bgra32, null, 0).CopyPixels(p, b.PixelWidth * 4, 0); return Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(p)); }
+                    Assert.NotEqual(Pixels(folder), Pixels(house)); // Home has the house, not the icon of any folder
+                }
                 Sta.Render(w, "sidebar-windows-icons");
             }
             finally { w.Close(); }

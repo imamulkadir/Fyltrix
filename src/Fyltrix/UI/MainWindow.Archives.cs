@@ -300,6 +300,7 @@ public sealed partial class MainWindow
 
     public DataObject? PrepareVirtualDrag(FolderView view, IList<FileItem> items)
     {
+        if (view.IsWeb) return WebItems.Data(items); // downloaded where it is dropped
         const long maxDrag = 200L * 1024 * 1024;
         if (items.Any(i => i.IsDirectory) || items.Sum(i => Math.Max(0, i.Size)) > maxDrag)
         {

@@ -240,7 +240,7 @@ public sealed partial class MainWindow
 
     private void AdvancedSearch()
     {
-        if (View == null || View.IsThisPC || View.IsArchive) { SetStatus("Open a folder first; the search covers it and its subfolders."); return; }
+        if (View == null || View.IsThisPC || View.IsArchive || View.IsWeb) { SetStatus("Open a folder first; the search covers it and its subfolders."); return; }
         if (View.IsSearchResults) View.EndSearch();
         var dlg = new SearchDialog(this, Settings, View.CurrentPath, _lastSearch);
         if (dlg.ShowDialog() != true || dlg.Result is not { } c) return;

@@ -38,7 +38,7 @@ public sealed class NativeMediaPlayer : Grid
     private readonly TextBlock _messageText = new() { Foreground = Theme.Brush("Fg2"), TextWrapping = TextWrapping.Wrap, TextAlignment = TextAlignment.Center, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(24) };
     private readonly StackPanel _details = new() { Margin = new Thickness(12, 10, 12, 10) };
     private readonly Border _detailsPanel;
-    private readonly Button _play, _mute, _info;
+    private readonly Button _play, _mute, _info, _openExternal;
     private readonly ComboBox _speed;
     private readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromMilliseconds(200) };
     private readonly DispatcherTimer _openTimeout = new() { Interval = TimeSpan.FromSeconds(15) };
@@ -65,7 +65,7 @@ public sealed class NativeMediaPlayer : Grid
         _audioPanel.Children.Add(_audioSub);
         stage.Children.Add(_audioPanel);
         stage.Children.Add(_subtitle);
-        var openExternal = Dialogs.Button("Open in default player");
+        var openExternal = _openExternal = Dialogs.Button("Open in default player");
         openExternal.HorizontalAlignment = HorizontalAlignment.Center;
         openExternal.Click += (_, _) => { if (_failedPath != null) Shell.Open(_failedPath); };
         var messageStack = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
@@ -141,16 +141,19 @@ public sealed class NativeMediaPlayer : Grid
 
     public string? CurrentPath => _path;
 
-    public void Open(string path)
+    /// <param name="play">Starts playing as soon as it is open.</param>
+    public void Open(string path, bool play = false)
     {
         Close();
+        _playWhenOpen = play;
+        bool web = Core.Web.WebFolder.Is(path);
         int v = ++_version;
         _path = path;
         _message.Visibility = Visibility.Collapsed;
         _messageText.Text = "";
         try
         {
-            if (new FileInfo(path).Length == 0) { ShowFailure("The file is empty (0 bytes)."); return; }
+            if (!web && new FileInfo(path).Length == 0) { ShowFailure("The file is empty (0 bytes)."); return; }
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { ShowFailure(ex.Message); return; }
         // Media Foundation reports neither success nor failure for some damaged files; don't wait forever.
@@ -164,7 +167,7 @@ public sealed class NativeMediaPlayer : Grid
         _media.Source = new Uri(path);
         _media.Pause(); // opens the file and shows the first frame without playing
 
-        var subs = Subtitles.FindSidecar(path);
+        var subs = web ? null : Subtitles.FindSidecar(path);
         _cues = new List<SubtitleCue>();
         if (subs != null)
             Task.Run(() => Subtitles.Parse(File.ReadAllText(subs))).ContinueWith(t =>
@@ -175,17 +178,19 @@ public sealed class NativeMediaPlayer : Grid
 
     private void OnOpened()
     {
+        if (_path is not { } path) return; // closed at the moment it had opened
         int v = _version;
-        var path = _path!;
         bool video = _media.HasVideo;
         _seek.Maximum = _media.NaturalDuration.HasTimeSpan ? Math.Max(0.1, _media.NaturalDuration.TimeSpan.TotalSeconds) : 1;
         _audioPanel.Visibility = video ? Visibility.Collapsed : Visibility.Visible;
-        _audioTitle.Text = Path.GetFileName(path);
+        _audioTitle.Text = FolderView.NameOf(path);
         _audioSub.Text = "";
         _art.Visibility = Visibility.Collapsed;
         var basic = video ? $"{_media.NaturalVideoWidth} × {_media.NaturalVideoHeight} · " : "";
         _infoLine.Text = basic + Fmt(_media.NaturalDuration.HasTimeSpan ? _media.NaturalDuration.TimeSpan : TimeSpan.Zero) + " · Windows Media Foundation";
         UpdatePosition();
+        if (_playWhenOpen) Play();
+        if (Core.Web.WebFolder.Is(path)) return; // Windows would fetch the whole file for its details
         Task.Run(() => (ShellProperties.Read(path, video ? ShellProperties.Group.Video : ShellProperties.Group.Audio), video ? null : ShellThumbnails.Get(path, 440)))
             .ContinueWith(t =>
             {
@@ -228,10 +233,24 @@ public sealed class NativeMediaPlayer : Grid
         if (why.Contains("Cannot find the media file", StringComparison.OrdinalIgnoreCase) && _failedPath != null && File.Exists(_failedPath))
             why = "Windows Media Foundation couldn't read it as audio or video.";
         _messageText.Text = $"Windows can't play this file.\n{why}" + (empty ? "" : "\n\nIt may be damaged, or need a codec that isn't installed.");
+        bool web = Core.Web.WebFolder.Is(_failedPath);
+        _openExternal.Visibility = web ? Visibility.Collapsed : Visibility.Visible; // Windows would open the browser
+        if (web) _messageText.Text = $"Windows can't play this video from the server.\n{why}\n\nDownload it, or play it in a player such as PotPlayer or VLC.";
         _message.Visibility = Visibility.Visible;
         _infoLine.Text = "";
         Failed?.Invoke(this, why);
     }
+
+    private bool _playWhenOpen;
+
+    /// <summary>Plays now, or as soon as the file is open.</summary>
+    internal void Play()
+    {
+        if (_openTimeout.IsEnabled) { _playWhenOpen = true; return; }
+        _playWhenOpen = false;
+        if (!_playing) TogglePlay();
+    }
+    internal bool IsPlaying => _playing;
 
     private void TogglePlay()
     {

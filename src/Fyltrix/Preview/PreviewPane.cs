@@ -4,6 +4,7 @@ using System.Windows.Controls;
 using System.Windows.Forms.Integration;
 using System.Windows.Media;
 using Fyltrix.Core;
+using Fyltrix.Core.Web;
 using Fyltrix.UI;
 using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.Wpf;
@@ -32,7 +33,7 @@ public sealed class PreviewPane : Grid, ILookChanged
     private readonly TextBlock _infoText = new();
     private readonly TextBlock _title = new();
     private readonly StackPanel _actions = new() { Orientation = Orientation.Horizontal };
-    private readonly Button _btnSlideText, _btnScripts, _btnUnblock, _btnOpen, _btnPopOut, _btnRetry;
+    private readonly Button _btnSlideText, _btnScripts, _btnUnblock, _btnDownload, _btnOpen, _btnPopOut, _btnRetry;
 
     private bool _ready, _failed, _initializing, _disposed;
     /// <summary>What the web view should be showing (null while a message, native player or shell handler is shown);
@@ -113,6 +114,8 @@ public sealed class PreviewPane : Grid, ILookChanged
         _btnSlideText.Click += (_, _) => ToggleSlideText();
         _btnUnblock = Theme.SmallButton("\uEA18", "Unblock", "This file is marked as downloaded from the internet. Unblock removes that mark (same as Properties → Unblock).");
         _btnUnblock.Click += (_, _) => UnblockCurrent();
+        _btnDownload = Theme.SmallButton("\uE896", "Download", "Download to a folder you choose");
+        _btnDownload.Click += (_, _) => { if (WebFolder.Is(_currentPath)) DownloadRequested?.Invoke(this, _currentPath!); };
         _btnOpen = Theme.SmallButton("\uE8A7", "Open", "Open with the default app");
         _btnOpen.Click += (_, _) => { if (_currentPath != null) Shell.Open(_currentPath); };
         _btnPopOut = Theme.SmallButton("\uE8A0", "", "Open in Quick View (Space)");
@@ -120,7 +123,9 @@ public sealed class PreviewPane : Grid, ILookChanged
         _actions.Children.Add(_btnSlideText);
         _actions.Children.Add(_btnScripts);
         _actions.Children.Add(_btnUnblock);
+        _actions.Children.Add(_btnDownload);
         _actions.Children.Add(_btnOpen);
+        _showPopOut = showPopOut;
         if (showPopOut) _actions.Children.Add(_btnPopOut);
         _actions.Margin = new Thickness(0, 0, 6, 0);
 
@@ -209,6 +214,7 @@ public sealed class PreviewPane : Grid, ILookChanged
     }
 
     internal NativeMediaPlayer NativePlayerForTest => NativePlayer();
+    internal Button DownloadButton => _btnDownload;
 
     private static WebView2 NewWeb() => new()
     {
@@ -427,10 +433,11 @@ public sealed class PreviewPane : Grid, ILookChanged
                     case { } m when m.StartsWith("scroll:", StringComparison.Ordinal):
                         if (ReportsScroll) RaiseScrolled(m[7..]);
                         break;
+                    case "media-ready": StartPlaying(); break;
                     case { } m when m.StartsWith("media-unsupported", StringComparison.Ordinal):
                         // ignore a late message from the page of a file that is no longer shown
                         var from = m.Length > 18 ? m[18..] : null;
-                        if (_currentPath != null && _currentKind == PreviewKind.Media && (from == null || from == PreviewUrls.FileUrl(_currentPath)))
+                        if (_currentPath != null && _currentKind == PreviewKind.Media && (from == null || from == (WebFolder.Is(_currentPath) ? WebMedia.UrlFor(_currentPath) : PreviewUrls.FileUrl(_currentPath))))
                         {
                             Diagnostics.Info("Media preview", "WebView2 can't decode the file; using Windows Media Foundation", _currentPath);
                             ShowNative(_currentPath);
@@ -701,7 +708,9 @@ public sealed class PreviewPane : Grid, ILookChanged
     private void UpdateActions()
     {
         bool file = _currentPath != null && File.Exists(_currentPath);
-        _btnOpen.Visibility = _currentPath != null ? Visibility.Visible : Visibility.Collapsed;
+        bool web = WebFolder.Is(_currentPath);
+        _btnDownload.Visibility = web && !_showPopOut ? Visibility.Visible : Visibility.Collapsed;
+        _btnOpen.Visibility = _currentPath != null && !web ? Visibility.Visible : Visibility.Collapsed;
         _btnPopOut.Visibility = file ? Visibility.Visible : Visibility.Collapsed;
         _btnScripts.Visibility = file && _currentKind == PreviewKind.Html ? Visibility.Visible : Visibility.Collapsed;
         _btnSlideText.Visibility = file && _currentKind == PreviewKind.ShellHandler && Core.SlideText.Supports(_currentPath!) ? Visibility.Visible : Visibility.Collapsed;
@@ -831,10 +840,13 @@ public sealed class PreviewPane : Grid, ILookChanged
         _slideText = false;
         _currentPath = path;
         if (path == null) { Clear(); return; }
+        if (_playPath != path) _playPath = null; // something else is shown now
         FileShown?.Invoke(this, File.Exists(path) ? path : null);
 
-        _title.Text = Path.GetFileName(path.TrimEnd('\\')) is { Length: > 0 } n ? n : path;
+        _title.Text = UI.FolderView.NameOf(path);
         _title.ToolTip = path;
+
+        if (WebFolder.Is(path)) { LoadWeb(path); return; }
 
         if (Directory.Exists(path))
         {
@@ -909,6 +921,58 @@ public sealed class PreviewPane : Grid, ILookChanged
         }
     }
 
+    // ---- played from a web server ----
+
+    /// <summary>The pane beside the files, not a window of its own: there the toolbar has Download.</summary>
+    private readonly bool _showPopOut;
+
+    public event EventHandler<string>? DownloadRequested;
+    /// <summary>The subtitles found beside a video on a server (address → address).</summary>
+    internal static readonly Dictionary<string, string?> WebSubtitles = new(StringComparer.Ordinal);
+    /// <summary>To be played, not only shown, as soon as it is loaded.</summary>
+    private string? _playPath;
+
+    /// <summary>By name alone: nothing is asked from the server.</summary>
+    private static PreviewKind MediaKind(string name) => Path.GetExtension(name).Equals(".ts", StringComparison.OrdinalIgnoreCase) ? PreviewKind.NativeMedia : FileKinds.KindFor(name, false);
+    internal static bool IsPlayable(string name) => MediaKind(name) is PreviewKind.Media or PreviewKind.NativeMedia;
+
+    private void LoadWeb(string address)
+    {
+        var name = WebFolder.Name(address);
+        _currentKind = MediaKind(name);
+        if (_failed) _failed = false;
+        if ((_ready || _initializing) && _pdfInputMode) ReleaseEngine();
+        UpdateActions();
+        if (_currentKind == PreviewKind.NativeMedia) { ShowNative(address); return; }
+        var q = new Dictionary<string, string> { ["mode"] = "view", ["src"] = WebMedia.UrlFor(address), ["kind"] = "media", ["name"] = name, ["web"] = "1" };
+        if (WebSubtitles.GetValueOrDefault(address) is { } subtitles) q["subs"] = WebMedia.UrlFor(subtitles);
+        Navigate(PreviewUrls.ViewerUrl(q));
+    }
+
+    /// <summary>Plays a file of a web server from its start, also when it is shown already.</summary>
+    internal void Play(string address)
+    {
+        _playPath = address;
+        if (_currentPath == address) StartPlaying();
+        else Show(address, delayMs: 0);
+    }
+
+    private async void StartPlaying()
+    {
+        if (_playPath == null || _playPath != _currentPath) return;
+        if (_native is { Visibility: Visibility.Visible }) { _playPath = null; _native.Play(); return; }
+        try
+        {
+            if (!_ready || _web.CoreWebView2 is not { } core) return; // the page says when it is ready
+            _web.Focus();
+            // as if the user had clicked: a page may not start sound by itself
+            var address = _playPath;
+            var answer = await core.CallDevToolsProtocolMethodAsync("Runtime.evaluate", "{\"expression\":\"!!(activeMedia && activeMedia.readyState > 0 && (activeMedia.play(), 1))\",\"userGesture\":true}");
+            if (_playPath == address && answer.Contains("\"value\":true", StringComparison.Ordinal)) _playPath = null;
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or System.Runtime.InteropServices.COMException) { }
+    }
+
     private void ShowShellHandler(string path)
     {
         _pendingUrl = null;
@@ -977,7 +1041,8 @@ public sealed class PreviewPane : Grid, ILookChanged
         _web.Visibility = Visibility.Collapsed;
         var native = NativePlayer();
         native.Visibility = Visibility.Visible;
-        native.Open(path);
+        native.Open(path, play: _playPath == path);
+        _playPath = null;
         native.Focus();
     }
 

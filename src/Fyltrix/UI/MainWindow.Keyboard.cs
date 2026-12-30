@@ -82,6 +82,7 @@ public sealed partial class MainWindow
     private void BackToFiles()
     {
         if (View is { } view) view.FocusList();
+        else if (DownloadsTab is { IsVisible: true } downloads) downloads.FocusList();
         else SettingsTab?.FocusSearch();
     }
 

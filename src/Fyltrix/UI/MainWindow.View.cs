@@ -10,14 +10,22 @@ public sealed partial class MainWindow
 {
     private void ShowSortMenu(UIElement anchor)
     {
-        if (!CanExecute("sort") || View is not { } view) return;
+        if (!CanExecute("sort") || View == null) return;
         var menu = new ContextMenu { PlacementTarget = anchor, Placement = PlacementMode.Bottom };
+        foreach (var item in SortMenuItems()) menu.Items.Add(item);
+        menu.IsOpen = true;
+    }
+
+    private List<object> SortMenuItems()
+    {
+        var items = new List<object>();
+        if (View is not { } view) return items;
         foreach (var (label, column) in new[] { ("Name", SortColumn.Name), ("Date modified", SortColumn.Modified), ("Type", SortColumn.Type), ("Size", SortColumn.Size) })
         {
             var col = column;
-            menu.Items.Add(Theme.MenuItem(label, view.Sort == col ? "\uE73E" : null, () => { if (CanExecute("sort")) view.SortBy(col, view.Sort == col ? !view.Ascending : true); }));
+            items.Add(Theme.MenuItem(label, view.Sort == col ? "\uE73E" : null, () => { if (CanExecute("sort")) view.SortBy(col, view.Sort == col ? !view.Ascending : true); }));
         }
-        menu.IsOpen = true;
+        return items;
     }
 
     private static readonly (string name, int size)[] ViewChoices =

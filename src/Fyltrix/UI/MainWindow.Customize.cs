@@ -18,6 +18,9 @@ public static class ContextMenuActions
         new("runas", "Run as administrator", "run-as-administrator"),
         new("ide", "Open in IDE (VS Code, IntelliJ…)", "open-in-ide"),
         new("explorer", "Show / open in File Explorer", "show-in-explorer", "open-explorer"),
+        new("browser", "Open in browser (web folders)", "open-browser"),
+        new("playin", "Play in another player (web folders)", "play-in"),
+        new("download", "Download (web folders)", "download"),
         new("terminal", "Open terminal here", "open-terminal"),
         new("gitbash", "Open Git Bash here", "open-git-bash"),
         new("location", "Open file location", "open-location"),
@@ -65,6 +68,59 @@ public sealed partial class MainWindow
 
     /// <summary>The toolbar's buttons and separators in order (id null for a separator), so Settings can hide some.</summary>
     private readonly List<(string? Id, string Name, FrameworkElement Element)> _toolbar = new();
+    private readonly ToolbarRow _toolbarRow = new() { VerticalAlignment = VerticalAlignment.Top, ClipToBounds = true };
+    internal ToolbarRow ToolbarRowForTest => _toolbarRow;
+
+    /// <summary>The … button: hidden in Settings it still comes while the row has no room for everything.</summary>
+    private void ShowMoreButton()
+    {
+        if (_folderMenuButton is not { } more) return;
+        bool hidden = Settings.HiddenToolbarButtons.Contains("more", StringComparer.OrdinalIgnoreCase);
+        _toolbarRow.MoreOnlyWhenNeeded = hidden;
+        more.Visibility = hidden && _toolbarRow.Left.Count == 0 ? Visibility.Collapsed : Visibility.Visible;
+        _toolbarRow.InvalidateMeasure();
+    }
+
+    private void ShowMoreMenu(UIElement anchor)
+    {
+        if (View == null) return;
+        var menu = BuildMoreMenu();
+        menu.PlacementTarget = anchor;
+        menu.Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom;
+        menu.IsOpen = true;
+    }
+
+    /// <summary>First the commands that have no room in the toolbar, with their icons and names; then the folder's own menu.</summary>
+    internal ContextMenu BuildMoreMenu()
+    {
+        var folder = View!.BuildBackgroundMenu();
+        if (_toolbarRow.Left.Count == 0) return folder;
+        var menu = new ContextMenu();
+        foreach (var b in _toolbarRow.Left) menu.Items.Add(CommandOf(b));
+        menu.Items.Add(new Separator());
+        if (Settings.HiddenToolbarButtons.Contains("more", StringComparer.OrdinalIgnoreCase)) { menu.Items.RemoveAt(menu.Items.Count - 1); return menu; }
+        foreach (var item in Take(folder)) menu.Items.Add(item);
+        return menu;
+    }
+
+    private static List<object> Take(ItemsControl from) { var all = from.Items.Cast<object>().ToList(); from.Items.Clear(); return all; }
+
+    /// <summary>A toolbar button as a menu entry that does the same. Those that open a menu become submenus.</summary>
+    private MenuItem CommandOf(Button button)
+    {
+        var id = _toolbar.FirstOrDefault(t => ReferenceEquals(t.Element, button)).Id;
+        var texts = (button.Content as StackPanel)?.Children.OfType<TextBlock>().ToList() ?? new();
+        string glyph = texts.Count > 0 ? texts[0].Text : "", label = texts.Count > 1 ? texts[1].Text : System.Windows.Automation.AutomationProperties.GetName(button);
+        if (id == "favourite" && button.ToolTip is string tip) label = tip; // add or remove
+        IEnumerable<object>? inside = !button.IsEnabled ? null : id switch
+        {
+            "new" => NewMenuItems(), "tools" => ToolsMenuItems(), "sort" => SortMenuItems(), "view" => Take(BuildViewMenu()), _ => null,
+        };
+        if (inside != null) return Theme.SubMenu(label, glyph, inside);
+        var keys = id switch { "compare" => "Compare files", "terminal" => "Open terminal here", _ => label };
+        return Theme.MenuItem(label, glyph, () => button.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent)), ShortcutMap.Command(keys) != null ? Keys(keys) : null, button.IsEnabled);
+    }
+
     private readonly StackPanel _toolbarExtras = new() { Orientation = Orientation.Horizontal };
 
     /// <summary>The toolbar buttons Settings lists (id, name).</summary>
@@ -101,6 +157,9 @@ public sealed partial class MainWindow
             if (pendingSep != null) { pendingSep.Visibility = Visibility.Visible; pendingSep = null; }
             seenButton = true;
         }
+        ShowMoreButton();
+        ShowDownloads(); // these two buttons come and go
+        ShowDownloadButton(View, View?.SelectedItems.Count > 0);
 
         _toolbarExtras.Children.Clear();
         foreach (var title in Settings.ToolbarExtras)

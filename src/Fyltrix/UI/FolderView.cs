@@ -10,6 +10,7 @@ using System.Windows.Media;
 using System.Windows.Threading;
 using Fyltrix.Core;
 using Fyltrix.Core.Archives;
+using Fyltrix.Core.Web;
 
 namespace Fyltrix.UI;
 
@@ -24,6 +25,10 @@ public interface IFolderHost
     string? CommitRename(FolderView view, FileItem item, string newName, bool select = true);
     void ShowRenameProblem(string problem);
     void DropFiles(FolderView view, string[] files, string targetDir, DragDropEffects effect);
+    /// <summary>Files and folders of a web server were dropped into a folder: they are downloaded.</summary>
+    internal void DropWeb(IReadOnlyList<WebEntry> items, string targetDir);
+    /// <summary>Asks whether a server without a valid certificate is opened all the same.</summary>
+    internal bool AcceptCertificate(FolderView view, BadCertificateException problem);
     ContextMenu BuildContextMenu(FolderView view, IList<FileItem> selection);
     void SetStatus(string message);
     /// <summary>Asks for an archive password (null = cancelled).</summary>
@@ -87,12 +92,14 @@ public sealed partial class FolderView : Grid, ILookChanged
     public string? ArchiveFile { get; private set; }
     public string ArchiveInner { get; private set; } = "";
     public bool IsArchive => ArchiveFile != null && !IsSearchResults;
-    /// <summary>False for This PC, search results and archives, where new items, paste, rename and delete make no sense.</summary>
-    public bool CanModify => !IsThisPC && !IsSearchResults && !IsArchive;
+    /// <summary>A folder on a web server; see <see cref="WebFolder"/>.</summary>
+    public bool IsWeb => WebFolder.Is(CurrentPath) && !IsSearchResults;
+    /// <summary>False for This PC, search results, archives and web folders, where new items, paste, rename and delete make no sense.</summary>
+    public bool CanModify => !IsThisPC && !IsSearchResults && !IsArchive && !IsWeb;
 
     private void UpdateArchiveState()
     {
-        if (CurrentPath != ThisPC && !Directory.Exists(CurrentPath) && ArchiveBrowser.TryParse(CurrentPath, out var a, out var inner))
+        if (CurrentPath != ThisPC && !WebFolder.Is(CurrentPath) && !Directory.Exists(CurrentPath) && ArchiveBrowser.TryParse(CurrentPath, out var a, out var inner))
         {
             ArchiveFile = a;
             ArchiveInner = inner;
@@ -104,11 +111,15 @@ public sealed partial class FolderView : Grid, ILookChanged
         }
     }
 
-    public static bool Exists(string path) => path == ThisPC || Directory.Exists(path) || ArchiveBrowser.TryParse(path, out _, out _);
+    /// <summary>Whether it can be opened. A web server isn't asked: it may take long, and says it when the folder is opened.</summary>
+    public static bool Exists(string path) => path == ThisPC || WebFolder.Is(path) || Directory.Exists(path) || ArchiveBrowser.TryParse(path, out _, out _);
 
     public string Title => IsSearchResults ? $"Search: {SearchQuery}"
         : CurrentPath == ThisPC ? "This PC"
-        : Path.GetFileName(CurrentPath.TrimEnd('\\')) is { Length: > 0 } n ? n : CurrentPath;
+        : NameOf(CurrentPath);
+
+    /// <summary>The name shown for a folder: its last part, or the server of a web address.</summary>
+    internal static string NameOf(string path) => WebFolder.Is(path) ? WebFolder.Name(path) : Path.GetFileName(path.TrimEnd('\\')) is { Length: > 0 } n ? n : path;
 
     public IList<FileItem> SelectedItems => List.SelectedItems.Cast<FileItem>().ToList();
     public FileItem? FocusedItem => List.SelectedItem as FileItem;
@@ -516,6 +527,7 @@ public sealed partial class FolderView : Grid, ILookChanged
     public static string NormalizePath(string path)
     {
         if (string.IsNullOrWhiteSpace(path) || path.Equals("This PC", StringComparison.OrdinalIgnoreCase)) return ThisPC;
+        if (WebFolder.TryParse(path, out var web)) return web;
         path = Environment.ExpandEnvironmentVariables(path.Trim().Trim('"'));
         if (path.Length == 2 && path[1] == ':') path += "\\";
         try { path = Path.GetFullPath(path); } catch { }
@@ -542,7 +554,7 @@ public sealed partial class FolderView : Grid, ILookChanged
     {
         if (IsSearchResults) { EndSearch(); return; }
         if (CurrentPath == ThisPC) return;
-        var parent = Path.GetDirectoryName(CurrentPath.TrimEnd('\\'));
+        var parent = IsWeb ? WebFolder.Parent(CurrentPath) : Path.GetDirectoryName(CurrentPath.TrimEnd('\\'));
         var child = CurrentPath;
         Navigate(string.IsNullOrEmpty(parent) ? ThisPC : parent, select: child);
     }
@@ -586,6 +598,10 @@ public sealed partial class FolderView : Grid, ILookChanged
         var inner = ArchiveInner;
         LoadError = null;
         var order = OrderNow();
+        bool web = WebFolder.Is(path);
+        _webLoad?.Cancel();
+        var cancelWeb = _webLoad = web ? new CancellationTokenSource() : null;
+        if (web && !keepScroll) _ = SayLoading(v);
         List<FileItem> items;
         while (true)
         {
@@ -593,7 +609,8 @@ public sealed partial class FolderView : Grid, ILookChanged
             {
                 items = await Task.Run(() =>
                 {
-                    var list = path == ThisPC ? Drives() : archive != null ? ArchiveItems(archive, inner) : Enumerate(path, showHidden);
+                    var list = path == ThisPC ? Drives() : web ? WebFolder.List(path, cancelWeb!.Token).ConvertAll(FileItem.FromWeb)
+                        : archive != null ? ArchiveItems(archive, inner) : Enumerate(path, showHidden);
                     // icons, type names and tags here too, not on the UI thread (per-file icons of .exe/.lnk read the file)
                     var tags = Core.Tools.TagStore.Shared;
                     foreach (var it in list) { it.LoadShellInfo(); it.ApplyTags(tags.Get(it.FullPath)); }
@@ -609,6 +626,16 @@ public sealed partial class FolderView : Grid, ILookChanged
                 LoadError = "This archive is password protected.";
             }
             catch (UnauthorizedAccessException) { items = new(); LoadError = "Access denied."; }
+            catch (OperationCanceledException) when (web) { return; } // went somewhere else meanwhile
+            catch (BadCertificateException ex)
+            {
+                if (v != _loadVersion || _closed) return;
+                bool accepted = _host.AcceptCertificate(this, ex);
+                if (v != _loadVersion || _closed) return; // while the question was open
+                if (accepted) continue;
+                items = new();
+                LoadError = ex.Message + " Press F5 to be asked again.";
+            }
             catch (Exception ex) { items = new(); LoadError = archive != null ? "This archive can't be opened: " + ex.Message : ex.Message; }
             break;
         }
@@ -634,6 +661,21 @@ public sealed partial class FolderView : Grid, ILookChanged
         if (resetScroll && Items.Count > 0 && (select == null || select.Count == 0))
             List.ScrollIntoView(Items[0]);
         StartWatcher(path);
+        _host.OnSelectionChanged(this);
+    }
+
+    internal string EmptyTextForTest => _empty.Text;
+    private CancellationTokenSource? _webLoad;
+    private bool _loadingWeb;
+
+    /// <summary>A server that takes its time: the files of the folder before must not look like the ones of this.</summary>
+    private async Task SayLoading(int version)
+    {
+        await Task.Delay(250);
+        if (version != _loadVersion || version == _publishedLoadVersion || _closed) return;
+        _loadingWeb = true;
+        SetItems(new(), null);
+        _loadingWeb = false;
         _host.OnSelectionChanged(this);
     }
 
@@ -753,6 +795,7 @@ public sealed partial class FolderView : Grid, ILookChanged
         bool any = view != null && !view.IsEmpty;
         if (LoadError != null) _empty.Text = LoadError;
         else if (IsSearchResults) _empty.Text = any ? "" : IsSearching ? "Searching…" : "No matches.";
+        else if (!any && _loadingWeb) _empty.Text = "Loading…";
         else if (!any) _empty.Text = _filter.Length > 0 ? "No items match your filter." : "This folder is empty.";
         else _empty.Text = "";
         _empty.Visibility = string.IsNullOrEmpty(_empty.Text) ? Visibility.Collapsed : Visibility.Visible;
@@ -854,7 +897,7 @@ public sealed partial class FolderView : Grid, ILookChanged
     {
         _watcher?.Dispose();
         _watcher = null;
-        if (path == ThisPC || IsSearchResults) return;
+        if (path == ThisPC || IsSearchResults || IsWeb) return;
         try
         {
             // inside an archive: watch the archive file itself so the listing follows changes to it
@@ -883,6 +926,7 @@ public sealed partial class FolderView : Grid, ILookChanged
         CancelMarquee();
         _closed = true;
         _loadVersion++;
+        _webLoad?.Cancel();
         CancelSearch();
         _watcher?.Dispose();
         _watcher = null;
@@ -937,6 +981,7 @@ public sealed partial class FolderView : Grid, ILookChanged
     public void StartSearch(Core.Tools.SearchCriteria criteria, string label)
     {
         if (CurrentPath == ThisPC) { _host.SetStatus("Open a folder or drive first, then search inside it."); return; }
+        if (IsWeb) { _host.SetStatus("Searching subfolders on a web server isn't supported. Type to filter this folder instead."); return; }
         if (IsArchive) { _host.SetStatus("Searching subfolders inside an archive isn't supported. Type to filter this folder instead."); return; }
         var error = criteria.Compile(out var matcher);
         if (error != null) { _host.SetStatus(error); return; }
@@ -1015,7 +1060,7 @@ public sealed partial class FolderView : Grid, ILookChanged
     /// <summary>Shows a fixed list of items (e.g. everything with a tag) as results.</summary>
     public void ShowResults(string label, IEnumerable<string> paths)
     {
-        if (IsArchive || CurrentPath == ThisPC) NavigateNoHistory(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), null);
+        if (IsArchive || IsWeb || CurrentPath == ThisPC) NavigateNoHistory(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), null);
         BeginResults(label);
         foreach (var p in paths)
         {
@@ -1275,6 +1320,13 @@ public sealed partial class FolderView : Grid, ILookChanged
         folder = null;
         e.Handled = true;
         e.Effects = DragDropEffects.None;
+        if (WebItems.In(e.Data))
+        {
+            if (DropTarget(e, out var into) == null) return;
+            e.Effects = DragDropEffects.Copy;
+            if (into is { IsDirectory: true, IsVirtual: false }) folder = into;
+            return;
+        }
         if (!e.Data.GetDataPresent(DataFormats.FileDrop)) return;
         var files = e.Data.GetData(DataFormats.FileDrop) as string[];
         var target = DropTarget(e, out var over);
@@ -1289,6 +1341,11 @@ public sealed partial class FolderView : Grid, ILookChanged
     {
         ShowDropTarget(null, here: false);
         e.Handled = true;
+        if (WebItems.Read(e.Data) is { } fromWeb)
+        {
+            if (DropTarget(e, out _) is { } here) _host.DropWeb(fromWeb, here);
+            return;
+        }
         if (e.Data.GetData(DataFormats.FileDrop) is not string[] files) return;
         var target = DropTarget(e, out var over);
         if (target == null) return;

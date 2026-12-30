@@ -86,7 +86,7 @@ public class ShortcutTests
             new[] { "New folder", "Delete to Recycle Bin", "Back", "Properties", "Extra large icons (this folder)", "Rename" }.Select(ShortcutMap.Default.Text));
         // saved in settings: never change or reuse one
         Assert.Contains("Focus address bar", ShortcutMap.Commands.Select(c => c.Id));
-        Assert.Equal(56, ShortcutMap.Commands.Count);
+        Assert.Equal(57, ShortcutMap.Commands.Count);
     }
 
     [Fact]

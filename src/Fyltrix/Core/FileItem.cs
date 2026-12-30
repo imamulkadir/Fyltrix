@@ -37,9 +37,14 @@ public sealed class FileItem : INotifyPropertyChanged
             IsEncrypted = e.IsEncrypted,
         };
 
+    /// <summary>A file or folder on a web server. <see cref="FullPath"/> is its address.</summary>
+    internal static FileItem FromWeb(Web.WebEntry e) => new(e.Url, e.IsDirectory, e.Size, e.Modified, displayName: e.Name) { IsWeb = true };
+    public bool IsWeb { get; private init; }
+
     public string? ArchiveFile { get; init; }
     public string? ArchiveKey { get; init; }
-    public bool IsVirtual => ArchiveFile != null;
+    /// <summary>Not a file on this computer: in an archive or on a web server.</summary>
+    public bool IsVirtual => ArchiveFile != null || IsWeb;
     public bool IsEncrypted { get; init; }
 
     private string _name;

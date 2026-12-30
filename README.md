@@ -109,10 +109,11 @@ Move through your files faster with a familiar, flexible interface.
 
 - Multi-tab browsing: create, duplicate, switch, and close tabs; close other tabs from the tab menu.
 - Right-aligned tab close buttons, middle-click closing, long-name tooltips, and an overflow tab list.
-- Switch tabs by hovering them during a file drag. Tab drag-to-reorder is not currently implemented.
+- Switch tabs by hovering them during a file drag. Drag tabs to reorder them.
 - Windows 11-style integrated title bar.
 - Back, Forward, Up, and address-bar navigation.
 - Quick Access, Favourites, and Recent locations.
+- Open servers that list their files as a web page as folders: browse, play videos without a download, and download files or whole folders, four at a time, with pause and resume ([details](docs/WEB_FOLDERS.md)).
 - Independent view preferences for individual folders.
 - Details, thumbnail, and icon-based layouts.
 - Remember previously opened tabs and application state.
@@ -527,6 +528,7 @@ Fyltrix is designed around local file management.
 - Automation is optional and disabled by default.
 - LAN sharing requires explicit activation.
 - Update checks communicate with GitHub when enabled or requested.
+- Web folders contact only the servers whose addresses you open, without cookies or sign-in. Unfinished downloads go on at the next start.
 - Recent history and other application preferences can be controlled through Settings.
 
 Preferences are stored in the Windows user profile, even for portable copies:
@@ -534,7 +536,7 @@ Preferences are stored in the Windows user profile, even for portable copies:
 | Location                         | Purpose                                                                                                                      |
 | -------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
 | `%AppData%\Fyltrix`              | Settings, tabs, Favourites, Recent, templates, tags, automation, sharing records, synchronization baselines, and diagnostics (`error.log`) |
-| `%LocalAppData%\Fyltrix`         | WebView2, thumbnail, and archive-preview caches, the index of file names (`SearchIndex`), plus separate update staging (`Updates`)                                    |
+| `%LocalAppData%\Fyltrix`         | WebView2, thumbnail, and archive-preview caches, the index of file names (`SearchIndex`), the list of unfinished downloads (`Downloads`), plus separate update staging (`Updates`)                                    |
 
 Versions 0.1.10 and earlier used `%AppData%\FileLens` and `%LocalAppData%\FileLens`. On its first start, a newer version **copies** the settings from `%AppData%\FileLens` into `%AppData%\Fyltrix` and then uses only the Fyltrix folders. The old folders are left unchanged, so an older version restored by an update rollback still finds its settings, and nothing new is written there. Once you no longer need to roll back to 0.1.10 or earlier, you may delete the old `FileLens` folders yourself. Moving the checkout or executable does not require a profile migration.
 

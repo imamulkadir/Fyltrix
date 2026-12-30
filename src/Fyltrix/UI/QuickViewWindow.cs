@@ -12,6 +12,8 @@ public sealed class QuickViewWindow : Window
     /// <summary>Raised with -1 / +1 when the user presses Left/Up or Right/Down inside Quick View.</summary>
     public event EventHandler<int>? StepRequested;
     public event EventHandler<string>? ImageToolsRequested;
+    public event EventHandler<string>? DownloadRequested;
+    internal PreviewPane Pane => _pane;
 
     private (WindowState state, WindowStyle style, ResizeMode resize)? _beforeFullScreen;
 
@@ -41,6 +43,7 @@ public sealed class QuickViewWindow : Window
         _pane.SpacePressed += (_, _) => Close();
         _pane.StepRequested += (_, d) => StepRequested?.Invoke(this, d);
         _pane.ImageToolsRequested += (_, p) => ImageToolsRequested?.Invoke(this, p);
+        _pane.DownloadRequested += (_, address) => DownloadRequested?.Invoke(this, address);
         _pane.FullScreenChanged += (_, on) => SetFullScreen(on);
         PreviewKeyDown += (_, e) =>
         {
@@ -56,8 +59,22 @@ public sealed class QuickViewWindow : Window
 
     public void ShowPath(string? path)
     {
-        Title = path == null ? "Quick View" : "Quick View – " + Path.GetFileName(path.TrimEnd('\\'));
+        Title = path == null ? "Quick View" : "Quick View – " + FolderView.NameOf(path);
         _pane.Show(path, delayMs: 40);
+    }
+
+    /// <summary>Plays a video or music from a web server.</summary>
+    internal void Play(string address)
+    {
+        Title = FolderView.NameOf(address);
+        if (Owner is { IsActive: true }) Activate(); // for the keys of the player
+        _pane.Play(address);
+    }
+
+    internal void ShowMessage(string title, string text)
+    {
+        Title = "Quick View – " + title;
+        _pane.ShowMessage(title, text);
     }
 
     public void Release(IEnumerable<string> paths) => _pane.ReleaseIfShowing(paths);

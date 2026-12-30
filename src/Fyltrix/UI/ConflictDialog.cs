@@ -10,7 +10,7 @@ public sealed class ConflictDialog : Window
     public ConflictChoice Choice { get; private set; } = ConflictChoice.Cancel;
     public bool ApplyToAll { get; private set; }
 
-    private ConflictDialog(Window owner, string target)
+    private ConflictDialog(Window owner, string target, bool canReplace = true)
     {
         Owner = owner;
         Title = "Name conflict";
@@ -63,7 +63,7 @@ public sealed class ConflictDialog : Window
             };
             buttons.Children.Add(b);
         }
-        Add("Replace", ConflictChoice.Replace);
+        if (canReplace) Add("Replace", ConflictChoice.Replace);
         Add("Keep both", ConflictChoice.KeepBoth, primary: true);
         Add("Skip", ConflictChoice.Skip);
         Add("Cancel", ConflictChoice.Cancel);
@@ -73,9 +73,9 @@ public sealed class ConflictDialog : Window
 
     private bool _answered, _modal;
 
-    public static (ConflictChoice, bool) Ask(Window owner, string target)
+    public static (ConflictChoice, bool) Ask(Window owner, string target, bool canReplace = true)
     {
-        var d = new ConflictDialog(owner, target) { _modal = true };
+        var d = new ConflictDialog(owner, target, canReplace) { _modal = true };
         return d.ShowDialog() == true ? (d.Choice, d.ApplyToAll) : (ConflictChoice.Cancel, false);
     }
 

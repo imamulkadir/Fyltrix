@@ -1,5 +1,57 @@
 # Installation and update infrastructure progress
 
+## Open anyway, several downloads at once, the tab's name and icon (2026-12-30)
+
+Status: **Complete locally; owner review pending.** On top of the parts below; nothing of web folders and downloads is committed yet.
+
+- **A server without a valid certificate** can be opened after a question (the owner's decision "b"; their document of the same day said certificate checks must not be switched off, so nothing is skipped without asking). Only for the folder the user is looking at, only that certificate of that server, only until Fyltrix is closed.
+- **Download manager:** a tick box for each download and for all. The bar has Start, Pause, Stop, Remove from list, Delete files (Recycle Bin, asked before) and Clear finished, as icons with their names on hover (the owner's wish); this last change came after the full run, `DownloadTests` passed. A file that can't be deleted stays in the list.
+- **The tab is called "Download manager"** and has a green cloud with an arrow; the Downloads folder keeps its blue arrow.
+- **Tests:** a local server with an expired certificate: refused, asked once, accepted, another certificate of the same server refused again; ticked downloads in every action. Full run with windows limited to 1040 x 784: application 1,013 of 1,014, updater 136, packaging 39, installer script 10, release scripts 14, all passed but one: PdfCommentSyncTests.Native_pdfs_synchronize (known to fail at random since Stage 0.5) passed 8 of 9 times when repeated, and 6 of 6 on the code before web folders.
+- **Not verified:** the question with `ftp.ctgfun.com` itself, on a screen.
+
+## Downloads: folder choice, names, background, the default player (2026-12-30)
+
+Status: **Complete locally; owner review pending.** On top of the download manager; nothing of web folders and downloads is committed yet.
+
+- **Download is in the toolbar,** at its end after Share, only in web folders, for everything selected. The preview beside the files has no Download button any more; the player's own window keeps it. Every Download asks for the folder, once for all; "Download to…" became the same thing and is gone.
+- **Names that are there already:** replace, keep both, skip, cancel, also "for all". A replaced file goes to the Recycle Bin when the new one is complete; if it can't go, both are kept. Folders can't be replaced.
+- **After closing the window** (the owner approved a background program): the existing background mode of sharing is used, not a second program. Less can go wrong: nothing has to be handed over, and an update knows only one program. Downloads end with that process.
+- **Unfinished downloads are kept on the disk** and go on at the next start, also after a restart or a crash.
+- **Double-click plays in the default player** (the owner's is PotPlayer, recognised on this computer), Space in Fyltrix.
+- **The toolbar stays in one row** (`ToolbarRow.cs`). What has no room is at the top of the … menu, with icon and name; New, Sort, View and Tools are submenus there. In a web folder Download always keeps its place.
+- **Fixed on the way:** leaving a video at the moment it had loaded could have ended Fyltrix (only since web folders, never released); pausing at the moment the connection broke off could count as failed.
+- **Tests:** `DownloadTests` (20), `WebFolderTests` (36): the toolbar, names, a new start after closing and after a power cut (a file whose end is zeros), damaged lists, closing with each answer, coming back from the background. `ToolbarRowTests` (2): widths from 560 to 1040. Full run with windows limited to 1040 x 784: application 1,002 of 1,002, updater 136, packaging 39, installer script 10, release scripts 14, all passed.
+- **After the full run,** when three addresses didn't open for the owner: server names are accepted without http://, and a refused certificate is explained. `ftp.ctgfun.com` lists its files, but its certificate had expired minutes before (2026-12-30, 18:25); `10.90.90.195` is a streaming website; `172.16.50.7` opened (the installed 0.1.18 can't). `WebFolderTests`, `DownloadTests`, `BreadcrumbTests` and `PlacesTests` passed; the full run wasn't repeated.
+- **Not verified:** the icon next to the clock, the real start while another copy is in the background, PotPlayer with a real film, the Recycle Bin, a restart of Windows.
+
+## Download manager and the Home icon (2026-12-30)
+
+Status: **Complete locally; owner review pending.** On top of web folders, not committed yet. From the owner's document of 2026-12-30: the download manager with its limit of four, and the toolbar's progress button.
+
+- **The owner's decision on that document:** web folders stay. It asked for FTP and SFTP addresses only, and no lists read from web pages, which would have ended them.
+- **One engine for all downloads** (`Core/Web/Downloads.cs`): menu, copy and paste, dragging, and the preview's button. Places are given under one lock, so there can't be a fifth.
+- **States:** waiting, connecting, running, stopping, paused, finished, failed, cancelled. "Finished" is said when the file has its final name and its size is the one the server gave. There is no checksum to compare: servers don't offer one.
+- **The Downloads tab** and a toolbar button that is there only while there are downloads. A percentage is shown only when all sizes are known.
+- **Closing Fyltrix asks first** and then removes unfinished files. Install and restart waits for downloads.
+- **Changed from the first version of web folders:** a download can't be undone with Ctrl+Z any more; it could have deleted a film that had finished meanwhile.
+- **Home** has the icon of Windows' Home with "Windows icons" in the sidebar, instead of a folder (Windows 11; the line icon of a house before). Web favourites keep the star; Windows would give the browser's icon.
+- **Tests:** `DownloadTests` (12): 1, 4, 5, 20 and 100 files with at most four active, counted in the engine and at the server; a paused, cancelled, failed and finished one each make room; 600 random changes from four threads; folders; closing; the tab with its buttons. Full run: application 990 of 993, updater 136, packaging 39, installer script 10, release scripts 14. The three failures were expectations of tests: one more toolbar button, one more command, and connections counted at the test server, which notices a paused one a moment later. Corrected; those classes passed, the downloads three times in a row. The program itself was not changed after the full run.
+- **Not done from the document:** a Download button in the toolbar that asks for the folder, and the question Replace / Keep both / Skip (a file with the same name is kept, the new one becomes "name (2)"); downloads that go on after closing or come back after a restart (needs the separate worker, not approved); FTP and SFTP.
+- **Not verified:** on a screen; several gigabytes; a real loss of the network.
+
+## Web folders (2026-12-30)
+
+Status: **Complete locally; owner review pending.** Based on `395a75d`. The owner chose web folders before SFTP and FTP: the two servers they use list their files as web pages. Use, limits and technical notes: [WEB_FOLDERS.md](WEB_FOLDERS.md).
+
+- **The owner's choices:** paste the address in the address bar; videos play from the server; a download as well.
+- **A web folder is a read-only place like an archive:** tabs, Back and Forward, the address bar's parts, two sides, Favourites, filter, sorting and views work as for other folders. What can't work there isn't offered.
+- **No outside library, no new setting.** Three new commands of the right-click menu can be hidden in Settings.
+- **Tried on the owner's two servers** (reading only, off-screen): a folder of 1,006 films was read in 57 ms, others in 4 to 10 ms. Five videos (MP4 and MKV, 720p and 1080p) played with sound 0.6 to 2.7 s after opening, the first one including the start of the player; jumping took 0.6 to 1 s. One small file was downloaded.
+- **Tests:** `WebFolderTests` (37) with a server of their own on this computer: pages of nginx, Apache, h5ai and IIS, addresses, names, broken and silent connections, a file that changes meanwhile, cancelling, menus, paste, drop, playing. Full run with windows limited to 1040 x 784, while the owner built Fyltrix on the same computer: application 977 of 981, updater 136, packaging 39, installer script 10, release scripts 14. The four failures (PDF comment position, archive browsing, numbered renaming, thumbnail keyboard) passed when repeated alone. Side by side, the largest part of the application tests gave 625 of 626 on this code and 587 of 589 on the code before, with only the known palette test failing on both; single failures of the renaming test (a file in use by another program) also came on the code before.
+- **Fixed after the owner's first try:** youtube.com was shown as folders (about, ads, press…). The rule for start pages took any website's links. A page must now be recognisable as a list of files; start pages count only in a private network; a refused address leaves the folder shown. Checked with YouTube, Wikipedia, GitHub, nginx.org and example.com (refused), the owner's two servers, Apache's archive and nginx's downloads (open). Tested again with the download manager, see above.
+- **Not verified:** on a screen with the real mouse and keyboard; full screen; subtitles beside a video on a server; a film with sound the built-in player can't decode; VLC (not installed here); a download of several gigabytes; https servers.
+
 ## Release 0.1.18 published (2026-12-30)
 
 Status: **Published by the owner as Latest at 10:21 UTC.** Tag `v0.1.18` at `f54f8d3`.

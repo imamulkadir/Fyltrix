@@ -19,6 +19,9 @@ public static class LocationIcons
     public static readonly string ThisPC = G(0xE7F8);
     public static readonly string Search = G(0xE721);
     public static readonly string Archive = G(0xE7B8);
+    public static readonly string Web = G(0xE774);
+    /// <summary>Not the arrow of the Downloads folder: in the tabs they stand side by side.</summary>
+    public static readonly string DownloadManager = G(0xEBD3);
     private static string G(int codePoint) => char.ConvertFromUtf32(codePoint); // Segoe Fluent Icons / MDL2 glyph
 
     /// <summary>Quick Access and folder icons.</summary>
@@ -48,11 +51,12 @@ public static class LocationIcons
 
     /// <summary>The glyph and brush for a folder path (a tab's location): its Quick Access icon if it is one of those places,
     /// the drive icon for a drive root, otherwise the standard folder icon.</summary>
-    public static (string Glyph, string Brush) For(string path, bool thisPC = false, bool search = false, bool archive = false)
+    public static (string Glyph, string Brush) For(string path, bool thisPC = false, bool search = false, bool archive = false, bool web = false)
     {
         if (search) return (Search, "Fg2");
         if (thisPC) return (ThisPC, "Fg2");
         if (archive) return (Archive, Brush);
+        if (web) return (Web, Brush);
         var trimmed = path.TrimEnd('\\');
         foreach (var p in _cached ??= QuickAccess())
             if (AppSettings.SameFolder(p.Path, trimmed)) return (p.Glyph, p.Brush);

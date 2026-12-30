@@ -89,6 +89,27 @@ public static class PreviewServer
                 : new Reply(new MemoryStream(reply.Body), 200, "OK", $"Content-Type: {reply.ContentType}\r\nCache-Control: no-store");
         }
 
+        if (abs.StartsWith(Core.Web.WebMedia.Prefix, StringComparison.Ordinal))
+        {
+            if (Core.Web.WebMedia.AddressOf(abs) is not { } address) return Text(404, "Not Found", "");
+            long size;
+            byte[] part;
+            string type = $"Content-Type: {FileKinds.MimeFor(Core.Web.WebFolder.Name(address))}\r\nAccept-Ranges: bytes\r\nCache-Control: no-store\r\nX-Content-Type-Options: nosniff";
+            try
+            {
+                size = Core.Web.WebMedia.Size(address);
+                if (size < 0) return Text(502, "Bad Gateway", "");
+                type += $"\r\nX-File-Size: {size}";
+                if (string.Equals(method, "HEAD", StringComparison.OrdinalIgnoreCase)) return new Reply(new MemoryStream(), 200, "OK", type);
+                long from = 0, to = size - 1;
+                if (range != null && !TryParseRange(range, size, out from, out to)) return new Reply(new MemoryStream(), 416, "Range Not Satisfiable", $"Content-Range: bytes */{size}\r\nCache-Control: no-store");
+                if (range == null) return size > InMemoryLimit ? Text(413, "Too Large", "") : new Reply(new MemoryStream(size == 0 ? [] : Core.Web.WebMedia.Read(address, 0, size), writable: false), 200, "OK", type);
+                part = Core.Web.WebMedia.Read(address, from, Math.Min(to, from + Core.Web.WebMedia.Chunk - 1) - from + 1);
+                return new Reply(new MemoryStream(part, writable: false), 206, "Partial Content", type + $"\r\nContent-Range: bytes {from}-{from + part.Length - 1}/{size}\r\nContent-Length: {part.Length}");
+            }
+            catch (IOException ex) { Diagnostics.Info("Preview server", ex.Message, address); return Text(502, "Bad Gateway", ex.Message); }
+        }
+
         if (abs.StartsWith(PreviewUrls.FsPrefix, StringComparison.Ordinal))
         {
             var path = PreviewUrls.PathFromUrl(url);

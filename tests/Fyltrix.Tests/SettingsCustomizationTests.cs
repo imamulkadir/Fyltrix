@@ -299,7 +299,7 @@ public class SettingsCustomizationTests
 
                 // Settings lists every button and the commands that can be added; defaults are tested separately.
                 var dlg = new SettingsPage(w, w.Settings, templates: new List<Core.Templates.FileTemplate>(), host: w.SettingsHostFor());
-                Assert.Equal(19, dlg.ToolbarChecks.Count);
+                Assert.Equal(21, dlg.ToolbarChecks.Count);
                 Assert.False(dlg.ToolbarChecks["cut"].IsChecked);
                 Assert.Contains("New tab", dlg.ToolbarCommandChoice!.Items.OfType<string>());
                 Assert.DoesNotContain(dlg.ToolbarCommandChoice.Items.OfType<string>(), c => c.StartsWith("Go to "));
@@ -308,7 +308,7 @@ public class SettingsCustomizationTests
                 Assert.True(dlg.TrySave());
                 dlg.Close();
                 w.ApplySettings(relist: false);
-                Assert.All(w.ToolbarForTest.Where(b => b.Id != null), b => Assert.Equal(Visibility.Visible, b.Element.Visibility));
+                Assert.All(w.ToolbarForTest.Where(b => b.Id != null), b => Assert.Equal(b.Id is "downloads" or "download" ? Visibility.Collapsed : Visibility.Visible, b.Element.Visibility)); // those only while there are downloads, and in a web folder
                 Assert.Empty(w.ToolbarExtrasForTest.Children);
             }
             finally { w.Close(); }

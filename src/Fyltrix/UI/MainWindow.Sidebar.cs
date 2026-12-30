@@ -54,7 +54,6 @@ public sealed partial class MainWindow
     /// <summary>The sections to show, in order, from settings, tags and the last known drives.</summary>
     private List<SidebarSection> SidebarData()
     {
-        static string NameOf(string path) => Path.GetFileName(path.TrimEnd('\\')) is { Length: > 0 } n ? n : path;
         var sections = new List<SidebarSection>();
         if (Settings.ShowQuickAccess)
             sections.Add(new("Quick access", LocationIcons.QuickAccess()
@@ -62,14 +61,14 @@ public sealed partial class MainWindow
                 .Select(p => new SidebarPlace(p.Name, p.Glyph, p.Brush) { Path = p.Path }).ToList()));
         if (Settings.ShowFavourites)
             sections.Add(new("Favourites", Settings.Favourites
-                .Select((f, i) => new SidebarPlace(NameOf(f), LocationIcons.Favourite, LocationIcons.Brush) { Path = f, FavouriteIndex = i }).ToList())
+                .Select((f, i) => new SidebarPlace(FolderView.NameOf(f), LocationIcons.Favourite, LocationIcons.Brush) { Path = f, FavouriteIndex = i }).ToList())
             {
                 Hint = "Right-click a folder \u2192 Add to Favourites",
                 ClearTip = "Clear all Favourites…", Clear = Settings.Favourites.Count > 0 ? () => ClearFavourites() : null,
             });
         var recents = Settings.ShowRecent ? Settings.RecentFolders.Where(Directory.Exists).Take(6).ToList() : new List<string>();
         if (recents.Count > 0)
-            sections.Add(new("Recent", recents.Select(r => new SidebarPlace(NameOf(r), LocationIcons.Recent, "Fg2") { Path = r, IsRecent = true }).ToList())
+            sections.Add(new("Recent", recents.Select(r => new SidebarPlace(FolderView.NameOf(r), LocationIcons.Recent, "Fg2") { Path = r, IsRecent = true }).ToList())
             { ClearTip = "Clear Recent…", Clear = () => ClearRecent() });
         var labels = Enum.GetValues<ColorLabel>().Where(l => l != ColorLabel.None && TagStore.Shared.PathsWithLabel(l).Count > 0)
             .Select(l => new SidebarPlace(l.ToString(), "", "Fg3") { Dot = TagStore.Color(l), Open = () => ShowTagged($"Label: {l}", TagStore.Shared.PathsWithLabel(l)) });
@@ -343,7 +342,9 @@ public sealed partial class MainWindow
         {
             e.Handled = true;
             e.Effects = DragDropEffects.None;
-            if (e.Data.GetData(DataFormats.FileDrop) is string[] files && files.Length > 0)
+            if (Core.Web.WebFolder.Is(path)) return; // nothing can be put there
+            if (WebItems.In(e.Data)) { if (path != FolderView.ThisPC) e.Effects = DragDropEffects.Copy; }
+            else if (e.Data.GetData(DataFormats.FileDrop) is string[] files && files.Length > 0)
                 e.Effects = FolderView.ChooseEffect(e, files, path);
             if (e.Effects != DragDropEffects.None) row.Background = new SolidColorBrush(Theme.Brush("Accent").Color) { Opacity = .4 }; // the files would go here
         };
@@ -352,6 +353,8 @@ public sealed partial class MainWindow
         {
             e.Handled = true;
             PaintSidebarRow(row);
+            if (Core.Web.WebFolder.Is(path)) return;
+            if (WebItems.Read(e.Data) is { } fromWeb) { if (path != FolderView.ThisPC) DropWeb(fromWeb, path); return; }
             if (e.Data.GetData(DataFormats.FileDrop) is string[] files && files.Length > 0 && RecentFolder is { } view)
                 DropFiles(view, files, path, FolderView.ChooseEffect(e, files, path));
         };
@@ -362,7 +365,8 @@ public sealed partial class MainWindow
         var m = new ContextMenu();
         m.Items.Add(Theme.MenuItem("Open", "\uE8E5", () => View?.Navigate(path)).Id("open"));
         m.Items.Add(Theme.MenuItem("Open in new tab", "\uE8A7", () => AddTab(path, activate: true)).Id("open-new-tab"));
-        if (path != FolderView.ThisPC)
+        if (Core.Web.WebFolder.Is(path)) m.Items.Add(Theme.MenuItem("Open in browser", LocationIcons.Web, () => Shell.Open(path + "/")).Id("open-browser"));
+        else if (path != FolderView.ThisPC)
         {
             m.Items.Add(Theme.MenuItem("Open in File Explorer", "\uE838", () => Shell.ShowInExplorer(path)).Id("open-explorer"));
             AddIdeMenuItem(m, path);

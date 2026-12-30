@@ -40,6 +40,35 @@ public static class OpeningApp
         return icon;
     }
 
+    /// <summary>Programs known to play from an address. Others would get something they take for a file name.</summary>
+    private static readonly string[] Players = ["potplayer", "vlc", "mpc-hc", "mpc-be", "mpv", "smplayer", "kmplayer", "gom", "wmplayer"];
+
+    /// <summary>The player files of this type open with, when it can play from an address.</summary>
+    internal static (string Name, string Program)? Player(string extension)
+    {
+        if (PlayerForTest is { } test) return test(extension);
+        var exe = extension.Length < 2 ? null : Query(ASSOCSTR_EXECUTABLE, extension);
+        return exe != null && Players.Any(p => Path.GetFileName(exe).StartsWith(p, StringComparison.OrdinalIgnoreCase)) && File.Exists(exe) ? (NameOf(exe), exe) : null;
+    }
+
+    /// <summary>VLC, when it is installed without being the default.</summary>
+    internal static (string Name, string Program)? Vlc()
+    {
+        if (PlayerForTest != null) return null;
+        using var vlc = Microsoft.Win32.Registry.LocalMachine.OpenSubKey(@"SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\vlc.exe");
+        return (vlc?.GetValue("") as string)?.Trim('"') is { } exe && File.Exists(exe) ? ("VLC", exe) : null;
+    }
+
+    private static string NameOf(string exe)
+    {
+        var file = Path.GetFileName(exe);
+        if (file.StartsWith("PotPlayer", StringComparison.OrdinalIgnoreCase)) return "PotPlayer";
+        if (file.Equals("vlc.exe", StringComparison.OrdinalIgnoreCase)) return "VLC";
+        var name = System.Diagnostics.FileVersionInfo.GetVersionInfo(exe).ProductName?.Trim();
+        return string.IsNullOrEmpty(name) ? Path.GetFileNameWithoutExtension(exe) : name;
+    }
+    internal static Func<string, (string, string)?>? PlayerForTest;
+
     private static ImageSource? Lookup(string extension)
     {
         var exe = Query(ASSOCSTR_EXECUTABLE, extension);

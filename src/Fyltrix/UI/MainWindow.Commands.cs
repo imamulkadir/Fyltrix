@@ -51,7 +51,7 @@ public sealed partial class MainWindow
         try
         {
             var data = _clipboard.Read();
-            _clipboardFiles = data?.GetDataPresent(DataFormats.FileDrop) == true && data.GetData(DataFormats.FileDrop) is string[] { Length: > 0 };
+            _clipboardFiles = data?.GetDataPresent(DataFormats.FileDrop) == true && data.GetData(DataFormats.FileDrop) is string[] { Length: > 0 } || WebItems.In(data);
             _clipboardImage = data != null && ClipboardImageFile.HasImage(data);
         }
         catch
@@ -129,7 +129,7 @@ public sealed partial class MainWindow
     /// replaces a check that is still running.</summary>
     private void CheckLargeSelection(FolderView view, IList<FileItem> selection)
     {
-        if (view.IsArchive || selection.Count <= DirectCheckLimit)
+        if (view.IsArchive || view.IsWeb || selection.Count <= DirectCheckLimit)
         {
             _selectionCheck?.Cancel();
             _checkedSelection = _checkingSelection = null;
@@ -174,8 +174,9 @@ public sealed partial class MainWindow
     {
         view ??= View;
         var sel = selection ?? view?.SelectedItems ?? new List<FileItem>();
-        bool archive = view?.IsArchive == true;
-        bool archiveThere = archive && File.Exists(view!.ArchiveFile);
+        bool web = view?.IsWeb == true;
+        bool archive = web || view?.IsArchive == true; // not files on this computer
+        bool archiveThere = web || archive && File.Exists(view!.ArchiveFile);
         bool large = !archive && sel.Count > DirectCheckLimit;
         bool known = large && SameSelection(_checkedSelection, sel);
         bool valid = sel.Count > 0 && sel.All(i => !i.IsDrive && (i.IsVirtual
@@ -193,9 +194,9 @@ public sealed partial class MainWindow
             && (sel[0].IsVirtual || SupportsQuickView(sel[0].FullPath));
         string reason = sel.Count != 2 ? "Select exactly two compatible files to compare."
             : sel.Any(i => i.IsDirectory) ? "Compare requires files. Use Tools → Compare folders for folders."
-            : !real || !readable ? "Both files must be available and readable; extract archive entries first."
+            : !real || !readable ? web ? "Download the files first to compare them." : "Both files must be available and readable; extract archive entries first."
             : !CompareWindow.Compatible(sel[0].FullPath, sel[1].FullPath) ? "These files use incompatible comparison formats." : "";
-        bool location = view != null && (view.IsThisPC || view.IsArchive && File.Exists(view.ArchiveFile) || Directory.Exists(view.CurrentPath));
+        bool location = view != null && (view.IsThisPC || web || view.IsArchive && File.Exists(view.ArchiveFile) || Directory.Exists(view.CurrentPath));
         // Cut only records paths. A transient DELETE-access probe must not block the
         // whole set; Shell reports locks/permissions for each attempted move/delete.
         return new(destination, real, readable, destination && (_clipboardFiles || _clipboardImage),
@@ -239,6 +240,7 @@ public sealed partial class MainWindow
                 button.IsEnabled = id == "undo" ? _undo.CanUndo : state.Allows(id);
                 if (id == "compare") button.ToolTip = state.Compare ? ToolbarTip("compare", "Compare two files") : state.CompareReason;
             }
+        ShowDownloadButton(view, selection.Count > 0);
         // Toolbar customization offers actions, not navigation places. Avoid disk/drive queries on each selection/search batch.
         var extraCommands = _toolbarExtras.Children.Count == 0 ? null : PaletteEntries("", state, includePlaces: false).Select(e => e.Id).ToHashSet(StringComparer.OrdinalIgnoreCase);
         foreach (Button button in _toolbarExtras.Children)

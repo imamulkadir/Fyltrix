@@ -53,12 +53,12 @@ public sealed partial class MainWindow
     {
         if (Shortcuts.Find(key, mods) is not { } id) return false;
         if (typing && new Gesture(key, mods).IsForText) return false;
-        bool settings = SettingsTab is { IsVisible: true };
+        bool settings = View == null; // Settings or Downloads
         switch (ShortcutMap.Command(id)!.Scope)
         {
             case ShortcutScope.Folder when settings:
-                if (id != "Search this folder") return false;
-                SettingsTab!.FocusSearch();
+                if (id != "Search this folder" || SettingsTab is not { IsVisible: true } page) return false;
+                page.FocusSearch();
                 return true;
             case ShortcutScope.FolderNotTyping when settings || typing: return false;
             case ShortcutScope.Files when settings || !files: return false;

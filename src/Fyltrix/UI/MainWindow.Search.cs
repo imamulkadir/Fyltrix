@@ -152,7 +152,7 @@ public sealed partial class MainWindow
         if (bar.Search.Text.Length > 0) { bar.SearchHint.Text = ""; return; }
         var name = view == null || view.IsThisPC ? null : view.IsSearchResults ? Path.GetFileName(view.CurrentPath.TrimEnd('\\')) : view.Title;
         if (string.IsNullOrEmpty(name)) name = view?.CurrentPath;
-        bar.SearchHint.Text = name == null ? "Search" : sub ? $"Search {name} and subfolders" : $"Filter {name}";
+        bar.SearchHint.Text = name == null ? "Search" : sub && view is not { IsWeb: true } ? $"Search {name} and subfolders" : $"Filter {name}";
     }
 
     // ---- for tests: what typing + Enter / clicking does ----
@@ -171,7 +171,7 @@ public sealed partial class MainWindow
         if (query.Length == 0) return;
         _filterTimer.Stop();
         if (!SearchesSubfolders) { View.SetFilter(query); return; }
-        if (View.IsThisPC || View.IsArchive) { View.StartSearch(query); return; } // explains why it can't
+        if (View.IsThisPC || View.IsArchive || View.IsWeb) { View.StartSearch(query); return; } // explains why it can't
         var root = View.CurrentPath;
         if (newTab)
         {

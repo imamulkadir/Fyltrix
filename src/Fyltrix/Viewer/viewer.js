@@ -710,7 +710,7 @@ async function renderMedia(src, name) {
     await attachSubtitles(m);
     root.replaceChildren(el('div', { class: 'viewer-split' }, el('div', { class: 'media' }, m), info.node));
     props.then(p => {
-      if (p) info.fill([['File size', fmtSize(total)], ...(p.items || []).map(i => [i.label, i.value])]);
+      info.fill([['File size', fmtSize(total)], ...(p?.items || []).map(i => [i.label, i.value])]);
       if (p?.codec) codec.textContent = ' · ' + p.codec;
     });
   }
@@ -727,11 +727,18 @@ async function renderMedia(src, name) {
       post('media-unsupported ' + src);
       return;
     }
+    if (q.get('web')) post('media-ready');
     stat.textContent = (isAudio ? '' : `${m.videoWidth} × ${m.videoHeight} · `) + fmtTime(m.duration);
   });
   const tools = [stat, codec, speedSelect(m), button('Info', b => info.toggle(b))];
   if (!isAudio) tools.push(button('⛶', () => (document.fullscreenElement ? document.exitFullscreen() : m.requestFullscreen().catch(() => { }))));
   bar(isAudio ? 'Audio' : 'Video', ...tools);
+  // Sound this player has no decoder for (AC-3, DTS) is left out silently; films on servers often have it.
+  if (q.get('web') && !isAudio) m.addEventListener('timeupdate', function check() {
+    if (m.currentTime < 3) return;
+    m.removeEventListener('timeupdate', check);
+    if (m.webkitAudioDecodedByteCount === 0) toolbar.append(button('No sound? Try the Windows player', () => { m.pause(); post('media-unsupported ' + src); }));
+  });
   keyHandler = e => {
     if (e.key === 'ArrowLeft' && !e.ctrlKey) { m.currentTime = Math.max(0, m.currentTime - 5); return true; }
     if (e.key === 'ArrowRight' && !e.ctrlKey) { m.currentTime = Math.min(m.duration || 0, m.currentTime + 5); return true; }

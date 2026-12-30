@@ -226,7 +226,7 @@ public sealed partial class MainWindow
         Closed += (_, _) => _copyLink?.Dispose();
     }
 
-    private async Task<(string, Action?)> AnswerAsync(string question)
+    internal async Task<(string Reply, Action? After)> AnswerAsync(string question)
     {
         if (AnswerOpen(question) is { } open) return open;
         var state = CopyStateNow();

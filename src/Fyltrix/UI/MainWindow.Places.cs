@@ -24,7 +24,7 @@ public sealed partial class MainWindow
         if (Settings.Favourites.RemoveAll(f => Core.AppSettings.SameFolder(f, path)) == 0) return;
         Settings.Save();
         PlacesChanged();
-        SetStatus($"Removed '{Path.GetFileName(path.TrimEnd('\\'))}' from Favourites (the folder itself is unchanged).");
+        SetStatus($"Removed '{FolderView.NameOf(path)}' from Favourites (the folder itself is unchanged).");
     }
 
     internal void ClearFavourites(bool confirm = true)

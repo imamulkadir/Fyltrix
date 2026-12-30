@@ -67,6 +67,7 @@ public sealed class App : Application
             if (Fyltrix.UI.MainWindow.GiveToOpenWindow(asked)) return;
             args = new[] { asked };
         }
+        else if (trial == null && args.Length == 0 && Fyltrix.UI.MainWindow.BringBackDownloading()) return;
         // One-time copy of settings from the former %AppData%\FileLens folder into %AppData%\Fyltrix. Only for a normal start
         // on the default profile: never for update trials (they run on a snapshot) or when a test/hook chose another folder.
         if (trial == null && string.Equals(AppSettings.Folder, DataFolders.Roaming, StringComparison.OrdinalIgnoreCase))
@@ -134,7 +135,7 @@ public sealed class App : Application
         }
         window.Show();
         moved?.Arrived();
-        if (trial == null) { window.FollowOtherCopies(); window.AnswerOtherCopies(); if (!Fyltrix.UI.MainWindow.SuppressAutomaticChecksForTests) window.StartSearchIndex(TimeSpan.FromSeconds(3)); }
+        if (trial == null) { window.FollowOtherCopies(); window.AnswerOtherCopies(); if (!Fyltrix.UI.MainWindow.SuppressAutomaticChecksForTests) window.KeepDownloads(); if (!Fyltrix.UI.MainWindow.SuppressAutomaticChecksForTests) window.StartSearchIndex(TimeSpan.FromSeconds(3)); }
         if (trial == null && settings.LoadProblem is { } settingsProblem)
             _ = window.Dispatcher.BeginInvoke(() => Dialogs.Error(window, "Settings", settingsProblem));
         if (trial == null && moved == null && !Fyltrix.UI.MainWindow.SuppressAutomaticChecksForTests) window.StartUpdateNotifications(); // the window it came from does
