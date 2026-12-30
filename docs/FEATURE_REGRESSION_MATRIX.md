@@ -141,6 +141,7 @@ Not run in Stage 0: `tests/installer/verify_*.py`, building or running Setup, an
 | Check, download, verify | `Fyltrix.Updates` | Auto: `Fyltrix.Updates.Tests`, `ManualUpdateTests`, `AutomaticDownloadTests` | – |
 | Install and restart, install on exit | `.Updates.cs`, `.UpdateInstall.cs`, `.InstallOnExit.cs`, `CopyLink.cs` | Auto: `UpdateShutdownTests`, `InstallOnExitTests`, `UpdateLifecycleTests` | Complete updates on a hidden desktop 2026-12-30: 4 cases passed. Manual: real update from 0.1.18 |
 | Trial, rollback, recovery | `UpdateApplier.cs`, `UpdateRecovery.cs` | Auto: `ApplyTests`, `HandoverTests` | – |
+| Default file manager, Win+E | `FolderApp.cs`, `.OpenedByWindows.cs`, `Fyltrix.iss` | Auto: `FolderAppTests` (own place in the registry) | Hand-over with the real program on a hidden desktop 2026-12-30. Manual: switch on and off on a real desktop, uninstall |
 | Launcher, layout, installer script | `Fyltrix.Launcher`, `Fyltrix.iss` | Auto: `Fyltrix.Packaging.Tests`, `test_builder.py` | Manual: install, upgrade, uninstall |
 
 ### Accessibility and reliability

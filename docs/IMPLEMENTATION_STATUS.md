@@ -4,9 +4,22 @@ Keep this file current. An agent resuming after context compaction should read i
 
 ## Current state (read first)
 
+### Fyltrix as the default file manager (2026-12-30)
+
+Status: **Complete locally; owner review pending.** Based on `fed4522`. Roadmap Phase 6. How it works, limits and recovery: [DEFAULT_FILE_MANAGER.md](DEFAULT_FILE_MANAGER.md).
+
+- **Settings > Navigation > Default file manager** (the owner's decision): one switch for folders from the desktop and other programs, one for Win+E. Both are off at first. Windows' registry is the truth, so there is no new setting in the settings file.
+- **For this user only,** without administrator rights. What was chosen before is kept and put back; a later choice for another program is left alone.
+- **A folder opens as a tab** in the window used last, or in the tab that shows it already. A window with an open question, or one being updated, is passed over.
+- **Nothing is left behind:** the uninstaller gives folders and Win+E back first. A portable copy that was moved corrects its entries at its next start; Settings warns about moving or deleting it.
+- **Limits:** Win+E uses an entry Microsoft doesn't document. "Show in folder" of other programs, the Recycle Bin and the windows for opening and saving stay with Windows. Folders double-clicked inside File Explorer open in Fyltrix.
+- **Hidden desktop, real program:** with a window open the folder was handed over in 0.21 to 0.25 s; without one Fyltrix was there after 1.3 s.
+- **Tests, with windows limited to 1040 x 784:** `FolderAppTests` (15), in a place of their own in the registry. Application 942, updater 136, packaging 39, installer script 10, release scripts 14, all passed.
+- **Not verified:** the real registration on a desktop, Win+E itself, the window coming to the front, and the uninstaller. The installer script could not be compiled here (Inno Setup is not installed on this computer); the release check on GitHub compiles it.
+
 ### Instant search with an index of names (2026-12-30)
 
-Status: **Complete locally; owner review pending.** Based on `dd4f429`. Roadmap Stage 4A.
+Status: **Complete; committed by the owner as `fed4522`.** Based on `dd4f429`. Roadmap Stage 4A.
 
 - **What it does:** Fyltrix remembers the file names in the user's Desktop, Documents, Downloads, Pictures, Music, Videos and favourites (the owner's choice). A search there no longer goes through every folder on the disk.
 - **It can't give outdated results.** The index only says in which folders a name matches; those are then read as always. Name, size, date and whether a file still exists are those of now. All other conditions of the advanced search work on top of it.

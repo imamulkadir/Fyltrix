@@ -74,6 +74,7 @@ public sealed partial class MainWindow
             CanInstallUpdates = UpdatesSession.LayoutRoot != null,
             SubscribeUpdateStatus = handler => updateStatusChanged += handler,
             UnsubscribeUpdateStatus = handler => updateStatusChanged -= handler,
+            FolderApp = FolderApp,
             ReadIndexStatus = () => _nameIndex?.Status(),
             RebuildIndex = () => { _nameIndex?.Rebuild(); IndexChanged?.Invoke(); },
             SubscribeIndex = handler => IndexChanged += handler,

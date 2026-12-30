@@ -65,9 +65,9 @@ internal static class CopyLink
     }
 
     /// <summary>The other copy's answer, or null when it gives none: it is an older version, belongs to someone else or is stuck.</summary>
-    internal static async Task<string?> AskAsync(int process, string question)
+    internal static async Task<string?> AskAsync(int process, string question, TimeSpan? patience = null)
     {
-        using var limit = new CancellationTokenSource(Patience);
+        using var limit = new CancellationTokenSource(patience ?? Patience);
         try
         {
             using var pipe = new NamedPipeClientStream(".", PipeName(process), PipeDirection.InOut, PipeOptions.Asynchronous | PipeOptions.CurrentUserOnly);

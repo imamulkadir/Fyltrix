@@ -61,6 +61,12 @@ public sealed class App : Application
         // a tab that another window hands over; when it is gone, that window kept it
         MovedTab? moved = null;
         if (trial == null && args is [MovedTab.Argument, var movedFile] && (moved = MovedTab.Read(movedFile)) == null) return;
+        // A folder opened by Windows or another program, or Win+E: an open window takes it.
+        if (trial == null && FolderApp.IsRequest(args, out var asked))
+        {
+            if (Fyltrix.UI.MainWindow.GiveToOpenWindow(asked)) return;
+            args = asked == null ? Array.Empty<string>() : new[] { asked };
+        }
         // One-time copy of settings from the former %AppData%\FileLens folder into %AppData%\Fyltrix. Only for a normal start
         // on the default profile: never for update trials (they run on a snapshot) or when a test/hook chose another folder.
         if (trial == null && string.Equals(AppSettings.Folder, DataFolders.Roaming, StringComparison.OrdinalIgnoreCase))
@@ -98,6 +104,12 @@ public sealed class App : Application
         Theme.Apply(app);
         var window = new MainWindow(settings, moved == null && args.Length > 0 ? args[0] : null, moved);
         app.MainWindow = window;
+        if (trial == null && !Fyltrix.UI.MainWindow.SuppressAutomaticChecksForTests && !TaskbarIdentity.Current.Id.Contains(".Development."))
+        {
+            window.FolderApp = new FolderApp(TaskbarIdentity.Current.Launcher);
+            try { if (window.FolderApp.Repair()) Diagnostics.Info("Default file manager", "the entries follow this copy"); }
+            catch (Exception ex) when (ex is UnauthorizedAccessException or System.Security.SecurityException or System.IO.IOException) { Diagnostics.Log("Default file manager", ex); }
+        }
         app.SessionEnding += (_, _) => window.SuppressExitUpdateForShutdown();
         if (trial != null)
         {

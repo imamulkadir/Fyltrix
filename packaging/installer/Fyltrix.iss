@@ -347,9 +347,61 @@ begin
   if not Result then SuppressibleMsgBox(Problem, mbError, MB_OK, IDOK);
 end;
 
+{ Fyltrix as the program for folders and Win+E (FolderApp.cs). Left behind, folders would not open any more. Only entries that start
+  this copy are removed; what was chosen before Fyltrix is put back. }
+function StartsThisCopy(Command: String): Boolean;
+begin
+  Result := Pos(Lowercase('"' + ExpandConstant('{app}\Fyltrix.exe') + '"'), Lowercase(Command)) = 1;
+end;
+
+procedure GiveFoldersBack(Kind: String);
+var Shell, Verb, Value, Before: String;
+begin
+  Shell := 'Software\Classes\' + Kind + '\shell';
+  Verb := Shell + '\Fyltrix.Open';
+  if not RegQueryStringValue(HKCU, Verb + '\command', '', Value) then Exit;
+  if not StartsThisCopy(Value) then Exit;
+  if RegQueryStringValue(HKCU, Shell, '', Value) and (Value = 'Fyltrix.Open') then
+  begin
+    if RegQueryStringValue(HKCU, Verb, 'Fyltrix.Before', Before) then RegWriteStringValue(HKCU, Shell, '', Before)
+    else RegDeleteValue(HKCU, Shell, '');
+  end;
+  RegDeleteKeyIncludingSubkeys(HKCU, Verb);
+  RegDeleteKeyIfEmpty(HKCU, Shell);
+  RegDeleteKeyIfEmpty(HKCU, 'Software\Classes\' + Kind);
+end;
+
+procedure GiveWinEBack();
+var Root, Key, Value, Before: String;
+begin
+  Root := 'Software\Classes\CLSID\{52205fd8-5dfb-447d-801a-d0b52f2e83e1}';
+  Key := Root + '\shell\opennewwindow\command';
+  if not RegValueExists(HKCU, Key, 'Fyltrix') then Exit;
+  if not RegQueryStringValue(HKCU, Key, '', Value) then Exit;
+  if not StartsThisCopy(Value) then Exit;
+  if RegQueryStringValue(HKCU, Key, 'Fyltrix.Before', Before) then RegWriteStringValue(HKCU, Key, '', Before)
+  else RegDeleteValue(HKCU, Key, '');
+  if RegQueryStringValue(HKCU, Key, 'Fyltrix.BeforeDelegate', Before) then RegWriteStringValue(HKCU, Key, 'DelegateExecute', Before)
+  else RegDeleteValue(HKCU, Key, 'DelegateExecute');
+  RegDeleteValue(HKCU, Key, 'Fyltrix.Before');
+  RegDeleteValue(HKCU, Key, 'Fyltrix.BeforeDelegate');
+  RegDeleteValue(HKCU, Key, 'Fyltrix');
+  RegDeleteKeyIfEmpty(HKCU, Key);
+  RegDeleteKeyIfEmpty(HKCU, Root + '\shell\opennewwindow');
+  RegDeleteKeyIfEmpty(HKCU, Root + '\shell');
+  RegDeleteKeyIfEmpty(HKCU, Root);
+end;
+
 procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
 var I: Integer; Directory, Parent, Inventory: String; Safe: Boolean;
 begin
+  if CurUninstallStep = usUninstall then
+  begin
+    { First, while the program is still there: at no time do folders point to a missing one. }
+    GiveFoldersBack('Directory');
+    GiveFoldersBack('Drive');
+    GiveWinEBack();
+  end;
   if CurUninstallStep <> usPostUninstall then Exit;
   Inventory := ExpandConstant('{app}\update-files.ini');
   if not FileExists(Inventory) then Exit;

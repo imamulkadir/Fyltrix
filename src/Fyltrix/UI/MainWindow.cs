@@ -128,7 +128,7 @@ public sealed partial class MainWindow : Window, IFolderHost, ILookChanged
         OneStopEach();
         Mark("layout");
         SourceInitialized += (_, _) => { TaskbarIdentity.Apply(this); Shell.UseDarkTitleBar(this); AppIcon.ApplyToHwnd(this); StartClipboardNotifications(); StartDriveMonitoring(); };
-        Activated += (_, _) => { RefreshClipboardState(); CheckDestination(); RefreshDrivesOnActivation(); };
+        Activated += (_, _) => { _lastUsed = Environment.TickCount64; RefreshClipboardState(); CheckDestination(); RefreshDrivesOnActivation(); };
         PreviewKeyDown += OnKeyDown;
         PreviewMouseDown += (_, e) => { if (!EndRenames(RenameEnd.Finish, e.OriginalSource)) e.Handled = true; };
         Deactivated += (_, _) => LeaveRenames();
@@ -204,7 +204,11 @@ public sealed partial class MainWindow : Window, IFolderHost, ILookChanged
         {
             var sp = FolderView.NormalizePath(startPath);
             if (File.Exists(sp)) AddTab(Path.GetDirectoryName(sp)!, activate: true, select: sp);
-            else if (Directory.Exists(sp)) AddTab(sp, activate: true);
+            else if (Directory.Exists(sp))
+            {
+                if (OpenAlready(sp) is { } open) ActivateTab(open);
+                else AddTab(sp, activate: true);
+            }
             else ActivateTab(_tabs[Math.Clamp(settings.ActiveTab, 0, _tabs.Count - 1)]);
         }
         else ActivateTab(_tabs[Math.Clamp(allTabs ? settings.ActiveTab : _tabs.Count - 1, 0, _tabs.Count - 1)]);

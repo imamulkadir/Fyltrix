@@ -19,6 +19,8 @@ public sealed record SettingsHost(
     public Action<bool>? Show { get; init; }
     public Action<string>? Status { get; init; }
     public Func<string>? ReadUpdateStatus { get; init; }
+    /// <summary>The registration as default file manager; null where it must not be touched.</summary>
+    internal FolderApp? FolderApp { get; init; }
     /// <summary>What the search index knows; null while there is none.</summary>
     public Func<Core.Search.IndexStatus?>? ReadIndexStatus { get; init; }
     public Action? RebuildIndex { get; init; }
@@ -166,6 +168,8 @@ public sealed partial class SettingsPage : Grid, ITabContent
             s.ConfirmCloseTabs = confirmTabs.IsChecked == true;
             return null;
         });
+        var last = new List<Func<AppSettings, bool, string?>>();
+        BuildFolderApp(nav, host, last);
 
         // ---------------------------------------------------------------- Sidebar: Quick access, Favourites, Recent
         var side = Page("Sidebar");
@@ -482,6 +486,7 @@ public sealed partial class SettingsPage : Grid, ITabContent
         });
 
         BuildUpdatesPage(s, host, saves);
+        saves.AddRange(last); // changes Windows, so only once everything else is valid
         _saves = saves;
         TrySave = () => Keep(err);
         ApplyButton = Dialogs.Button("Apply");

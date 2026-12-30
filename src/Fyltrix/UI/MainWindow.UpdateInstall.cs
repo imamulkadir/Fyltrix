@@ -228,6 +228,7 @@ public sealed partial class MainWindow
 
     private async Task<(string, Action?)> AnswerAsync(string question)
     {
+        if (AnswerOpen(question) is { } open) return open;
         var state = CopyStateNow();
         if (question == AskQuestion) return (Write(state), null);
         if (question is not (CloseSaving or CloseDiscarding)) return (Write(new CopyState { Problem = "The question is not known here." }), null);

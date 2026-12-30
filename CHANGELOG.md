@@ -14,6 +14,7 @@ The release workflow uses that exact section as the GitHub release notes.
 - Move a tab to its own window: drag it out of the row of tabs, or right-click it. It keeps its folders, its Back and Forward and what is selected.
 - Choose your own shortcuts in Settings > Shortcuts, also for commands that had none. The usual Windows shortcuts stay as they are.
 - Searching in your own folders and favourites is instant: Fyltrix remembers the file names there. Settings > Search chooses the folders or switches it off. The names stay on your computer.
+- Fyltrix can be your default file manager: Settings > Navigation has one switch for folders opened from the desktop and other programs, and one for Win+E. Both are off at first and can be switched off again at any time.
 - Tabs and the sidebar can be used with the keyboard: Tab goes there, arrows move, Enter opens, the menu key shows the menu.
 - While you drag files, the folder they would go into is highlighted.
 

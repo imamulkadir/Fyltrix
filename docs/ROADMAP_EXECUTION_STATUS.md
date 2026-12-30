@@ -2,7 +2,7 @@
 
 Tracks the stages in the [roadmap](FYLTRIX_AGENT_IMPLEMENTATION_ROADMAP.md). The roadmap defines the scope; this file only records progress. A stage may start only when the owner approves **that** stage.
 
-**Current position (2026-12-30):** Stages 0 to 1C are complete, committed by the owner and released in 0.1.15. A few manual checks are open, see below. 2A, two folders side by side, is complete, committed and checked on the owner's screen; it is released in 0.1.17. 2B, advanced tabs, is complete. 2C, custom shortcuts, is complete. Of 3A, deleting and undoing in the background is complete. 3C, one button for updates, is complete. 4B, very large folders, is complete. 4A, instant search, is complete locally. The owner wants 6 before release 0.1.18, one at a time, and 5A and 5B in the release after it. For 6 the owner decided: folders from other programs and Win+E open in Fyltrix, each with its own choice in Settings. **No later stage is authorized.**
+**Current position (2026-12-30):** Stages 0 to 1C are complete, committed by the owner and released in 0.1.15. A few manual checks are open, see below. 2A, two folders side by side, is complete, committed and checked on the owner's screen; it is released in 0.1.17. 2B, advanced tabs, is complete. 2C, custom shortcuts, is complete. Of 3A, deleting and undoing in the background is complete. 3C, one button for updates, is complete. 4B, very large folders, is complete. 4A, instant search, is complete. 6, default file manager, is complete locally. Next is release 0.1.18, then 5A and 5B in the release after it. For 6 the owner decided: folders from other programs and Win+E open in Fyltrix, each with its own choice in Settings. **No later stage is authorized.**
 
 | Stage | Title | Status | Date | Source |
 |---|---|---|---|---|
@@ -18,11 +18,11 @@ Tracks the stages in the [roadmap](FYLTRIX_AGENT_IMPLEMENTATION_ROADMAP.md). The
 | 3A | Transfer worker | Owner chose a small part: deleting and undoing in the background. Complete; a check on a screen is open. The separate worker process is not authorized | 2026-12-29 | `11e6137` |
 | 3B | Transfer center | Not authorized | – | – |
 | 3C | Unified updates | Complete. An update of the installed copy is open (from 0.1.18 on) | 2026-12-30 | `8fee4f5` |
-| 4A | Indexed search | Complete locally; owner review pending | 2026-12-30 | – |
+| 4A | Indexed search | Complete | 2026-12-30 | `fed4522` |
 | 4B | Performance optimization | Very large folders complete | 2026-12-30 | `dd4f429` |
 | 5A | FTP / SFTP | Approved, not started | – | – |
 | 5B | Cloud storage | Approved, not started | – | – |
-| 6 | Default file manager | Approved, not started | – | – |
+| 6 | Default file manager | Complete locally; owner review pending. A check on a real desktop is open | 2026-12-30 | – |
 
 ## Outside the roadmap: the owner's work order of 2026-12-29
 
