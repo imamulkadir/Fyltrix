@@ -1,5 +1,16 @@
 # Installation and update infrastructure progress
 
+## Linked scrolling of PDFs is ready at once (2026-12-31)
+
+Status: **Complete locally; owner review pending.** Based on `6dd1e1f`, for the version after 0.1.20.
+
+- **Cause of the red runs on GitHub, seen on this PC:** the scroll link signed on and off for accessibility events. That sometimes held its thread for 2 to 6 seconds each time, and every following comparison waited for it, up to the tests' 30 seconds. While it hung, sleeping windows of Windows Settings (three threads, two seconds each) did not answer. Alone, signing on took 3 ms even with Settings asleep, so what exactly triggers it is not known.
+- **Fix:** no events any more (`NativePdfAccess.Look`). The position is read about seven times a second, 25 times while something moves or right after a key or mouse button; not while minimised. One reading takes 0.14 ms. The wheel is mirrored as before. Documents that become ready late (password) are looked for every two seconds.
+- **Measured:** released at most 51 ms after closing, before 4 to 6 seconds.
+- **Finding a comment** in a viewer that has just opened: it could give up while the viewer still ignored scrolling. For up to 3 seconds it now goes on until the comment is in view. Under load (five copies at once) it found 375 of 375; before the change it failed about once in 100, also with the code of 0.1.19.
+- **Tests:** two full rounds before the last change, only to finding comments: application 1,033 and 1,034 of 1,036, updater 136, packaging 39, installer script 10, release scripts 14. After it, the PDF and preview part again: 108 of 108. Failures of the full rounds: finding a comment (fixed since) and `MonitorPlacementTests` (compare window 50 pixels off centre; command palette on the second monitor). The first fails with the old code, too; the second was not compared. Two new tests.
+- **Not verified:** scrolling with the scroll bar or keyboard on a real screen; the other side may follow up to 0.15 seconds later than before.
+
 ## Release 0.1.20 published (2026-12-30)
 
 Status: **Published by the owner as Latest at 17:41 UTC.** Tag `v0.1.20` at `b45c53e`. 0.1.19 was never published; its contents are in 0.1.20.

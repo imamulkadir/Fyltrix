@@ -8,11 +8,11 @@ namespace Fyltrix.UI;
 /// <summary>Document-scoped, public Windows accessibility scrolling. No browser internals or global input.</summary>
 internal sealed class NativePdfAccess : IDisposable
 {
-    // UI Automation requires one non-UI thread for all event registration/removal in a process.
-    // Keep that apartment alive across document reloads and simultaneous Compare windows.
+    // One non-UI thread for the scroll links of all Compare windows. It registers no accessibility events: signing them on and
+    // off can take Windows two seconds for every window on the desktop that doesn't answer, such as those of an app it has put
+    // to sleep, and the next comparison waited for that. The positions are read instead (Look), which only asks the viewers.
     private static readonly Lazy<Dispatcher> Worker = new(() => StartWorker("PDF accessibility"));
-    // Finding a comment registers no events, so it has its own thread: releasing the events of a closed
-    // Compare window can take Windows several seconds, and a chosen comment must not wait for that.
+    // Finding a comment can take seconds (the viewer builds its page layout first); scrolling together doesn't wait for it.
     private static readonly Lazy<Dispatcher> Reader = new(() => StartWorker("PDF comment position"));
     private static Dispatcher StartWorker(string name)
     {
@@ -30,7 +30,10 @@ internal sealed class NativePdfAccess : IDisposable
         return dispatcher!;
     }
     internal Action<string>? Trace; // Optional regression diagnostics; no formatting/work when unset.
-    private DispatcherTimer? _startup, _acknowledgement;
+    private DispatcherTimer? _startup, _acknowledgement, _look;
+    private static readonly TimeSpan LookMoving = TimeSpan.FromMilliseconds(40), LookResting = TimeSpan.FromMilliseconds(150);
+    private readonly double[] _seen = { double.NaN, double.NaN };
+    private long _movedAt, _looks;
     private readonly double[] _desired = { double.NaN, double.NaN }, _inFlight = { double.NaN, double.NaN };
     private readonly long[] _sentAt = new long[2];
     private readonly int[] _attempts = new int[2];
@@ -46,9 +49,6 @@ internal sealed class NativePdfAccess : IDisposable
     private int _disposeRequested;
     private readonly AutomationElement?[] _roots = new AutomationElement?[2], _documents = new AutomationElement?[2];
     private readonly ScrollPattern?[] _scroll = new ScrollPattern?[2];
-    private AutomationElement? _windowRoot;
-    private readonly AutomationPropertyChangedEventHandler _changed;
-    private readonly IntPtr _windowHandle;
     private readonly record struct PendingScroll(double Percent, double Tolerance, long SentAt);
     private readonly List<PendingScroll>[] _pendingEchoes = { new(), new() };
     private readonly object _echoGate = new();
@@ -56,9 +56,8 @@ internal sealed class NativePdfAccess : IDisposable
     internal int AppliedUpdates => Volatile.Read(ref _appliedUpdates);
     private readonly IntPtr[] _handles;
     private readonly Action<bool, bool, string?> _status;
-    private readonly StructureChangedEventHandler _structure;
     private readonly object _pendingGate = new();
-    private int _pendingSide, _discoverQueued;
+    private int _pendingSide;
     private double _pendingPercent;
     private bool _scrollQueued;
     private volatile bool _stopped, _enabled, _leftAvailable, _rightAvailable;
@@ -67,40 +66,14 @@ internal sealed class NativePdfAccess : IDisposable
     internal bool MatchesHandles(IntPtr left, IntPtr right) => _handles[0] == left && _handles[1] == right;
     internal TaskCompletionSource Completion { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
-    internal NativePdfAccess(IntPtr window, IntPtr left, IntPtr right, Action<bool, bool, string?> status)
+    internal NativePdfAccess(IntPtr left, IntPtr right, Action<bool, bool, string?> status)
     {
-        _windowHandle = window;
         _handles = new[] { left, right };
         _status = status;
-        _structure = (_, _) =>
-        {
-            if (Interlocked.Exchange(ref _discoverQueued, 1) == 0)
-                Enqueue(() => { Interlocked.Exchange(ref _discoverQueued, 0); Discover(); });
-        };
-        _changed = (sender, args) =>
-        {
-            try
-            {
-                if (sender is not AutomationElement source) return;
-                for (int side = 0; side < 2; side++)
-                {
-                    var document = _documents[side];
-                    if (document != null && Automation.Compare(source, document))
-                    {
-                        if (args.Property == ScrollPattern.VerticalViewSizeProperty || args.Property == AutomationElement.BoundingRectangleProperty)
-                            RefreshGeometry();
-                        else if (args.Property == ScrollPattern.VerticalScrollPercentProperty && args.NewValue is double percent && percent >= 0)
-                        { Trace?.Invoke($"event {side} {percent}"); QueueScroll(side, percent); }
-                        break;
-                    }
-                }
-            }
-            catch (Exception ex) when (ex is ElementNotAvailableException or System.Runtime.InteropServices.COMException or InvalidOperationException) { Trace?.Invoke($"event unavailable: {ex.GetType().Name}"); }
-        };
         Enqueue(Start);
     }
 
-    /// <summary>Runs accessibility reads and scrolling on an MTA thread of their own (never on the UI thread, no event registration).</summary>
+    /// <summary>Runs accessibility reads and scrolling on an MTA thread of their own (never on the UI thread).</summary>
     internal static Task<T> OnWorker<T>(Func<T> work) => Reader.Value.InvokeAsync(work).Task;
 
     /// <summary>After a comment reveal scrolled one side natively: align the other side under the usual sync rules
@@ -132,15 +105,60 @@ internal sealed class NativePdfAccess : IDisposable
 
     private void Start()
     {
-        _windowRoot = AutomationElement.FromHandle(_windowHandle);
         for (int side = 0; side < 2; side++)
             if (_handles[side] != IntPtr.Zero) _roots[side] = AutomationElement.FromHandle(_handles[side]);
-        Automation.AddStructureChangedEventHandler(_windowRoot, TreeScope.Subtree, _structure);
         _acknowledgement = new DispatcherTimer(DispatcherPriority.Background, Worker.Value) { Interval = TimeSpan.FromMilliseconds(200) };
         _acknowledgement.Tick += (_, _) => CheckAcknowledgements();
+        _look = new DispatcherTimer(DispatcherPriority.Background, Worker.Value) { Interval = LookResting };
+        _look.Tick += (_, _) => { if (!_stopped) Look(); };
+        _look.Start();
         RetryDiscovery();
     }
 
+    /// <summary>What moved since the last look? About a seventh of a millisecond per viewer; more often while something moves.</summary>
+    private void Look()
+    {
+        bool sizes = ++_looks % 4 == 0;
+        for (int side = 0; side < 2; side++)
+        {
+            if (_scroll[side] is not { } scroll) continue;
+            if (_handles[side] != IntPtr.Zero && IsIconic(GetAncestor(_handles[side], 2))) continue; // minimised
+            try
+            {
+                double percent = scroll.Current.VerticalScrollPercent;
+                if (sizes) UpdateGeometry(side);
+                if (percent < 0 || percent == _seen[side]) continue;
+                // On its way to where it was sent: not the user's doing. Looked at again when it is there, or late.
+                if (!double.IsNaN(_inFlight[side]) && !IsEcho(side, percent) && Stopwatch.GetElapsedTime(_sentAt[side]).TotalMilliseconds < 400) continue;
+                _seen[side] = percent;
+                Interlocked.Exchange(ref _movedAt, Stopwatch.GetTimestamp());
+                Trace?.Invoke($"event {side} {percent}");
+                QueueScroll(side, percent);
+            }
+            catch (Exception ex) when (ex is ElementNotAvailableException or System.Runtime.InteropServices.COMException or InvalidOperationException)
+            {
+                // the viewer has a new document, or none
+                Trace?.Invoke($"document gone {side}: {ex.GetType().Name}");
+                Lost(side, null);
+            }
+        }
+        long moved = Interlocked.Read(ref _movedAt);
+        var next = moved != 0 && Stopwatch.GetElapsedTime(moved).TotalSeconds < 1 ? LookMoving : LookResting;
+        if (_look != null && _look.Interval != next) _look.Interval = next;
+    }
+
+    private bool IsEcho(int side, double percent)
+    {
+        lock (_echoGate) return _pendingEchoes[side].Exists(echo => Math.Abs(percent - echo.Percent) <= echo.Tolerance);
+    }
+
+    [System.Runtime.InteropServices.DllImport("user32.dll")] private static extern IntPtr GetAncestor(IntPtr window, uint which);
+    [System.Runtime.InteropServices.DllImport("user32.dll")] private static extern bool IsIconic(IntPtr window);
+
+    internal static TimeSpan LookOftenFor = TimeSpan.FromSeconds(10); // tests shorten it
+
+    /// <summary>Looks for the documents until both are there: often at first, then every two seconds, because a PDF can wait for its
+    /// password for as long as the user likes. A new or reloaded document is reported by its pane (<see cref="Refresh"/>).</summary>
     private void RetryDiscovery()
     {
         _startup?.Stop();
@@ -151,10 +169,11 @@ internal sealed class NativePdfAccess : IDisposable
             if (_stopped) { _startup?.Stop(); return; }
             Discover();
             bool missing = _handles[0] != IntPtr.Zero && !_leftAvailable || _handles[1] != IntPtr.Zero && !_rightAvailable;
-            if (!missing || deadline.ElapsedMilliseconds >= 10000)
+            if (!missing) _startup?.Stop();
+            else if (deadline.Elapsed >= LookOftenFor && _startup is { Interval.TotalSeconds: < 1 } often)
             {
-                _startup?.Stop();
-                if (missing) _status(_leftAvailable, _rightAvailable,
+                often.Interval = TimeSpan.FromSeconds(2);
+                _status(_leftAvailable, _rightAvailable,
                     "Native PDF scrolling is unavailable until both viewers expose a scrollable document.");
             }
         };
@@ -167,40 +186,33 @@ internal sealed class NativePdfAccess : IDisposable
         Enqueue(() =>
         {
             Trace?.Invoke($"refresh {side}");
-            DetachDocument(side);
-            if (side == 0) _leftAvailable = false; else _rightAvailable = false;
-            _status(_leftAvailable, _rightAvailable, null);
-            RetryDiscovery();
+            Lost(side, null);
         });
+    }
+
+    private void Lost(int side, string? message)
+    {
+        DetachDocument(side);
+        if (side == 0) _leftAvailable = false; else _rightAvailable = false;
+        _status(_leftAvailable, _rightAvailable, message);
+        RetryDiscovery();
     }
 
     private void Cleanup()
     {
-        try
-        {
-            _startup?.Stop();
-            _acknowledgement?.Stop();
-            _startup = _acknowledgement = null;
-            for (int side = 0; side < 2; side++) DetachDocument(side);
-            if (_windowRoot != null) Automation.RemoveStructureChangedEventHandler(_windowRoot, _structure);
-        }
-        catch (Exception ex) when (ex is InvalidOperationException or System.Runtime.InteropServices.COMException or ElementNotAvailableException) { }
-        finally
-        {
-            _roots[0] = _roots[1] = _windowRoot = null;
-            Completion.TrySetResult();
-        }
+        _startup?.Stop();
+        _acknowledgement?.Stop();
+        _look?.Stop();
+        _startup = _acknowledgement = _look = null;
+        for (int side = 0; side < 2; side++) DetachDocument(side);
+        _roots[0] = _roots[1] = null;
+        Completion.TrySetResult();
     }
 
     private void DetachDocument(int side)
     {
-        try
-        {
-            if (_documents[side] != null)
-                Automation.RemoveAutomationPropertyChangedEventHandler(_documents[side]!, _changed);
-        }
-        catch (Exception ex) when (ex is InvalidOperationException or System.Runtime.InteropServices.COMException or ElementNotAvailableException) { }
         _documents[side] = null;
+        _seen[side] = double.NaN;
         _scroll[side] = null;
         _desired[side] = _inFlight[side] = double.NaN;
         Volatile.Write(ref _geometry[side], null);
@@ -235,13 +247,13 @@ internal sealed class NativePdfAccess : IDisposable
                 {
                     Trace?.Invoke($"replace document {side}");
                     DetachDocument(side);
-                    Automation.AddAutomationPropertyChangedEventHandler(document, TreeScope.Element, _changed,
-                        ScrollPattern.VerticalScrollPercentProperty, ScrollPattern.VerticalViewSizeProperty, AutomationElement.BoundingRectangleProperty);
                 }
                 _documents[side] = document;
                 _scroll[side] = pattern;
                 UpdateGeometry(side);
-                Volatile.Write(ref _lastPercent[side], pattern!.Current.VerticalScrollPercent);
+                double now = pattern!.Current.VerticalScrollPercent;
+                Volatile.Write(ref _lastPercent[side], now);
+                if (changed) _seen[side] = now; // where it opens is no movement
                 if (side == 0) _leftAvailable = true; else _rightAvailable = true;
                 if (changed)
                 {
@@ -344,6 +356,12 @@ internal sealed class NativePdfAccess : IDisposable
     {
         Volatile.Write(ref _interactionSource, source);
         Interlocked.Exchange(ref _interactionAt, Stopwatch.GetTimestamp());
+        long moved = Interlocked.Read(ref _movedAt);
+        if (moved == 0 || Stopwatch.GetElapsedTime(moved).TotalMilliseconds > 500) // a key or mouse button in a viewer: it may move now
+        {
+            Interlocked.Exchange(ref _movedAt, Stopwatch.GetTimestamp());
+            Enqueue(() => { if (_look != null && _look.Interval != LookMoving) _look.Interval = LookMoving; });
+        }
         if (Interlocked.Exchange(ref _wheelAt, 0) == 0) return;
         Enqueue(() =>
         {
@@ -419,10 +437,7 @@ internal sealed class NativePdfAccess : IDisposable
         }
         catch (Exception ex) when (ex is InvalidOperationException or System.Runtime.InteropServices.COMException or ElementNotAvailableException)
         {
-            DetachDocument(side);
-            if (side == 0) _leftAvailable = false; else _rightAvailable = false;
-            _status(_leftAvailable, _rightAvailable, "Reconnecting native PDF scrolling...");
-            RetryDiscovery();
+            Lost(side, "Reconnecting native PDF scrolling...");
         }
     }
 

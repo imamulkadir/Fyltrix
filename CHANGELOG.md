@@ -6,6 +6,11 @@ The release workflow uses that exact section as the GitHub release notes.
 
 ## [Unreleased]
 
+### Fixed
+
+- Comparing two PDFs: linked scrolling is ready much sooner when you open a comparison right after closing another.
+- Choosing a comment right after a PDF was opened finds it more reliably.
+
 ## [0.1.20] - 2026-12-30
 
 Web servers as folders, a download manager, and downloads from your browser.

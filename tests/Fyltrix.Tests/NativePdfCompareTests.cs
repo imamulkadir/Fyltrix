@@ -86,6 +86,77 @@ public class NativePdfCompareTests
         return result.RootElement.GetProperty("result").TryGetProperty("value",out var value) ? value.ToString() : "";
     }
 
+    /// <summary>For example a PDF that waited for its password: nobody reports it, and the frequent search is long over.</summary>
+    [Fact]
+    public void A_document_that_becomes_ready_much_later_is_still_found()
+    {
+        using var temp = new TempDir();
+        Pdf(temp["left.pdf"], "Left", 3);
+        Pdf(temp["right.pdf"], "Right", 8);
+        temp.File("wait.txt", "not a PDF yet");
+        Sta.Run(() =>
+        {
+            var left = new PreviewPane(showHeader: false, showPopOut: false); var right = new PreviewPane(showHeader: false, showPopOut: false);
+            var grid = new System.Windows.Controls.Primitives.UniformGrid { Columns = 2, Children = { left, right } };
+            var window = new Window { Width = 1000, Height = 700, Content = grid };
+            var saved = NativePdfAccess.LookOftenFor;
+            NativePdfAccess? access = null;
+            try
+            {
+                NativePdfAccess.LookOftenFor = TimeSpan.FromMilliseconds(300);
+                Sta.ShowOffscreen(window);
+                left.Show(temp["left.pdf"], delayMs: 0); right.Show(temp["wait.txt"], delayMs: 0);
+                Ready(left, temp["left.pdf"]);
+                string? problem = null;
+                access = new NativePdfAccess(left.Web.Handle, right.Web.Handle, (_, _, error) => problem = error);
+                Sta.WaitUntil(() => problem != null, "search slowed down", 30000);
+                Assert.False(access.RightAvailable);
+                right.Show(temp["right.pdf"], delayMs: 0);
+                Sta.WaitUntil(() => access.LeftAvailable && access.RightAvailable, "found later", 30000);
+            }
+            finally { NativePdfAccess.LookOftenFor = saved; access?.Dispose(); left.DisposeWeb(); right.DisposeWeb(); window.Close(); }
+        });
+    }
+
+    /// <summary>Signing accessibility events on and off could take Windows seconds, also for windows of other apps; the next
+    /// comparison's scroll link waited for that.</summary>
+    [Fact]
+    public void Closing_a_comparison_leaves_nothing_the_next_one_waits_for()
+    {
+        var code = File.ReadAllText(SourceFile("src/Fyltrix/UI/NativePdfAccess.cs")) + File.ReadAllText(SourceFile("src/Fyltrix/UI/NativePdfLocator.cs"));
+        Assert.DoesNotMatch(@"Automation\.(Add|Remove)\w*Event", code);
+        using var temp = new TempDir();
+        Pdf(temp["left.pdf"], "Left", 3);
+        Pdf(temp["right.pdf"], "Right", 8);
+        Sta.Run(() =>
+        {
+            var owner = new Window();
+            Sta.ShowOffscreen(owner);
+            try
+            {
+                for (int i = 0; i < 3; i++)
+                {
+                    var window = new CompareWindow(owner,temp["left.pdf"],temp["right.pdf"]) { Width = 1000, Height = 700 };
+                    Sta.ShowOffscreen(window);
+                    NativePdfAccess? access;
+                    try { Sta.WaitUntil(() => window.SyncScrollCheck.IsEnabled,"scroll link",30000); }
+                    finally { access = window.PdfAccess; window.Close(); }
+                    var waited = System.Diagnostics.Stopwatch.StartNew();
+                    Sta.WaitUntil(() => access!.Completion.Task.IsCompleted,"scroll link released",10000);
+                    _output.WriteLine($"released {waited.ElapsedMilliseconds} ms after closing");
+                }
+            }
+            finally { owner.Close(); }
+        });
+    }
+
+    private static string SourceFile(string path)
+    {
+        for (var folder = new DirectoryInfo(AppContext.BaseDirectory); folder != null; folder = folder.Parent)
+            if (File.Exists(Path.Combine(folder.FullName, path))) return Path.Combine(folder.FullName, path);
+        throw new FileNotFoundException(path);
+    }
+
     [Fact]
     public void Both_panes_use_original_native_pdf_documents_with_independent_controllers()
     {

@@ -32,6 +32,7 @@ internal sealed record RevealResult(RevealLevel Level, Rect? Target, Rect Viewpo
 internal static class NativePdfLocator
 {
     internal static TimeSpan LayoutWait = TimeSpan.FromSeconds(8);
+    private static readonly TimeSpan NotReadyFor = TimeSpan.FromSeconds(3);
     private const int SettlePolls = 40, PollMs = 50, MaxScrollAttempts = 4;
 
     /// <summary>Asks the viewer for its page layout once, in the background, so its accessibility data is being built
@@ -80,6 +81,7 @@ internal static class NativePdfLocator
         // is checked against the result. Bounded: a few attempts, each with a bounded settle.
         var scroll = layout.Scroll;
         Rect pageRect = Rect.Empty, shown = Rect.Empty;
+        var trying = Stopwatch.StartNew();
         for (int attempt = 0; attempt < MaxScrollAttempts; attempt++)
         {
             WaitUntilStill(layout, page, cancellation);
@@ -87,15 +89,25 @@ internal static class NativePdfLocator
             pageRect = layout.PageRect(page);
             shown = PdfAnnotationGeometry.ToDisplay(geometry, annotation, pageRect);
             double viewSize = scroll.Current.VerticalViewSize;
-            if (!scroll.Current.VerticallyScrollable || viewSize is <= 0 or >= 100) break; // everything fits: nothing to scroll
+            double centre = shown.Top + shown.Height / 2;
+            // A viewer that has just opened can ignore scrolling, still move its pages, or say that everything fits. While the
+            // comment is out of view, that doesn't use up the attempts.
+            bool notReady = (centre < viewport.Top || centre > viewport.Bottom) && trying.Elapsed < NotReadyFor;
+            if (!scroll.Current.VerticallyScrollable || viewSize is <= 0 or >= 100) // everything fits: nothing to scroll
+            {
+                if (!notReady) break;
+                attempt--; Thread.Sleep(PollMs);
+                if (FindLayout(webView, pages, page) is { } ready) { layout = ready; scroll = ready.Scroll; } // the part that scrolls may only show now
+                continue;
+            }
             double current = scroll.Current.VerticalScrollPercent;
             double content = viewport.Height * 100 / viewSize;
             double offset = current / 100 * (content - viewport.Height);
             double centreInContent = shown.Top + shown.Height / 2 - viewport.Top + offset;
             double percent = Math.Clamp((centreInContent - viewport.Height / 2) / (content - viewport.Height) * 100, 0, 100);
-            double centre = shown.Top + shown.Height / 2;
             bool nearCentre = Math.Abs(centre - (viewport.Top + viewport.Height / 2)) <= viewport.Height * 0.15;
-            if (nearCentre || Math.Abs(percent - current) < 0.05) break; // there (or as close as the document allows)
+            if (nearCentre || Math.Abs(percent - current) < 0.05 && !notReady) break; // there (or as close as the document allows)
+            if (notReady && attempt > 0) { attempt--; Thread.Sleep(PollMs); }
             scroll.SetScrollPercent(ScrollPattern.NoScroll, percent);
         }
         WaitUntilStill(layout, page, cancellation);

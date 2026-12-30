@@ -283,8 +283,7 @@ public sealed class CompareWindow : Window
         _syncScroll.ToolTip = "Connecting native PDF accessibility scrolling…";
         bool left = FileKinds.KindFor(_left, false) == PreviewKind.Pdf;
         bool right = FileKinds.KindFor(_right, false) == PreviewKind.Pdf;
-        _pdfAccess = new NativePdfAccess(new System.Windows.Interop.WindowInteropHelper(this).Handle,
-            left ? _leftPane.Web.Handle : IntPtr.Zero, right ? _rightPane.Web.Handle : IntPtr.Zero,
+        _pdfAccess = new NativePdfAccess(left ? _leftPane.Web.Handle : IntPtr.Zero, right ? _rightPane.Web.Handle : IntPtr.Zero,
             (a, b, error) => Dispatcher.BeginInvoke(new Action(() =>
             {
                 if (_closed || generation != _pdfGeneration) return;
