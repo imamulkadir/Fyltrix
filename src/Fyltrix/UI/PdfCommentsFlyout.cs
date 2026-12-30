@@ -30,6 +30,12 @@ internal sealed class PdfCommentsFlyout : IDisposable
     internal event Action? NativeScrolling;
     internal Task RevealTask { get; private set; } = Task.CompletedTask;
     internal RevealResult? LastReveal { get; private set; }
+    /// <summary>The comment that is shown in the PDF, its document, and how exactly its place was found.</summary>
+    internal PdfComment? ShownComment { get; private set; }
+    internal string? ShownPath { get; private set; }
+    internal string LocationNote { get; private set; } = "";
+    /// <summary>Beside a list there is no card; the list says how exactly the place was found.</summary>
+    internal event Action? LocationChanged;
     private CancellationTokenSource? _reveal;
     /// <summary>Raised after the card opened for a chosen comment (precise navigation hooks in here).</summary>
     internal event Action<PdfComment>? CommentShown;
@@ -113,10 +119,18 @@ internal sealed class PdfCommentsFlyout : IDisposable
         Close();
         StopReveal();
         var path = _path();
-        Card.Show(comment, path, locationNote: "Finding the comment…");
+        (ShownComment, ShownPath) = (comment, path);
+        Say("Finding the comment…");
         var cancellation = _reveal = new CancellationTokenSource();
         RevealTask = RevealAsync(comment, path, cancellation.Token);
         CommentShown?.Invoke(comment);
+    }
+
+    private void Say(string note, Rect? beside = null)
+    {
+        LocationNote = note;
+        if (!_docked) Card.Show(ShownComment!, ShownPath!, beside, note);
+        LocationChanged?.Invoke();
     }
 
     /// <summary>Scrolls the native viewer to the comment and places the card (and, when exact, the outline) by it.
@@ -132,7 +146,7 @@ internal sealed class PdfCommentsFlyout : IDisposable
             NativeScrolling?.Invoke();
             result = await NativePdfLocator.RevealAsync(_pane.Web.Handle, comment.Page, comment.Target, _panel.PageGeometry, cancellation);
         }
-        if (cancellation.IsCancellationRequested || !ReferenceEquals(Card.Comment, comment) || !string.Equals(Card.DocumentPath, path, StringComparison.OrdinalIgnoreCase)) return;
+        if (cancellation.IsCancellationRequested || !ReferenceEquals(_docked ? ShownComment : Card.Comment, comment) || !string.Equals(ShownPath, path, StringComparison.OrdinalIgnoreCase)) return;
         LastReveal = result;
         if (result.Level >= RevealLevel.Vertical) NativeScrolled?.Invoke();
         else _panel.RequestPage(comment); // Compare's page estimate (no-op where page navigation isn't available)
@@ -141,16 +155,16 @@ internal sealed class PdfCommentsFlyout : IDisposable
         switch (result.Level)
         {
             case RevealLevel.Exact when area is { } exact:
-                Card.Show(comment, path, exact);
-                Highlight.Show(result.Target!.Value, result.Viewport, result.Where);
+                Say("", exact);
+                await Highlight.ShowAsync(result);
                 break;
             case RevealLevel.Vertical or RevealLevel.Exact when area is { } band:
                 // Beside the viewer's right edge at the comment's height; nothing is outlined.
-                Card.Show(comment, path, new Rect(Math.Max(0, _pane.ActualWidth - 2), band.Y, 0, band.Height),
-                    "Scrolled to the comment. Its horizontal position couldn't be confirmed, so it isn't outlined.");
+                Say("Scrolled to the comment. Its horizontal position couldn't be confirmed, so it isn't outlined.",
+                    new Rect(Math.Max(0, _pane.ActualWidth - 2), band.Y, 0, band.Height));
                 break;
             default:
-                Card.Show(comment, path, locationNote: _panel.NavigationAvailable
+                Say(_panel.NavigationAvailable
                     ? "Scrolled to the comment's page; its exact position couldn't be confirmed."
                     : $"Go to page {comment.Page} with the PDF's own page controls; the comment's position couldn't be confirmed.");
                 Diagnostics.Info("PDF comments", $"reveal fell back ({result.Level}: {result.Detail})");
@@ -210,7 +224,7 @@ internal sealed class PdfCommentsFlyout : IDisposable
     private void Update(object? sender, EventArgs args)
     {
         // A card for another document (or for a document that is gone) never stays open.
-        if (Card.DocumentPath != null && !string.Equals(Card.DocumentPath, _path(), StringComparison.OrdinalIgnoreCase)) { StopReveal(); Card.Close(); }
+        if (ShownPath != null && !string.Equals(ShownPath, _path(), StringComparison.OrdinalIgnoreCase)) { StopReveal(); Card.Close(); ShownComment = null; ShownPath = null; LocationNote = ""; }
         bool empty = _panel.HasResult && _panel.Comments.Count == 0;
         Button.Visibility = _panel.Visibility == Visibility.Visible && !(_hideWhenEmpty && empty) ? Visibility.Visible : Visibility.Collapsed;
         Theme.SetButtonText(Button, _panel.Comments.Count == 0 ? "Comments" : $"Comments ({_panel.Comments.Count})");
@@ -225,8 +239,6 @@ internal sealed class PdfCommentsFlyout : IDisposable
         Card.Close();
     }
 
-    /// <summary>The documents changed sides or the sidebar went: the card would be at the wrong place.</summary>
-    internal void CloseCard() => Card.Close();
     internal void Close() => Popup.IsOpen = false;
 
     public void Dispose()

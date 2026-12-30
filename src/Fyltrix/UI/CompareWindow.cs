@@ -201,7 +201,13 @@ public sealed class CompareWindow : Window, ILookChanged
         body.Children.Add(_sideBySide);
         body.Children.Add(_diffPane);
 
-        _sidebar = new CompareCommentsSidebar(new CompareCommentList(_leftComments), new CompareCommentList(_rightComments)) { Visibility = Visibility.Collapsed };
+        _sidebar = new CompareCommentsSidebar(List(_leftComments, _leftFlyout), List(_rightComments, _rightFlyout)) { Visibility = Visibility.Collapsed };
+        static CompareCommentList List(PdfCommentsPanel comments, PdfCommentsFlyout shown)
+        {
+            var list = new CompareCommentList(comments);
+            shown.LocationChanged += () => { if (list.Details.Comment != null && ReferenceEquals(list.Details.Comment, shown.ShownComment)) list.Details.SetNote(shown.LocationNote); };
+            return list;
+        }
         _sidebar.ActiveChanged += ShowActive;
         _sidebar.CollapseButton.Click += (_, _) => { if (_sidebarShown) ToggleComments(); };
         var sidebarFrame = new Border { Child = _sidebar, BorderBrush = Theme.Brush("Bg0"), BorderThickness = new Thickness(1, 0, 0, 0) };
@@ -275,7 +281,6 @@ public sealed class CompareWindow : Window, ILookChanged
     /// and so do zoom and page.</summary>
     internal void Swap()
     {
-        _leftFlyout.CloseCard(); _rightFlyout.CloseCard();
         (_left, _right) = (_right, _left);
         (_leftPane, _rightPane) = (_rightPane, _leftPane);
         (_leftComments, _rightComments) = (_rightComments, _leftComments);
@@ -387,6 +392,7 @@ public sealed class CompareWindow : Window, ILookChanged
     {
         Resources.MergedDictionaries[0] = Theme.ReviewLook();
         _sidebar.Show(_sidebar.Active);
+        _sidebar[0].Details.PaintJump(); _sidebar[1].Details.PaintJump();
         ArrangeSidebar();
         ShowMode();
     }

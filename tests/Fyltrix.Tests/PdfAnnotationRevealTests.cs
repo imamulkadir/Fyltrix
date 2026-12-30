@@ -97,6 +97,13 @@ public class PdfAnnotationRevealTests
         Assert.False(NativePdfLocator.PagesMatch(pages, [Rect.Empty, Rect.Empty, Rect.Empty], 0));
         Assert.False(NativePdfLocator.PagesMatch(pages, [shown, shown], 1));
         Assert.False(NativePdfLocator.PagesMatch(pages, [shown, shown, shown, shown], 1));
+        // a page with nothing on it is said to reach to the end of the document
+        Rect toTheEnd = new(10, 1100, 816, 2126);
+        Assert.True(NativePdfLocator.PagesMatch(pages, [shown, toTheEnd, shown], 1));
+        Assert.True(NativePdfLocator.PagesMatch(pages, [shown, toTheEnd, shown], 2));
+        Assert.Equal(new Rect(10, 1100, 816, 1056), NativePdfLocator.WithoutExcess(toTheEnd, page));
+        Assert.False(NativePdfLocator.PagesMatch(pages, [shown, new Rect(10, 1100, 500, 2126), shown], 1)); // not as wide as the others
+        Assert.False(NativePdfLocator.PagesMatch(pages, [toTheEnd, toTheEnd, toTheEnd], 1));                // nothing to compare it with
     }
 
     [Fact]
@@ -232,8 +239,9 @@ public class PdfAnnotationRevealTests
                 compare.RightComments.Request(c);
                 Sta.WaitUntil(() => compare.RightCommentsFlyout.RevealTask.IsCompleted && compare.RightCommentsFlyout.LastReveal != null, "right reveal", 30000);
                 Assert.True(compare.RightCommentsFlyout.LastReveal!.Level >= RevealLevel.Vertical, compare.RightCommentsFlyout.LastReveal.Detail);
-                Assert.Equal(right, compare.RightCommentsFlyout.Card.DocumentPath);
-                Assert.False(compare.LeftCommentsFlyout.Card.Popup.IsOpen);   // never a card or outline on the other document
+                Assert.Equal(right, compare.RightCommentsFlyout.ShownPath);
+                Assert.Null(compare.LeftCommentsFlyout.ShownComment);         // nothing happens to the other document
+                Assert.False(compare.RightCommentsFlyout.Card.Popup.IsOpen);  // and no card above a PDF
                 Assert.False(compare.LeftCommentsFlyout.Highlight.IsShown);
             }
             finally { compare.Close(); owner.Close(); }

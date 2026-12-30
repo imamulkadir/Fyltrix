@@ -66,7 +66,7 @@ public class PdfCommentsUiTests
     }
 
     [Fact]
-    public void Compare_cards_belong_to_their_own_side_and_close_when_documents_change()
+    public void Compare_details_belong_to_their_own_document_also_after_a_swap()
     {
         using var t = new TempDir();
         var left = PdfAnnotationTests.ReviewPdf(t, "left.pdf");
@@ -80,21 +80,19 @@ public class PdfCommentsUiTests
                 Sta.ShowOffscreen(compare);
                 Sta.WaitUntil(() => compare.LeftComments.HasResult && compare.RightComments.HasResult, "both sides read");
                 compare.LeftComments.Request(compare.LeftComments.Comments[0]);
-                Assert.True(compare.LeftCommentsFlyout.Card.Popup.IsOpen);
-                Assert.Equal(left, compare.LeftCommentsFlyout.Card.DocumentPath);
-                Assert.Equal("new words", compare.LeftCommentsFlyout.Card.Comment!.Text);
-                Assert.False(compare.RightCommentsFlyout.Card.Popup.IsOpen);
+                Assert.Equal(left, compare.LeftCommentsFlyout.ShownPath);
+                Assert.Equal("new words", compare.Sidebar[0].Details.Comment!.Text);
+                Assert.Null(compare.Sidebar[1].Details.Comment);
 
                 compare.RightComments.Request(compare.RightComments.Comments.Single());
-                Assert.Equal(right, compare.RightCommentsFlyout.Card.DocumentPath);
-                Assert.Equal("Right side comment", compare.RightCommentsFlyout.Card.Comment!.Text);
-                Assert.Equal(left, compare.LeftCommentsFlyout.Card.DocumentPath ?? left); // the left card never shows right-side data
-                Assert.NotEqual("Right side comment", compare.LeftCommentsFlyout.Card.Comment?.Text);
+                Assert.Equal(right, compare.RightCommentsFlyout.ShownPath);
+                Assert.Equal("Right side comment", compare.Sidebar[1].Details.Comment!.Text);
+                Assert.Equal("new words", compare.Sidebar[0].Details.Comment!.Text); // each side only its own
+                Assert.False(compare.LeftCommentsFlyout.Card.Popup.IsOpen || compare.RightCommentsFlyout.Card.Popup.IsOpen); // no card above a PDF
 
                 var swap = VisualTree.FindDescendants<Button>(compare).Single(b => b.ToolTip?.ToString() == "Swap left and right");
                 swap.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
-                Assert.False(compare.LeftCommentsFlyout.Card.Popup.IsOpen);
-                Assert.False(compare.RightCommentsFlyout.Card.Popup.IsOpen);
+                Assert.Equal("Right side comment", compare.Sidebar[0].Details.Comment!.Text);
                 Sta.WaitUntil(() => compare.LeftComments.HasResult && compare.RightComments.HasResult, "swapped sides read");
                 Assert.Equal("Right side comment", compare.LeftComments.Comments.Single().Text);
             }

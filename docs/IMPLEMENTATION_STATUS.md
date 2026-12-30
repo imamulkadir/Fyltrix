@@ -4,6 +4,21 @@ Keep this file current. An agent resuming after context compaction should read i
 
 ## Current state (read first)
 
+### PDF Compare, step C: comment details; the outline is part of the page (2026-12-31)
+
+Status: **Step C complete locally; owner review pending.** Based on `071f4b0`. Steps D (visual match, languages, narrow windows, on a screen) and E (rename box) are not started.
+
+- **Outline inside the page** (`PdfPageOutline.cs`; the owner's idea, after the window above the viewer lagged): the viewer shows a PDF as one long page that scrolls like a web page. An empty frame laid over the comment there moves with the text and grows with it when zooming. The PDF and its file are not touched, nothing is read from the page, only numbers are handed over. It uses WebView2's public DevTools protocol, but how the viewer is built inside is Microsoft's: if a later version doesn't allow it, the window of step B takes over by itself.
+- **Measured in pictures of the real viewer** (off-screen): black blocks with a comment exactly on them; the frame is 0 to 6 pixels around the block before and after scrolling and zooming, also in the very next picture after a scroll. The file is byte for byte the same. This is a permanent test.
+- **Details** (`CompareCommentDetails.cs`): author, date, whole text and replies as selectable text with the usual text menu; Copy for the whole comment, Ctrl+C for what is selected; Previous and Next with the position; Jump to annotation. At most a little more than half of the sidebar's height; a long text scrolls, the buttons stay. Missing details leave no gap.
+- **With a search,** Previous and Next go through what it found ("2 of 7 found"). A chosen comment the search doesn't list stays shown.
+- **No card above the PDFs any more** in Compare. If the place wasn't found exactly, the details say so. The Preview pane keeps its card.
+- **Each text runs the way its language does,** in the list and in the details, by its first letter; the window stays as it is.
+- **Found and fixed:** a PDF with a page that has nothing on it: no comment in it could be found, because the viewer says such a page reaches to the end of the document. Searching for a number found all comments of that page; now only "page 3" means a page.
+- **Limit found:** a PDF in which every page is empty except for comments gives no page positions; then only the page is shown.
+- **Tests, only related ones:** with new ones for the details (15) and the outline (1). All passed except `TextMenuTests.Commands_are_available...` in one round (it needs the keyboard focus; five of five when repeated). The clipboard is replaced in tests.
+- **Visual verification on a screen: NOT VERIFIED** (step D).
+
 ### PDF Compare, step B: two documents, compact list, lasting outline (2026-12-31)
 
 Status: **Step B complete locally; owner review pending.** Based on `079c166`. Steps C (details), D (visual match, languages) and E (rename box) are not started.

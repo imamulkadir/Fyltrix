@@ -10,7 +10,8 @@ The release workflow uses that exact section as the GitHub release notes.
 
 - Comparing two PDFs: the comments of both are in a sidebar beside them, which never covers a page. Drag its edge to resize it, or hide it with the Comments button.
 - One line per comment, by page, with a search. Click a line to go to the comment.
-- The outline around a comment stays, and is at the comment again after scrolling.
+- The chosen comment is shown in full below the list, with its replies: select and copy its text, go to the next or previous one, or jump back to it.
+- The outline around a comment stays, and moves with the page.
 - Swapping the two PDFs keeps their page, zoom, search and chosen comment.
 - What is active while comparing is green in every theme.
 
@@ -19,6 +20,7 @@ The release workflow uses that exact section as the GitHub release notes.
 - With sidebar icons in the theme's colour, Home follows the colour, too.
 - Comparing two PDFs: linked scrolling is ready much sooner when you open a comparison right after closing another.
 - Choosing a comment right after a PDF was opened finds it more reliably.
+- Comments are also found in a PDF that has an empty page.
 
 ## [0.1.20] - 2026-12-30
 

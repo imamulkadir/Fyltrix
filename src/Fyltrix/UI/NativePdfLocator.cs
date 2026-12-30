@@ -22,9 +22,9 @@ internal enum RevealLevel
 /// <param name="Viewport">The native document viewport on screen (physical pixels).</param>
 internal sealed record RevealResult(RevealLevel Level, Rect? Target, Rect Viewport, string Detail)
 {
-    /// <summary>After an exact reveal: where the comment and the viewer's page area are now, as exactly; null while the comment is out
-    /// of view or its place isn't certain. For the accessibility thread only.</summary>
-    internal Func<(Rect Comment, Rect Viewport)?>? Where { get; init; }
+    /// <summary>After an exact reveal: where the comment is now, as exactly; null while it is out of view or its place isn't certain.
+    /// For the accessibility thread only.</summary>
+    internal Func<PdfPageOutline.Spot?>? Where { get; init; }
 }
 
 /// <summary>
@@ -131,6 +131,7 @@ internal static class NativePdfLocator
         bool horizontallyVisible = shown.Right > viewport.Left && shown.Left < viewport.Right;
         if (!centred || !horizontallyVisible)
             return new(RevealLevel.Vertical, shown, viewport, centred ? "comment outside the visible width" : "page horizontal position not confirmed");
+        double before = pages.Take(page - 1).Sum(p => p.DisplayHeight), all = pages.Sum(p => p.DisplayHeight);
         return new(RevealLevel.Exact, shown, viewport, "exact")
         {
             Where = () =>
@@ -138,7 +139,7 @@ internal static class NativePdfLocator
                 var (area, sheet) = (layout.Document.Current.BoundingRectangle, layout.PageRect(page));
                 if (area.IsEmpty || sheet.IsEmpty || !IsCentred(sheet, area) || !PdfAnnotationGeometry.MatchesAspect(geometry, sheet.Width, sheet.Height, 0.03)) return null;
                 var at = PdfAnnotationGeometry.ToDisplay(geometry, annotation, sheet);
-                return at.IntersectsWith(area) ? (at, area) : null;
+                return at.IntersectsWith(area) ? new(at, sheet, area, scroll.Current.VerticallyScrollable ? scroll.Current.VerticalScrollPercent : -1, geometry.DisplayWidth, before, all) : null;
             },
         };
     }
@@ -164,23 +165,35 @@ internal static class NativePdfLocator
     }
 
     /// <summary>The native PDF's scrollable document and its page regions, validated against the PDF's pages.</summary>
-    private sealed record Layout(AutomationElement Document, ScrollPattern Scroll, AutomationElement[] Pages)
+    private sealed record Layout(AutomationElement Document, ScrollPattern Scroll, AutomationElement[] Pages, IReadOnlyList<PdfPageGeometry> Geometry)
     {
-        public Rect PageRect(int page) => Pages[page - 1].Current.BoundingRectangle;
+        public Rect PageRect(int page) => WithoutExcess(Pages[page - 1].Current.BoundingRectangle, Geometry[page - 1]);
+    }
+
+    /// <summary>The viewer says of a page with nothing on it that it reaches down to the end of the document. Its width and top are right.</summary>
+    internal static Rect WithoutExcess(Rect reported, PdfPageGeometry page)
+    {
+        if (reported.IsEmpty || !(page.DisplayWidth > 0)) return reported;
+        double height = reported.Width * page.DisplayHeight / page.DisplayWidth;
+        return reported.Height > height * 1.03 ? new Rect(reported.X, reported.Y, reported.Width, height) : reported;
     }
 
     /// <summary>Whether these regions are the PDF's pages. Windows can report no position for pages out of view; they are no
     /// contradiction as long as the needed page (0: any) has one.</summary>
     internal static bool PagesMatch(IReadOnlyList<PdfPageGeometry> pages, IEnumerable<Rect> regions, int page)
     {
-        int i = 0; bool any = false;
+        int i = 0; bool any = false; double scale = 0;
+        var tall = new List<double>();
         foreach (var r in regions)
         {
             if (i >= pages.Count) return false;
             if (r.IsEmpty) { if (++i == page) return false; continue; }
-            if (!PdfAnnotationGeometry.MatchesAspect(pages[i++], r.Width, r.Height, 0.03)) return false;
-            any = true;
+            var size = pages[i++];
+            if (PdfAnnotationGeometry.MatchesAspect(size, r.Width, r.Height, 0.03)) { any = true; scale = r.Width / size.DisplayWidth; }
+            else if (WithoutExcess(r, size).Height < r.Height) tall.Add(r.Width / size.DisplayWidth); // an empty page? Then as wide as the others
+            else return false;
         }
+        if (tall.Any(s => !(Math.Abs(s / scale - 1) <= 0.03))) return false;
         return any && i == pages.Count;
     }
 
@@ -202,10 +215,10 @@ internal static class NativePdfLocator
             for (var e = TreeWalker.ControlViewWalker.GetParent(candidate); e != null; e = TreeWalker.ControlViewWalker.GetParent(e))
             {
                 if (e.Current.ControlType != ControlType.Document || !e.TryGetCurrentPattern(ScrollPattern.Pattern, out var p)) continue;
-                if (((ScrollPattern)p).Current.VerticallyScrollable) return new Layout(e, (ScrollPattern)p, regions);
+                if (((ScrollPattern)p).Current.VerticallyScrollable) return new Layout(e, (ScrollPattern)p, regions, pages);
                 fallback ??= e;
             }
-            if (fallback != null) return new Layout(fallback, (ScrollPattern)fallback.GetCurrentPattern(ScrollPattern.Pattern), regions);
+            if (fallback != null) return new Layout(fallback, (ScrollPattern)fallback.GetCurrentPattern(ScrollPattern.Pattern), regions, pages);
         }
         return null;
     }

@@ -32,7 +32,7 @@ public class CompareCommentListTests
 
     [Theory]
     [InlineData("rasteriser", true)] [InlineData("RASTERISER", true)] [InlineData("weber raster", true)] [InlineData("weber missing", false)] [InlineData("both", true)] [InlineData("holm", true)]
-    [InlineData("highlight", true)] [InlineData("page 3", true)] [InlineData("page 4", false)]
+    [InlineData("highlight", true)] [InlineData("page 3", true)] [InlineData("page 4", false)] [InlineData("3", false)] [InlineData("page 3 rasteriser", true)]
     [InlineData("رابط", true)] [InlineData("তারিখের", true)] [InlineData("তারখের", false)] [InlineData("主导", true)] [InlineData("時間範圍", true)] [InlineData("PRZYKŁAD", true)] [InlineData("zusammenfassung", true)] [InlineData("nævne", true)]
     public void Search_looks_at_text_authors_replies_and_kind_in_any_script(string search, bool found)
     {
@@ -115,8 +115,8 @@ public class CompareCommentListTests
 
         w.LeftComments.Request(w.LeftComments.Comments[0]);             // what is chosen now goes to the document's new side
         Sta.WaitUntil(() => w.LeftCommentsFlyout.RevealTask.IsCompleted && w.LeftCommentsFlyout.LastReveal != null, "shown", 30000);
-        Assert.Equal(t["right.pdf"], w.LeftCommentsFlyout.Card.DocumentPath);
-        Assert.Null(w.RightCommentsFlyout.Card.DocumentPath);
+        Assert.Equal(t["right.pdf"], w.LeftCommentsFlyout.ShownPath);
+        Assert.Null(w.RightCommentsFlyout.ShownPath);
 
         w.SetMode(true); w.SetMode(false);                              // to the text diff and back
         Sta.WaitUntil(() => w.LeftComments.HasResult && w.RightComments.HasResult, "read again");
@@ -183,52 +183,50 @@ public class CompareCommentListTests
         });
     }
 
+    /// <summary>For viewers that don't let the outline into their page.</summary>
     [Fact]
-    public void The_outline_stays_and_is_at_the_comment_again_after_scrolling() => CompareSidebarTests.With((w, t) =>
+    public void Without_the_page_the_outline_is_above_the_viewer_and_at_the_comment_again_after_scrolling() => CompareSidebarTests.With((w, t) =>
     {
-        Sta.WaitUntil(() => w.SyncScrollCheck.IsEnabled, "linked", 30000);
-        var outline = w.LeftCommentsFlyout.Highlight;
-        w.Sidebar[0].Choose(w.Sidebar[0].Listed[2]);
-        Sta.WaitUntil(() => w.LeftCommentsFlyout.RevealTask.IsCompleted && w.LeftCommentsFlyout.LastReveal != null, "shown", 30000);
-        Assert.True(w.LeftCommentsFlyout.LastReveal!.Level == RevealLevel.Exact, w.LeftCommentsFlyout.LastReveal.Detail);
-        Assert.True(outline.IsVisible);
-        var before = outline.Area;
-        // the card is never on the comment
-        var card = w.LeftCommentsFlyout.Card.Popup; var child = (FrameworkElement)card.Child;
-        var on = new Rect(card.HorizontalOffset + 8, card.VerticalOffset + 8, child.ActualWidth - 16, child.ActualHeight - 16);
-        Assert.False(on.IntersectsWith(before), $"card {on}, comment {before}");
-        w.LeftCommentsFlyout.CloseCard();
-        Assert.True(outline.IsShown);                                    // closing the card doesn't take it away
-
-        void Scroll(double by)
+        PdfPageOutline.UnavailableForTest = true;
+        try
         {
-            var job = NativePdfAccess.OnWorker(() =>
-            {
-                foreach (System.Windows.Automation.AutomationElement e in System.Windows.Automation.AutomationElement.FromHandle(w.LeftPane.Web.Handle).FindAll(System.Windows.Automation.TreeScope.Subtree,
-                    new System.Windows.Automation.PropertyCondition(System.Windows.Automation.AutomationElement.ControlTypeProperty, System.Windows.Automation.ControlType.Document)))
-                    if (e.TryGetCurrentPattern(System.Windows.Automation.ScrollPattern.Pattern, out var p) && ((System.Windows.Automation.ScrollPattern)p).Current.VerticallyScrollable)
-                    {
-                        // a viewer ignores a scroll while another one is under way: again until it is there, like a user would
-                        var s = (System.Windows.Automation.ScrollPattern)p; double to = Math.Clamp(s.Current.VerticalScrollPercent + by, 0, 100);
-                        for (int i = 0; i < 20; i++) { s.SetScrollPercent(-1, to); Thread.Sleep(400); if (Math.Abs(s.Current.VerticalScrollPercent - to) < 1) return true; }
-                    }
-                return false;
-            });
-            Sta.WaitUntil(() => job.IsCompleted, "scrolled"); Assert.True(job.Result);
+            Sta.WaitUntil(() => w.SyncScrollCheck.IsEnabled, "linked", 30000);
+            var outline = w.LeftCommentsFlyout.Highlight;
+            w.Sidebar[0].Choose(w.Sidebar[0].Listed[2]);
+            Sta.WaitUntil(() => w.LeftCommentsFlyout.RevealTask.IsCompleted && w.LeftCommentsFlyout.LastReveal != null, "shown", 30000);
+            Assert.True(w.LeftCommentsFlyout.LastReveal!.Level == RevealLevel.Exact, w.LeftCommentsFlyout.LastReveal.Detail);
+            Assert.Equal((true, false), (outline.IsVisible, outline.InPage));
+            var before = outline.Area;
+            Scroll(w, 8);
+            Sta.WaitUntil(() => outline.IsVisible && Math.Abs(outline.Area.Top - before.Top) > 20, "outlined at its new place", 10000);
+            Assert.InRange(outline.Area.Left - before.Left, -2, 2);          // the same place on the page
+            Assert.InRange(outline.Area.Height - before.Height, -2, 2);
+            Scroll(w, 60);
+            Sta.WaitUntil(() => !outline.IsVisible, "out of view", 10000);
+            Assert.True(outline.IsShown);
+            Scroll(w, -68);
+            Sta.WaitUntil(() => outline.IsVisible, "in view again", 10000);
+            outline.Moving();                                                // the wheel turns
+            Assert.False(outline.IsVisible);
+            Sta.WaitUntil(() => outline.IsVisible, "at rest again", 5000);
         }
-        Scroll(8);
-        Sta.WaitUntil(() => outline.IsVisible && Math.Abs(outline.Area.Top - before.Top) > 20, "outlined at its new place", 10000);
-        Assert.InRange(outline.Area.Left - before.Left, -2, 2);          // the same place on the page
-        Assert.InRange(outline.Area.Height - before.Height, -2, 2);
-        Scroll(60);
-        Sta.WaitUntil(() => !outline.IsVisible, "out of view", 10000);
-        Assert.True(outline.IsShown);
-        Scroll(-68);
-        Sta.WaitUntil(() => outline.IsVisible, "in view again", 10000);
-        outline.Moving();                                                // the wheel turns
-        Assert.False(outline.IsVisible);
-        Sta.WaitUntil(() => outline.IsVisible, "at rest again", 5000);
-        w.RightComments.Request(w.RightComments.Comments[0]);            // each document has its own
-        Assert.True(outline.IsShown);
+        finally { PdfPageOutline.UnavailableForTest = false; }
     });
+
+    private static void Scroll(CompareWindow w, double by)
+    {
+        var job = NativePdfAccess.OnWorker(() =>
+        {
+            foreach (System.Windows.Automation.AutomationElement e in System.Windows.Automation.AutomationElement.FromHandle(w.LeftPane.Web.Handle).FindAll(System.Windows.Automation.TreeScope.Subtree,
+                new System.Windows.Automation.PropertyCondition(System.Windows.Automation.AutomationElement.ControlTypeProperty, System.Windows.Automation.ControlType.Document)))
+                if (e.TryGetCurrentPattern(System.Windows.Automation.ScrollPattern.Pattern, out var p) && ((System.Windows.Automation.ScrollPattern)p).Current.VerticallyScrollable)
+                {
+                    // a viewer ignores a scroll while another one is under way: again until it is there, like a user would
+                    var s = (System.Windows.Automation.ScrollPattern)p; double to = Math.Clamp(s.Current.VerticalScrollPercent + by, 0, 100);
+                    for (int i = 0; i < 20; i++) { s.SetScrollPercent(-1, to); Thread.Sleep(400); if (Math.Abs(s.Current.VerticalScrollPercent - to) < 1) return true; }
+                }
+            return false;
+        });
+        Sta.WaitUntil(() => job.IsCompleted, "scrolled"); Assert.True(job.Result);
+    }
 }

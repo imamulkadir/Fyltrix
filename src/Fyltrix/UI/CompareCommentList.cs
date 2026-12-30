@@ -18,6 +18,7 @@ internal sealed class CommentRow
     public string Count { get; init; } = "";
     public string Glyph { get; init; } = "";
     public string Name { get; init; } = "";
+    public FlowDirection Direction { get; init; }
 }
 
 /// <summary>
@@ -38,6 +39,8 @@ internal sealed class CompareCommentList : DockPanel
     private bool _quiet;
 
     internal PdfCommentsPanel Source => _source;
+    /// <summary>The chosen comment, with its text, replies and commands.</summary>
+    internal CompareCommentDetails Details { get; } = new();
     internal ListBox List => _list;
     internal TextBox Search => _search;
     internal string Message => _message.Text;
@@ -72,6 +75,13 @@ internal sealed class CompareCommentList : DockPanel
         {
             if (e.Key is Key.Down or Key.Enter && Listed.Count > 0) { e.Handled = true; Choose(Selected is { } now && Listed.Contains(now) ? now : Listed[0]); FocusSelected(); }
         };
+
+        // ---------- the chosen comment ----------
+        SetDock(Details, Dock.Bottom); Children.Add(Details);
+        Details.Jump.Click += (_, _) => { if (Selected is { } now) Choose(now); };
+        Details.Previous.Click += (_, _) => Step(-1);
+        Details.Next.Click += (_, _) => Step(1);
+        SizeChanged += (_, _) => Details.MaxHeight = Math.Max(150, ActualHeight * 0.55);
 
         // ---------- what couldn't be read ----------
         _note.Foreground = Theme.Brush("Fg2"); _note.TextWrapping = TextWrapping.Wrap; _note.Margin = new Thickness(14, 4, 14, 8); _note.Visibility = Visibility.Collapsed;
@@ -119,7 +129,7 @@ internal sealed class CompareCommentList : DockPanel
         if (_path != null && !string.Equals(_path, path, StringComparison.OrdinalIgnoreCase))
         {
             // another document: nothing of the old one
-            _selected = null; _of = _ordered = Array.Empty<PdfComment>(); _rows = new();
+            _selected = null; Details.Show(null); _of = _ordered = Array.Empty<PdfComment>(); _rows = new();
             _list.ItemsSource = null;
             _search.Text = "";
         }
@@ -146,12 +156,18 @@ internal sealed class CompareCommentList : DockPanel
             return (Comment: c, Index: i, Row: at is { } a ? Math.Round(a.Top * 250) : double.MaxValue, Column: at?.Left ?? 0);
         }).OrderBy(x => x.Comment.Page).ThenBy(x => x.Row).ThenBy(x => x.Column).ThenBy(x => x.Index).Select(x => x.Comment).ToList();
 
-    /// <summary>Every word has to be in the comment, its replies, an author, the kind or the page. Accents and vowel signs count: without
+    /// <summary>Every word has to be in the comment, its replies, an author or the kind; "page 3" is that page. Accents and vowel signs count: without
     /// them, words of many languages would be mixed up.</summary>
     internal static bool Matches(PdfComment c, string[] words)
     {
         static bool In(string text, string word) => CultureInfo.InvariantCulture.CompareInfo.IndexOf(text, word, CompareOptions.IgnoreCase) >= 0;
-        return words.All(w => In(c.Text, w) || In(c.Author, w) || In(c.Type, w) || In("Page " + c.Page, w) || c.Replies.Any(r => In(r.Text, w) || In(r.Author, w)));
+        for (int i = 0; i < words.Length; i++)
+        {
+            var w = words[i];
+            if (i + 1 < words.Length && w.Equals("page", StringComparison.OrdinalIgnoreCase) && int.TryParse(words[i + 1], out int page) && page == c.Page) { i++; continue; }
+            if (!(In(c.Text, w) || In(c.Author, w) || In(c.Type, w) || c.Replies.Any(r => In(r.Text, w) || In(r.Author, w)))) return false;
+        }
+        return true;
     }
 
     private void Fill(bool keepPlace)
@@ -168,7 +184,7 @@ internal sealed class CompareCommentList : DockPanel
                 var line = OneLine(c.Text.Length > 0 ? c.Text : c.Replies.FirstOrDefault()?.Text ?? c.Type);
                 rows.Add(new CommentRow
                 {
-                    Comment = c, Text = line, Glyph = GlyphOf(c.Type), Count = c.Replies.Count == 0 ? "" : c.Replies.Count.ToString(),
+                    Comment = c, Text = line, Direction = TextDirection.Of(line), Glyph = GlyphOf(c.Type), Count = c.Replies.Count == 0 ? "" : c.Replies.Count.ToString(),
                     Name = $"{c.Type}{(c.Author.Length > 0 ? " by " + c.Author : "")}: {line}{(c.Replies.Count == 0 ? "" : $", {c.Replies.Count} repl{(c.Replies.Count == 1 ? "y" : "ies")}")}",
                 });
             }
@@ -216,6 +232,21 @@ internal sealed class CompareCommentList : DockPanel
         _source.Request(comment);
     }
 
+    /// <summary>To the comment before or after, among those listed: all of the document, or what the search found.</summary>
+    internal void Step(int by)
+    {
+        if (Listed.Count == 0) return;
+        int now = Selected is { } s ? IndexOf(s) : -1;
+        if (now < 0 && Selected is { } hidden) // the search doesn't list the chosen one: from its place in the document
+        {
+            var all = _ordered.ToList(); int at = all.IndexOf(hidden);
+            var next = by > 0 ? Listed.FirstOrDefault(c => all.IndexOf(c) > at) : Listed.LastOrDefault(c => all.IndexOf(c) < at);
+            Choose(next ?? (by > 0 ? Listed[^1] : Listed[0]));
+            return;
+        }
+        Choose(Listed[Math.Clamp(now + by, 0, Listed.Count - 1)]);
+    }
+
     /// <summary>Marks the chosen comment's line, without showing it in the PDF again.</summary>
     private void Mark()
     {
@@ -226,6 +257,11 @@ internal sealed class CompareCommentList : DockPanel
             if (_list.SelectedItem != null && _list.IsVisible) _list.ScrollIntoView(_list.SelectedItem);
         }
         finally { _quiet = false; }
+        var chosen = Selected;
+        bool opens = chosen != null && Details.Visibility != Visibility.Visible;
+        Details.Show(chosen);
+        if (chosen != null) Details.ShowPosition(IndexOf(chosen), Listed.Count, _search.Text.Trim().Length > 0);
+        if (opens) Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Loaded, () => { if (_list.SelectedItem is { } row) _list.ScrollIntoView(row); }); // the list became lower
     }
 
     private void OnListKey(object sender, KeyEventArgs e)
@@ -326,6 +362,7 @@ internal sealed class CompareCommentList : DockPanel
         replies.SetValue(StyleProperty, none);
         line.AppendChild(replies);
         var preview = Text(nameof(CommentRow.Text), "Fg1", 13, new Thickness(0, 0, 8, 0)); preview.SetValue(TextBlock.TextTrimmingProperty, TextTrimming.CharacterEllipsis);
+        preview.SetBinding(FlowDirectionProperty, new Binding(nameof(CommentRow.Direction)) { Mode = BindingMode.OneTime });
         line.AppendChild(preview);
 
         root.AppendChild(heading); root.AppendChild(line);
