@@ -69,7 +69,7 @@ public class BackgroundDeleteTests
     });
 
     [Fact]
-    public void The_window_stays_usable_while_files_are_deleted_and_closing_waits() => WithWindow((t, w, bin) =>
+    public void The_window_stays_usable_while_files_are_deleted_and_closing_cuts_nothing_off() => WithWindow((t, w, bin) =>
     {
         int blocked = 0;
         w.TransferCloseBlockedForTest = n => blocked = n;
@@ -79,9 +79,9 @@ public class BackgroundDeleteTests
         Assert.False(w.DeleteTask.IsCompleted);
         Assert.Equal(1, w.ActiveTransferCount);
         Assert.Equal("Wait for file operations to finish.", w.UpdateCloseProblem());
-        w.Close();
-        Assert.Equal(1, blocked);
-        Assert.True(w.IsLoaded);
+        w.NoTrayForTest = true; w.Close(); // the window goes, the delete goes on
+        Assert.Equal(0, blocked); Assert.False(w.IsVisible); Assert.True(w.InBackground); Assert.False(w.DeleteTask.IsCompleted);
+        var back = w.AnswerAsync("back from downloading"); Sta.WaitUntil(() => back.IsCompleted, "asked"); back.Result.After!(); Sta.WaitUntil(() => w.IsVisible, "started again: the same window");
 
         w.View!.Navigate(t["other"]);
         Sta.WaitUntil(() => w.View.Items.Any(i => i.Name == "x.txt"), "another folder meanwhile");

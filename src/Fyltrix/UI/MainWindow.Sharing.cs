@@ -37,19 +37,29 @@ public sealed partial class MainWindow
     private void InitSharing()
     {
         var host = ShareHost.Current;
+        _backgroundCheck.Tick += (_, _) => OnBackgroundWorkChanged();
         host.Changed += (_, _) => Dispatcher.BeginInvoke(OnSharesChanged);
         int paused = host.Sessions.Count(s => s.State == ShareState.Interrupted);
         if (paused > 0 && _moved == null)
             SetStatus($"{paused} share{(paused == 1 ? " was" : "s were")} paused when {ProductBranding.Name} closed. Tools → Active shares… to resume or stop {(paused == 1 ? "it" : "them")}.");
     }
 
-    /// <summary>Shares and downloads can go on without the window. Returns true when the close was turned into that, or called off.</summary>
+    /// <summary>Copying, moving, deleting, extracting…: never cut off.</summary>
+    private int FileWork => _activeTransfers + JobWindow.RunningCount;
+
+    /// <summary>File work, shares and downloads can go on without the window. For file work nothing is asked, as in File Explorer.
+    /// Returns true when the close was turned into that, or called off.</summary>
     private bool KeepWorkingInsteadOfClosing(CancelEventArgs e)
     {
         if (_exitForReal) return false;
         var shares = ShareHost.Current.ActiveSessions;
         int downloads = _systemShutdown ? 0 : Downloads.Working; // when Windows shuts down nobody can answer; they go on at the next start
-        if (shares.Count == 0 && downloads == 0) return false;
+        if (shares.Count == 0 && downloads == 0)
+        {
+            if (FileWork == 0 || _systemShutdown || _updateCloseRequested || _exitUpdateClosing || _closedForUpdate != null) return false;
+            GoToBackground(e);
+            return true;
+        }
 
         string choice = "cancel";
         if (CloseChoiceForTest != null) choice = CloseChoiceForTest();
@@ -72,20 +82,40 @@ public sealed partial class MainWindow
         switch (choice)
         {
             case "keep":
-                e.Cancel = true;
-                SaveSettings();
-                foreach (var w in OwnedWindows.OfType<Window>().ToList()) w.Close();
-                Hide();
-                ShowTray();
-                OnBackgroundWorkChanged(); // finished while the question was open
+                GoToBackground(e);
                 return true;
             case "stop":
-                ShareHost.Current.StopAll();
-                return false;
+                StopForNow();
+                if (FileWork == 0) return false;
+                GoToBackground(e); // only what works on files
+                return true;
             default:
                 e.Cancel = true;
                 return true;
         }
+    }
+
+    private void GoToBackground(CancelEventArgs e)
+    {
+        e.Cancel = true;
+        SaveSettings();
+        foreach (var w in OwnedWindows.OfType<Window>().ToList()) w.Close();
+        Hide();
+        ShowTray();
+        _backgroundCheck.Start();
+        OnBackgroundWorkChanged(); // finished while a question was open
+    }
+
+    /// <summary>Not everything tells when it is finished.</summary>
+    private readonly System.Windows.Threading.DispatcherTimer _backgroundCheck = new() { Interval = TimeSpan.FromSeconds(1) };
+    /// <summary>Paused only because Fyltrix is about to end: they go on at the next start.</summary>
+    private readonly List<Core.Web.DownloadJob> _stoppedForNow = new();
+
+    private void StopForNow()
+    {
+        ShareHost.Current.StopAll();
+        _stoppedForNow.AddRange(Downloads.Jobs.Where(j => !j.IsFinished && j.State is not (Core.Web.DownloadState.Paused or Core.Web.DownloadState.Pausing)));
+        if (FileWork > 0) Downloads.PauseAll();
     }
 
     private void ShowTray()
@@ -101,13 +131,14 @@ public sealed partial class MainWindow
             menu.Opening += (_, _) => { shares.Visible = ShareHost.Current.ActiveSessions.Count > 0; downloads.Visible = Downloads.Unfinished > 0; };
             menu.Items.Add($"Open {ProductBranding.Name}", null, (_, _) => Dispatcher.BeginInvoke(RestoreFromTray));
             menu.Items.Add(new WinForms.ToolStripSeparator());
-            menu.Items.Add("Stop and exit", null, (_, _) => Dispatcher.BeginInvoke(() => { ShareHost.Current.StopAll(); ExitFromTray(); }));
+            menu.Items.Add("Stop and exit", null, (_, _) => Dispatcher.BeginInvoke(() => { StopForNow(); if (FileWork == 0) ExitFromTray(); }));
             _tray.ContextMenuStrip = menu;
             _tray.DoubleClick += (_, _) => Dispatcher.BeginInvoke(() => { if (ShareHost.Current.ActiveSessions.Count > 0 && Downloads.Unfinished == 0) OpenShares(); else RestoreFromTray(); });
         }
         UpdateTrayText();
         _tray.Visible = true;
-        if (ShareHost.Current.ActiveSessions.Count == 0) _tray.ShowBalloonTip(5000, $"{ProductBranding.Name} is still downloading", $"It closes by itself when the downloads are finished. Open {ProductBranding.Name} to see them.", WinForms.ToolTipIcon.Info);
+        if (ShareHost.Current.ActiveSessions.Count == 0 && Downloads.Working == 0) _tray.ShowBalloonTip(5000, $"{ProductBranding.Name} is finishing", "Files are still being copied, moved or deleted. It closes by itself afterwards.", WinForms.ToolTipIcon.Info);
+        else if (ShareHost.Current.ActiveSessions.Count == 0) _tray.ShowBalloonTip(5000, $"{ProductBranding.Name} is still downloading", $"It closes by itself when the downloads are finished. Open {ProductBranding.Name} to see them.", WinForms.ToolTipIcon.Info);
         else _tray.ShowBalloonTip(5000, $"{ProductBranding.Name} is still sharing", "Your shares stay available until they end. Right-click this icon to see or stop them.", WinForms.ToolTipIcon.Info);
     }
 
@@ -117,7 +148,7 @@ public sealed partial class MainWindow
         var active = ShareHost.Current.ActiveSessions;
         var next = active.OrderBy(s => s.ExpiresUtc).FirstOrDefault();
         int downloads = Downloads.Working;
-        var text = active.Count == 0 ? ProductBranding.Name + (downloads > 0 ? $" · {downloads} download{(downloads == 1 ? "" : "s")}" : "") : $"{ProductBranding.Name} · sharing {active.Count} item set{(active.Count == 1 ? "" : "s")}" + (next != null ? $" · next ends {next.ExpiresUtc.ToLocalTime():t}" : "");
+        var text = active.Count == 0 ? ProductBranding.Name + (downloads > 0 ? $" · {downloads} download{(downloads == 1 ? "" : "s")}" : FileWork > 0 ? " · working on files" : "") : $"{ProductBranding.Name} · sharing {active.Count} item set{(active.Count == 1 ? "" : "s")}" + (next != null ? $" · next ends {next.ExpiresUtc.ToLocalTime():t}" : "");
         _tray.Text = text.Length > 63 ? text[..63] : text; // NotifyIcon limit
     }
 
@@ -125,7 +156,7 @@ public sealed partial class MainWindow
     {
         UpdateTrayText();
         // in the background only for sharing and downloads: when the last one ends, Fyltrix exits
-        if (_inBackground && !IsVisible && ShareHost.Current.ActiveSessions.Count == 0 && Downloads.Working == 0)
+        if (_inBackground && !IsVisible && ShareHost.Current.ActiveSessions.Count == 0 && Downloads.Working == 0 && !FilesAreBusy)
         {
             _tray?.ShowBalloonTip(3000, "Sharing has ended", $"{ProductBranding.Name} has closed.", WinForms.ToolTipIcon.Info);
             ExitFromTray();
@@ -140,7 +171,7 @@ public sealed partial class MainWindow
         UpdateTrayText();
         if (_ending || !Done()) return;
         _ending = true;
-        if (_tray != null)
+        if (_tray != null && Downloads.Jobs.Any(j => j.IsFinished)) // nothing to say about a copy: it had Windows' own window
         {
             int failed = Downloads.Jobs.Count(j => j.State == Core.Web.DownloadState.Failed);
             _tray.ShowBalloonTip(5000, failed == 0 ? "Downloads are finished" : $"{failed} download{(failed == 1 ? "" : "s")} failed", failed == 0 ? $"{ProductBranding.Name} closes now." : $"Open {ProductBranding.Name} to try again.", WinForms.ToolTipIcon.Info);
@@ -148,12 +179,15 @@ public sealed partial class MainWindow
         }
         _ending = false;
         if (_inBackground && !IsVisible && !_windowClosed && Done()) ExitFromTray();
-        bool Done() => Downloads.Working == 0 && ShareHost.Current.ActiveSessions.Count == 0;
+        bool Done() => !FilesAreBusy && Downloads.Working == 0 && ShareHost.Current.ActiveSessions.Count == 0;
     }
 
     private void RestoreFromTray()
     {
         _inBackground = false;
+        _backgroundCheck.Stop();
+        foreach (var j in _stoppedForNow) Downloads.Resume(j); // the window is back: nothing has ended
+        _stoppedForNow.Clear();
         if (_tray != null) _tray.Visible = false;
         Show();
         if (WindowState == WindowState.Minimized) WindowState = WindowState.Normal;
@@ -163,12 +197,14 @@ public sealed partial class MainWindow
     private void ExitFromTray()
     {
         _exitForReal = true;
+        foreach (var j in _stoppedForNow) Downloads.Resume(j); // kept as running ones
         _sharesWindow?.Close();
         Close();
     }
 
     private void DisposeSharing()
     {
+        _backgroundCheck.Stop();
         if (_tray != null) { _tray.Visible = false; _tray.Dispose(); _tray = null; }
         ShareHost.Current.Dispose();
     }

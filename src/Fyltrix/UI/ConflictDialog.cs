@@ -12,12 +12,13 @@ public sealed class ConflictDialog : Window
 
     private ConflictDialog(Window owner, string target, bool canReplace = true)
     {
-        Owner = owner;
+        bool hidden = !owner.IsVisible; // its window was closed; the copy goes on
+        if (!hidden) Owner = owner;
         Title = "Name conflict";
         SizeToContent = SizeToContent.WidthAndHeight;
         ResizeMode = ResizeMode.NoResize;
-        WindowStartupLocation = WindowStartupLocation.CenterOwner;
-        ShowInTaskbar = false;
+        WindowStartupLocation = hidden ? WindowStartupLocation.CenterScreen : WindowStartupLocation.CenterOwner;
+        ShowInTaskbar = Topmost = hidden;
         Background = Theme.Brush("Bg2");
         Foreground = Theme.Brush("Fg1");
         this.TextSized(12);

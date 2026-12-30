@@ -32,7 +32,7 @@ public sealed partial class MainWindow
         return false;
     }
 
-    /// <summary>Fyltrix was started while a copy without a window is still downloading: that one shows itself again, with its tabs and
+    /// <summary>Fyltrix was started while a copy without a window is still downloading or copying: that one shows itself again, with its tabs and
     /// downloads. False when there is none.</summary>
     internal static bool BringBackDownloading()
     {
@@ -57,7 +57,7 @@ public sealed partial class MainWindow
         if (question == CanOpenQuestion) return (JsonSerializer.Serialize(new OpenAnswer(can, _lastUsed)), null);
         if (question == ComeBackRequest)
         {
-            can &= _inBackground && Downloads.Unfinished > 0;
+            can &= _inBackground && (Downloads.Unfinished > 0 || FilesAreBusy);
             return (JsonSerializer.Serialize(new OpenAnswer(can, _lastUsed)), can ? () => Dispatcher.BeginInvoke(ComeForward) : null);
         }
         if (!question.StartsWith(OpenRequest, StringComparison.Ordinal)) return null;

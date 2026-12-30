@@ -15,13 +15,13 @@ Tracks the stages in the [roadmap](FYLTRIX_AGENT_IMPLEMENTATION_ROADMAP.md). The
 | 2A | Dual panes | Complete; committed by the owner, checked on the owner's screen; released in 0.1.17 | 2026-12-29 | `df60b91` |
 | 2B | Advanced tabs, without renaming (owner's choice) | Order, pinning, reopening complete (`05f118b`); a tab in its own window complete (`0cf520f`) and checked on the owner's screen | 2026-12-29 | `05f118b`, `0cf520f`, `7052697` |
 | 2C | Custom shortcuts; those of Windows stay fixed (owner's choice) | Complete; committed by the owner | 2026-12-29 | `e3158c0` |
-| 3A | Transfer worker | Owner chose a small part: deleting and undoing in the background. Complete; a check on a screen is open. The separate worker process is not authorized | 2026-12-29 | `11e6137` |
-| 3B | Transfer center | Not authorized for copying and moving. For downloads from web servers and browsers a download manager is complete (`db572c0`), the browser add-on complete locally | 2026-12-30 | [WEB_FOLDERS.md](WEB_FOLDERS.md) |
+| 3A | Transfer worker | Owner chose a small part: deleting and undoing in the background. Complete; a check on a screen is open. The separate worker process: the owner decided against it on 2026-12-30; copying and moving stay as they are | 2026-12-29 | `11e6137` |
+| 3B | Transfer center | The owner decided against it for copying and moving on 2026-12-30. For downloads from web servers and browsers a download manager is complete (`db572c0`), the browser add-on complete locally | 2026-12-30 | [WEB_FOLDERS.md](WEB_FOLDERS.md) |
 | 3C | Unified updates | Complete. An update of the installed copy is open (from 0.1.18 on) | 2026-12-30 | `8fee4f5` |
 | 4A | Indexed search | Complete | 2026-12-30 | `fed4522` |
 | 4B | Performance optimization | Very large folders complete | 2026-12-30 | `dd4f429` |
 | 5A | FTP / SFTP | Web folders come first by the owner's choice (not in the roadmap): complete locally. SFTP and FTP: approved, not started; open questions are the outside libraries, passwords and what may be changed on a server | 2026-12-30 | [WEB_FOLDERS.md](WEB_FOLDERS.md) |
-| 5B | Cloud storage | Approved, not started | – | – |
+| 5B | Cloud storage | Put off by the owner on 2026-12-30: planned for later | – | – |
 | 6 | Default file manager | Complete for folders, checked on the owner's desktop. Win+E left out by the owner: Windows 11 25H2 ignores the entry | 2026-12-30 | `99fabd5` |
 
 ## Outside the roadmap: the owner's work order of 2026-12-29
@@ -51,7 +51,7 @@ Six steps, each approved on its own. All are complete and released in 0.1.16. De
 |---|---|---|
 | R4 | A setting must never be renamed or removed | A rule for every stage; a test guards it |
 | R7 | The updater finds running copies by name (since 3C, Fyltrix asks all copies to close first; the check itself is unchanged) | 3A |
-| R10 | No high contrast (the keyboard part is fixed) | Open |
+| R10 | No high contrast (the keyboard part is fixed) | The owner decided against it on 2026-12-30 |
 | R11 | An unreachable network folder could freeze the window (not measured) | Open |
 | R12 | A few PDF, media and menu tests fail at random | Open; see the [matrix](FEATURE_REGRESSION_MATRIX.md) |
 

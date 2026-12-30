@@ -197,7 +197,7 @@ public static class Dialogs
             test(title, message);
             return buttons == MessageBoxButton.YesNo ? MessageBoxResult.No : MessageBoxResult.OK;
         }
-        return owner != null ? MessageBox.Show(owner, message, title, buttons, image, defaultResult) : MessageBox.Show(message, title, buttons, image, defaultResult);
+        return owner is { IsVisible: true } ? MessageBox.Show(owner, message, title, buttons, image, defaultResult) : MessageBox.Show(message, title, buttons, image, defaultResult);
     }
 
     /// <summary>A message with its own buttons. Returns the index of the one chosen; Esc, closing, and tests choose the last.</summary>

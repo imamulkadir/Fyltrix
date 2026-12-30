@@ -91,10 +91,10 @@ public class BackgroundFileOperationTests
                 clipboard.Data = Files(false, Path.Combine(other, "x.txt")); Notify(w);
                 Assert.Equal("Wait for file operations to finish.", w.UpdateCloseProblem());
 
-                // Closing is refused (not cut off half-way) and says why.
-                w.Close();
-                Assert.Equal(1, blocked);
-                Assert.True(w.IsLoaded);
+                // Closing hides the window and cuts nothing off; started again meanwhile, Fyltrix shows it again.
+                w.NoTrayForTest = true; w.Close();
+                Assert.Equal(0, blocked); Assert.False(w.IsVisible); Assert.True(w.InBackground); Assert.Equal(1, w.ActiveTransferCount); Sta.DoEvents(1300); Assert.True(w.InBackground); // still at it
+                var back = w.AnswerAsync("back from downloading"); Sta.WaitUntil(() => back.IsCompleted, "asked"); Assert.Contains("\"Can\":true", back.Result.Reply); back.Result.After!(); Sta.WaitUntil(() => w.IsVisible && !w.InBackground, "back");
 
                 gate.Release.Set();
                 Sta.WaitUntil(() => w.PasteTask.IsCompleted, "copy finished");
@@ -108,6 +108,24 @@ public class BackgroundFileOperationTests
                 Assert.Null(w.UpdateCloseProblem());
             }
             finally { gate.Release.Set(); w.TransferCloseBlockedForTest = null; w.Close(); }
+        }));
+    }
+
+    [Theory]
+    [InlineData(false)] [InlineData(true)]
+    public void A_closed_window_ends_by_itself_when_the_copy_is_finished_also_after_a_question(bool conflict)
+    {
+        using var t = new TempDir(); var target = t.Dir("target"); var a = t.File("source/a.txt", "alpha"); t.File("target/seed.txt", "seed"); if (conflict) t.File("target/a.txt", "old");
+        Sta.Run(() => WithClipboard(clipboard =>
+        {
+            var w = MainWindowUiTests.OpenWindow(t, target); w.NoTrayForTest = true; using var gate = new Gate(); bool closed = false; w.Closed += (_, _) => closed = true; int asked = 0;
+            try
+            {
+                w.TransferStartedForTest = gate.Hold; w.ConflictForTest = _ => { asked++; Assert.False(w.IsVisible); return (ConflictChoice.KeepBoth, false); };
+                Paste(w, clipboard, Files(false, a)); Sta.WaitUntil(() => gate.Started.IsSet, "started"); w.Close(); Assert.False(closed); Assert.False(w.IsVisible);
+                gate.Release.Set(); Sta.WaitUntil(() => closed, "ended by itself"); Assert.Equal(conflict ? 1 : 0, asked); Assert.Equal("alpha", File.ReadAllText(Path.Combine(target, conflict ? "a (2).txt" : "a.txt"))); Assert.Equal(conflict ? 3 : 2, Directory.GetFiles(target).Length);
+            }
+            finally { gate.Release.Set(); if (!closed) w.Close(); }
         }));
     }
 

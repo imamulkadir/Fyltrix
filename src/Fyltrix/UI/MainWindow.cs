@@ -136,9 +136,9 @@ public sealed partial class MainWindow : Window, IFolderHost, ILookChanged
         Activated += (_, _) => View?.ResumeRename();
         Closing += (_, e) =>
         {
-            // Copies, moves, deletes and undo run in the background; closing must not cut one off half-way. They can be
-            // cancelled in Windows' progress window.
-            if (_activeTransfers > 0)
+            // Copies, moves, deletes and undo are never cut off half-way. The window may close, as File Explorer's does: Fyltrix ends
+            // when they are finished (KeepWorkingInsteadOfClosing). Only an update and the end of Windows have to wait.
+            if (_activeTransfers > 0 && (_systemShutdown || _updateCloseRequested || _exitUpdateClosing || _closedForUpdate != null))
             {
                 e.Cancel = true;
                 var n = _activeTransfers;

@@ -4,6 +4,19 @@ Keep this file current. An agent resuming after context compaction should read i
 
 ## Current state (read first)
 
+### The window can close while files are copied or deleted (2026-12-30)
+
+Status: **Complete locally; owner review pending.** Based on `ab93339`. The owner wants it as in File Explorer. Copying stays with Windows; no worker program and no transfer list (decided against on the same day, as was high contrast; cloud storage is put off).
+
+- **Closing the window** during a copy, move, delete, undo, extraction or compression hides it without a question. Windows' progress window stays. Fyltrix ends by itself when everything is finished. Before, closing was refused for copies and deletes, and cut off extractions.
+- **Started again meanwhile,** the same window comes back.
+- **Questions and errors** still come: a name that is there already is asked about in a window of its own in front.
+- **With downloads or shares running as well,** the question about those stays; "stop" then stops only them.
+- **Unchanged:** an update and the end of Windows still wait for file work.
+- **Real program on a hidden desktop:** closed 0.4 s after a copy of 3 GB began; the copy went on for 52 s, is identical, and the program ended by itself.
+- **Tests:** `BackgroundFileOperationTests`, `BackgroundDeleteTests` changed from "closing is refused" to the new behaviour, with a name question while the window is closed. Full run: application 1,032 of 1,033, updater 136, packaging 39, installer script 10, release scripts 14, all passed but the known random PdfCommentSyncTests.Native_pdfs_synchronize.
+- **Not verified:** on a screen, with Windows' progress window; an error while the window is closed.
+
 ### Browser add-on for Chrome, Edge and Brave (2026-12-30)
 
 Status: **Complete locally; owner review pending.** Based on `db572c0`. How it works, limits and what the stores need: [BROWSER_ADD_ON.md](BROWSER_ADD_ON.md).

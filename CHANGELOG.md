@@ -16,6 +16,7 @@ The release workflow uses that exact section as the GitHub release notes.
 
 ### Changed
 
+- The window can be closed while files are being copied, moved, deleted or extracted. The work goes on, and Fyltrix ends when it is finished.
 - The toolbar stays in one row in a narrow window. Commands without room are in its … menu, with icon and name.
 
 ### Fixed
