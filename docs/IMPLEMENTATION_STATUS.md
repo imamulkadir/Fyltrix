@@ -4,6 +4,16 @@ Keep this file current. An agent resuming after context compaction should read i
 
 ## Current state (read first)
 
+### Release 0.1.20: two more tests that depended on luck (2026-12-30)
+
+Status: **Complete locally; owner review pending.** Based on `7409567`. Only tests changed; the version stays 0.1.20 and is not tagged yet.
+
+- **Why:** the manual run 52793794934 on `7409567` failed on two tests, 1,032 of 1,034 passed. Both PDF tests that had failed before passed; the comment one took 1.0 second instead of about 12.
+- **`DownloadTests.Ticked_downloads...`** expected "Downloading" at one moment while the slow computer was still at "Connecting". It now waits for "Downloading"; a download paused by mistake still fails it.
+- **`ArchiveFixtureTests.Encrypted_zip...` (zipcrypt):** this old encryption checks a password with one byte, so one wrong password in 256 is only found out from the data. Tried with 3,000 wrong passwords: 11 got that far; Fyltrix reported an error each time and left no file. The test now accepts this case and checks exactly that; before, it did not cover it.
+- **Tests:** both groups (33 tests) passed five times at once; the rare case also forced with 900 wrong passwords. The other suites were not run again, as the application did not change.
+- **Open:** in that rare case the message says the archive may be damaged, not that the password is wrong.
+
 ### Release 0.1.20: comments in PDFs are found at once (2026-12-30)
 
 Status: **Complete locally; owner review pending.** Based on `33b003a`. The version stays 0.1.20; it is not tagged yet.

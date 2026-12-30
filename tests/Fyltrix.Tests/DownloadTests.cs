@@ -169,7 +169,7 @@ public sealed class DownloadTests
                     Tick(); Assert.False(page.CheckAll.IsChecked);
 
                     Tick(2, 3, 6); Assert.Null(page.CheckAll.IsChecked); Assert.Equal("3 selected", page.Summary); Assert.True(page.Pause.IsEnabled && page.Stop.IsEnabled && page.Delete.IsEnabled); Assert.False(page.Start.IsEnabled); Assert.Equal("Pause", page.Pause.ToolTip); Sta.Render(w, "downloads-selected");
-                    Click(page.Pause); Sta.WaitUntil(() => State(2) == DownloadState.Paused && State(3) == DownloadState.Paused && State(6) == DownloadState.Paused, "paused"); Assert.Equal(DownloadState.Downloading, State(4)); Assert.Equal(3, page.Chosen.Count); // still ticked
+                    Click(page.Pause); Sta.WaitUntil(() => State(2) == DownloadState.Paused && State(3) == DownloadState.Paused && State(6) == DownloadState.Paused, "paused"); Sta.WaitUntil(() => State(4) == DownloadState.Downloading, "the one not ticked goes on"); Assert.Equal(3, page.Chosen.Count); // still ticked
                     Sta.WaitUntil(() => page.Start.IsEnabled, "start"); Click(page.Start); Sta.WaitUntil(() => page.Rows[2].Job.IsActive && page.Rows[3].Job.IsActive, "started");
                     Click(page.Stop); Sta.WaitUntil(() => State(2) == DownloadState.Cancelled && State(3) == DownloadState.Cancelled && State(6) == DownloadState.Cancelled, "stopped");
                     Tick(2); MainWindowUiTests.Click(MainWindowUiTests.Item(page.BuildMenu(), "Remove from list")); Sta.WaitUntil(() => page.Rows.Count == 6, "removed"); Assert.Equal(DownloadState.Cancelled, State(2)); Assert.Empty(page.Chosen);

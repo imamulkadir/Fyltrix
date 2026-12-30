@@ -30,9 +30,18 @@ public class ArchiveFixtureTests
 
         var none = Assert.Throws<ArchivePasswordException>(() => ArchiveService.Extract(t["enc.zip"], t.Dir("a"), new ExtractOptions()));
         Assert.False(none.WasWrong);
-        var wrong = Assert.Throws<ArchivePasswordException>(() => ArchiveService.Extract(t["enc.zip"], t.Dir("b"), new ExtractOptions { Password = "nope" }));
-        Assert.True(wrong.WasWrong);
-        Assert.Empty(Directory.GetFileSystemEntries(t["b"]));
+        // ZipCrypto checks a password with one byte only, so one wrong password in 256 is found out later, from the data:
+        // then an error is reported. No wrong password may leave a file behind.
+        bool Refused(string password)
+        {
+            ExtractResult? slipped = null;
+            var wrong = Record.Exception(() => slipped = ArchiveService.Extract(t["enc.zip"], t.Dir("b"), new ExtractOptions { Password = password }));
+            Assert.Empty(Directory.GetFileSystemEntries(t["b"]));
+            if (wrong != null) { Assert.True(Assert.IsType<ArchivePasswordException>(wrong).WasWrong); return true; }
+            Assert.Equal("zipcrypt", method); Assert.NotEmpty(slipped!.Errors); Assert.Empty(slipped.CreatedRoots);
+            return false;
+        }
+        Assert.Contains(new[] { "nope", "wrong", "pa56", "PA55" }, Refused);
 
         var ok = ArchiveService.Extract(t["enc.zip"], t.Dir("c"), new ExtractOptions { Password = "pa55" });
         Assert.Empty(ok.Errors);
