@@ -4,6 +4,15 @@ Keep this file current. An agent resuming after context compaction should read i
 
 ## Current state (read first)
 
+### Release 0.1.18 published (2026-12-30)
+
+Status: **Published by the owner as Latest at 10:21 UTC.** Tag `v0.1.18` at `f54f8d3`.
+
+- **Runs:** the manual run 52724908819 and the tag run 52726661447 were green on that commit, each with 944 of 944 application tests, including the two PDF tests that had timed out locally. The changed uninstaller compiles.
+- **Checked before signing:** checksums and provenance of ZIP and Setup for this tag and commit, ZIP contents, version and notes.
+- **Checked after publication:** six files; manifest and signature are byte for byte the signed ones; the package digests match the manifest; the public check offers 0.1.18 to 0.1.16 and 0.1.17, and reports 0.1.18 as up to date.
+- **Open:** the owner's update from inside the installed 0.1.17, and a real uninstall that gives folders back.
+
 ### Release 0.1.18 prepared (2026-12-30)
 
 Status: **Prepared locally. The owner commits, runs the Release workflow, tags, uploads and publishes** ([RELEASING.md](RELEASING.md)). Based on `4b8e485`.
