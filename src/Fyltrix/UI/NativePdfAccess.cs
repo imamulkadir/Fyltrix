@@ -38,6 +38,7 @@ internal sealed class NativePdfAccess : IDisposable
     private int _metricsQueued;
     private long _interactionAt;
     private int _interactionSource;
+    private long _navigatedAt; // worker only: an explicit page choice is still moving both panes
     private int _disposeRequested;
     private readonly AutomationElement?[] _roots = new AutomationElement?[2], _documents = new AutomationElement?[2];
     private readonly ScrollPattern?[] _scroll = new ScrollPattern?[2];
@@ -280,6 +281,8 @@ internal sealed class NativePdfAccess : IDisposable
         {
             int source; double position;
             lock (_pendingGate) { source = _pendingSide; position = _pendingPercent; _scrollQueued = false; }
+            // A late report of where a pane was before a comment was chosen must not take the choice back.
+            if (Navigating()) return;
             Synchronize(source, position);
         });
     }
@@ -324,6 +327,7 @@ internal sealed class NativePdfAccess : IDisposable
         Interlocked.Exchange(ref _wheelAt, Stopwatch.GetTimestamp());
         Enqueue(() =>
         {
+            _navigatedAt = 0;
             _desired[0] = _desired[1] = _inFlight[0] = _inFlight[1] = double.NaN;
             lock (_echoGate) { _pendingEchoes[0].Clear(); _pendingEchoes[1].Clear(); }
             _acknowledgement?.Start();
@@ -348,6 +352,15 @@ internal sealed class NativePdfAccess : IDisposable
     {
         long interaction = Interlocked.Read(ref _interactionAt);
         return interaction == 0 || Stopwatch.GetElapsedTime(interaction).TotalMilliseconds >= 500 || source == Volatile.Read(ref _interactionSource);
+    }
+
+    private bool Navigating()
+    {
+        if (_navigatedAt == 0) return false;
+        bool moving = !double.IsNaN(_desired[0]) || !double.IsNaN(_desired[1]) || !double.IsNaN(_inFlight[0]) || !double.IsNaN(_inFlight[1]);
+        if (moving && Stopwatch.GetElapsedTime(_navigatedAt).TotalSeconds < 2) return true;
+        _navigatedAt = 0;
+        return false;
     }
 
     private double Epsilon(int side)
@@ -482,11 +495,21 @@ internal sealed class NativePdfAccess : IDisposable
                 // Move slightly inside the requested page to account for native inter-page separators.
                 if (page > 1) fraction += heights[page-1] / heights.Sum() * .02;
                 double percent = Math.Clamp(100 * fraction / Math.Max(.0001, 1-viewport), 0, 100);
-                var (_, pattern) = FindDocument(side);
-                if (pattern != null) pattern.SetScrollPercent(ScrollPattern.NoScroll, percent);
+                if (!_enabled)
+                {
+                    var (_, pattern) = FindDocument(side);
+                    if (pattern != null) pattern.SetScrollPercent(ScrollPattern.NoScroll, percent);
+                    return;
+                }
                 // Explicit navigation may not emit a fresh source accessibility event
                 // (e.g. the requested page is already visible or a comments popup has focus).
-                if (_enabled) Synchronize(side, percent);
+                Synchronize(side, percent);
+                // The viewer ignores a move while an earlier one is still running, and the page
+                // would be lost. Send it like an alignment: after the earlier one, and again if needed.
+                _attempts[side] = 0;
+                _desired[side] = percent;
+                SendDesired(side);
+                _navigatedAt = Stopwatch.GetTimestamp();
             }
             catch (Exception ex) when (ex is InvalidOperationException or System.Runtime.InteropServices.COMException or ElementNotAvailableException)
             { _status(_leftAvailable, _rightAvailable, "Use the native page control to navigate this PDF."); }

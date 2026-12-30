@@ -23,19 +23,14 @@ public class PdfCommentSyncTests
                 RedirectStandardOutput=true, RedirectStandardError=true };
             foreach(var argument in new[]{"-NoProfile","-NonInteractive","-Command"})start.ArgumentList.Add(argument);
             string goal=value.Value.ToString(System.Globalization.CultureInfo.InvariantCulture);
-            start.ArgumentList.Add("$ErrorActionPreference='Stop'; Add-Type -AssemblyName UIAutomationClient; Add-Type -AssemblyName UIAutomationTypes; " +
+            start.ArgumentList.Add("$ErrorActionPreference='Stop'; Add-Type -AssemblyName UIAutomationClient; Add-Type -AssemblyName UIAutomationTypes; 'started'; " +
                 "$root=[System.Windows.Automation.AutomationElement]::FromHandle([IntPtr]"+handle.ToInt64()+"); "+
                 "foreach($element in $root.FindAll([System.Windows.Automation.TreeScope]::Subtree,[System.Windows.Automation.PropertyCondition]::new([System.Windows.Automation.AutomationElement]::ControlTypeProperty,[System.Windows.Automation.ControlType]::Document))) { "+
                 "$pattern=$null; if($element.TryGetCurrentPattern([System.Windows.Automation.ScrollPattern]::Pattern,[ref]$pattern) -and $pattern.Current.VerticallyScrollable) { "+
-                "$pattern.SetScrollPercent(-1,"+goal+"); $watch=[Diagnostics.Stopwatch]::StartNew(); $lastSend=0; do {Start-Sleep -Milliseconds 20; $current=$pattern.Current.VerticalScrollPercent; "+
+                "'found'; $pattern.SetScrollPercent(-1,"+goal+"); 'sent'; $watch=[Diagnostics.Stopwatch]::StartNew(); $lastSend=0; do {Start-Sleep -Milliseconds 20; $current=$pattern.Current.VerticalScrollPercent; "+
                 "if([Math]::Abs($current-"+goal+") -gt .2 -and $watch.ElapsedMilliseconds-$lastSend -ge 500){$pattern.SetScrollPercent(-1,"+goal+");$lastSend=$watch.ElapsedMilliseconds}}while([Math]::Abs($current-"+goal+") -gt .2 -and $watch.ElapsedMilliseconds -lt 5000); "+
                 "if([Math]::Abs($current-"+goal+") -gt .2){throw 'Source scroll action did not complete.'}; exit 0 }}; throw 'Native scroll surface not found.'");
-            using var process=Process.Start(start)!;
-            var errors=process.StandardError.ReadToEndAsync();
-            var output=process.StandardOutput.ReadToEndAsync();
-            if(!process.WaitForExit(10000)) {process.Kill();throw new TimeoutException("External native input driver timed out.");}
-            if(process.ExitCode!=0)throw new InvalidOperationException("External native input: "+errors.GetAwaiter().GetResult());
-            output.GetAwaiter().GetResult();
+            Drive(start);
         }
         var root = AutomationElement.FromHandle(handle);
         var watch=Stopwatch.StartNew();
@@ -52,13 +47,38 @@ public class PdfCommentSyncTests
         throw new TimeoutException("Native document scroll surface not ready.");
     });
 
+    /// <summary>Runs the input helper. It only stands in for the user's hand, so one that hangs is started again, up to three
+    /// times. PowerShell's own start on a busy computer has its own time and doesn't count as scrolling.</summary>
+    private static void Drive(ProcessStartInfo start)
+    {
+        var tries=new List<string>();
+        for(int attempt=0;attempt<3;attempt++)
+        {
+            using var process=Process.Start(start)!;
+            var steps=new System.Collections.Concurrent.ConcurrentQueue<string>();var watch=Stopwatch.StartNew();
+            using var started=new ManualResetEventSlim();
+            process.OutputDataReceived+=(_,line)=>{if(line.Data!=null){steps.Enqueue($"{line.Data} {watch.ElapsedMilliseconds} ms");started.Set();}};
+            process.BeginOutputReadLine();
+            var errors=process.StandardError.ReadToEndAsync();
+            if(started.Wait(30000)&&process.WaitForExit(10000))
+            {
+                process.WaitForExit(); // the last lines of its output
+                if(process.ExitCode==0)return;
+                throw new InvalidOperationException("External native input: "+errors.GetAwaiter().GetResult());
+            }
+            try {process.Kill();} catch(InvalidOperationException) { } // ended just now
+            tries.Add(steps.IsEmpty?"never started":string.Join(", ",steps));
+        }
+        throw new TimeoutException("External native input driver timed out: "+string.Join(" | ",tries));
+    }
+
     private static double Wait(Task<double> task)
     {
-        Sta.WaitUntil(() => task.IsCompleted,"public native scroll provider",15000);
+        Sta.WaitUntil(() => task.IsCompleted,"public native scroll provider",130000);
         return task.GetAwaiter().GetResult();
     }
 
-    private static void At(IntPtr handle, double percent)
+    private static void At(IntPtr handle, double percent, [System.Runtime.CompilerServices.CallerArgumentExpression(nameof(handle))] string side="")
     {
         var watch=Stopwatch.StartNew();
         while(watch.ElapsedMilliseconds<10000)
@@ -66,7 +86,7 @@ public class PdfCommentSyncTests
             if(Math.Abs(Wait(Percent(handle))-percent)<.2)return;
             Sta.DoEvents(30);
         }
-        Assert.Fail($"Native PDF did not reach {percent}% (actual {Wait(Percent(handle))}).");
+        Assert.Fail($"The {side} PDF did not reach {percent}% (actual {Wait(Percent(handle))}).");
     }
 
     [Fact]
@@ -130,10 +150,19 @@ public class PdfCommentSyncTests
                 Wait(Percent(left,15));At(left,15);
                 access.GoToPage(1,3,Enumerable.Repeat(792d,8).ToArray());
                 At(left,navigation);At(right,navigation);
+                // A comment clicked while that pane is still being aligned must not get lost.
+                for(int click=0;click<3;click++)
+                {
+                    access.GoToPage(0,1,Enumerable.Repeat(792d,3).ToArray());
+                    At(left,0);At(right,0);
+                    access.GoToPage(0,2,Enumerable.Repeat(792d,3).ToArray());
+                    access.GoToPage(1,3,Enumerable.Repeat(792d,8).ToArray());
+                    At(right,navigation);At(left,navigation);
+                }
                 _output.WriteLine($"Bidirectional relative synchronization: {access.AppliedUpdates} target updates; page counts 3 and 8.");
             }
             finally {_output.WriteLine(string.Join("\n",trace));compare.Close();owner.Close();}
-            if(access!=null)Sta.WaitUntil(()=>access.Completion.Task.IsCompleted,"native event subscriptions released",10000);
+            if(access!=null)Sta.WaitUntil(()=>access.Completion.Task.IsCompleted,"native event subscriptions released",30000);
         });
     }
 

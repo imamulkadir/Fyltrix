@@ -6,7 +6,7 @@ The release workflow uses that exact section as the GitHub release notes.
 
 ## [Unreleased]
 
-## [0.1.19] - 2026-12-30
+## [0.1.20] - 2026-12-30
 
 Web servers as folders, a download manager, and downloads from your browser.
 
@@ -26,6 +26,7 @@ Web servers as folders, a download manager, and downloads from your browser.
 ### Fixed
 
 - With Windows icons in the sidebar, Home has its own icon instead of a folder.
+- Comparing two PDFs: clicking a comment while the pages are still moving no longer gets lost.
 
 ## [0.1.18] - 2026-12-30
 

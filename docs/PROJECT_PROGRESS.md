@@ -1,5 +1,15 @@
 # Installation and update infrastructure progress
 
+## Release 0.1.20 prepared, superseding the failed v0.1.19 tag (2026-12-30)
+
+Status: **Prepared locally. The owner commits, runs the Release workflow, tags, uploads and publishes** ([RELEASING.md](RELEASING.md)). Based on `79fb1e7`.
+
+- **Why not 0.1.19:** its manual run 52777242340 passed, but the tag run 52779794624 failed twice on one test, `PdfCommentSyncTests.Native_pdfs_synchronize...` ("External native input driver timed out", at the first scroll). No draft was made and nothing was signed. The tag `v0.1.19` stays unused, like `v0.1.11`; the notes moved to 0.1.20.
+- **The test:** a small PowerShell program scrolls the PDF in place of a user. Its 10 seconds included PowerShell's own start. Now the start has 30 seconds, scrolling 10, and a helper that hangs is started again (three times at most). It reports its steps, so a next failure shows where it stopped. Where the time went on GitHub is not known. What is checked about Fyltrix is unchanged, except that the wait for the release of the scroll link after closing went from 10 to 30 seconds: it always takes about 6.
+- **A fault found in Fyltrix and fixed** (`NativePdfAccess.cs`): in the comparison of two PDFs, a click on a comment was lost when that PDF was still moving, or was taken back by a late report of the earlier position. New check in the same test; it fails on the old code.
+- **Tests:** at the owner's request only this test was run. After the fix 19 of 19: 17 under load (five and six copies at the same time, windows limited to 1040 x 784) and 2 with normal windows; also once with a helper made to hang. **The other suites were not run with this change**; the Release run on GitHub does that. `Set-ReleaseVersion.ps1` and `Test-Release.ps1` passed.
+- **Open:** (1) While this test scrolls, its hidden windows briefly become the active window. A space typed elsewhere at that moment scrolls the hidden PDF by one page; this explains the earlier local failures with 81% instead of 37%. It can still happen on a PC in use, not on GitHub. (2) With six copies at once, before the last fix, one test program ended with a stack overflow inside Windows' accessibility code, without Fyltrix code in its call list; four or five others stopped receiving scroll messages in the same round. Not seen again in the 19 runs. Cause not known.
+
 ## Release 0.1.19 prepared (2026-12-30)
 
 Status: **Prepared locally. The owner commits, runs the Release workflow, tags, uploads and publishes** ([RELEASING.md](RELEASING.md)). Based on `a2d58b5`.
