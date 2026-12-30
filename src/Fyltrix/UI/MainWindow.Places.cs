@@ -60,6 +60,7 @@ public sealed partial class MainWindow
     {
         RebuildSidebar();
         UpdateFavouriteButton();
+        FollowIndexSettings();
     }
 
     /// <summary>The toolbar star is filled (and removes) when the open folder is a favourite, outlined (and adds) otherwise.</summary>

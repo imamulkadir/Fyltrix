@@ -1,8 +1,25 @@
 # Installation and update infrastructure progress
 
+## Instant search with an index of names (2026-12-30)
+
+Status: **Complete locally; owner review pending.** Based on `dd4f429`. Roadmap Stage 4A.
+
+- **What it does:** Fyltrix remembers the file names in the user's Desktop, Documents, Downloads, Pictures, Music, Videos and favourites (the owner's choice). A search there no longer goes through every folder on the disk.
+- **It can't give outdated results.** The index only says in which folders a name matches; those are then read as always. Name, size, date and whether a file still exists are those of now. All other conditions of the advanced search work on top of it.
+- **It follows changes** that Windows reports. When some were missed, the folders are read again. At each start they are read again in the background; until then the names from the last time give first results and the search on the disk adds the rest.
+- **Searched on the disk as before:** other folders, regular expressions, searches without a name, hidden files unless they are shown, and folders behind links.
+- **Settings > Search > Instant search:** on or off, add and remove folders, read again, and how many names are known. Three new settings: `SearchIndex`, `SearchIndexAdded`, `SearchIndexRemoved`; none renamed or removed.
+- **Privacy:** only names, only on this computer, in `%LocalAppData%\Fyltrix\SearchIndex\names.bin`. Switching it off deletes the file.
+- **Left out, with the reason shown:** network and removable drives, external USB disks (watching one would keep it from being removed safely), missing folders, and more than 1,000,000 names in all. A favourite that is a whole drive has to be added by hand.
+- **It keeps nobody from renaming folders.** Windows refuses to rename a folder while one inside it is watched, so folders are watched from the top, just below the drive or the user's profile.
+- **Not used:** the change journal of NTFS. It would save reading the folders at the start, but reading them takes well under a second here, and it needs more rights or gives incomplete answers.
+- **Measured** ([PERFORMANCE_BASELINE.md](PERFORMANCE_BASELINE.md), section 14): the owner's folders 97 ms before, 1 to 2 ms now.
+- **Tests, with windows limited to 1040 x 784:** `NameIndexTests` (11): random folders with every kind of pattern, upper and lower case, hidden files; files and folders created, renamed, moved, replaced, hidden and deleted; restart; damaged file. Application 927, updater 136, packaging 39, installer script 10, release scripts 14, all passed. `ThumbnailGridTests.Thousands_of_files…` had failed once in an earlier run (finding R12, not about this work).
+- **Not verified:** a real external disk, the page on a screen.
+
 ## Very large folders without a pause (2026-12-30)
 
-Status: **Complete locally; owner review pending.** Based on `8fee4f5`. Roadmap Stage 4B; finding R9.
+Status: **Complete; committed by the owner as `dd4f429`.** Based on `8fee4f5`. Roadmap Stage 4B; finding R9.
 
 - **Sorting left the window's thread** (`FolderView.Sorting.cs`). A folder being read is sorted where it is read; one already shown, from 3,000 items on, is sorted beside the window, which keeps the old order until the new one is ready. Very large folders are sorted in four parts at once.
 - **The rules of the order did not change;** a test compares every column, direction and grouping with the earlier code.

@@ -122,7 +122,7 @@ public sealed class App : Application
         }
         window.Show();
         moved?.Arrived();
-        if (trial == null) { window.FollowOtherCopies(); window.AnswerOtherCopies(); }
+        if (trial == null) { window.FollowOtherCopies(); window.AnswerOtherCopies(); if (!Fyltrix.UI.MainWindow.SuppressAutomaticChecksForTests) window.StartSearchIndex(TimeSpan.FromSeconds(3)); }
         if (trial == null && settings.LoadProblem is { } settingsProblem)
             _ = window.Dispatcher.BeginInvoke(() => Dialogs.Error(window, "Settings", settingsProblem));
         if (trial == null && moved == null && !Fyltrix.UI.MainWindow.SuppressAutomaticChecksForTests) window.StartUpdateNotifications(); // the window it came from does

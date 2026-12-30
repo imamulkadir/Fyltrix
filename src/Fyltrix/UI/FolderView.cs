@@ -967,7 +967,7 @@ public sealed partial class FolderView : Grid, ILookChanged
             var last = DateTime.UtcNow;
             try
             {
-                foreach (var info in new DirectoryInfo(root).EnumerateFileSystemInfos(pattern, opts))
+                foreach (var info in simple ? Core.Search.NameSearch.Find(root, pattern, opts, criteria.IncludeHidden, Core.Search.NameIndex.Current, cts.Token) : new DirectoryInfo(root).EnumerateFileSystemInfos(pattern, opts))
                 {
                     if (cts.IsCancellationRequested) return;
                     checkedCount++;

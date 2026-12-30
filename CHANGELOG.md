@@ -13,6 +13,7 @@ The release workflow uses that exact section as the GitHub release notes.
 - Reopen a closed tab with Ctrl+Shift+T or from the tab's menu, with its folders and its Back and Forward.
 - Move a tab to its own window: drag it out of the row of tabs, or right-click it. It keeps its folders, its Back and Forward and what is selected.
 - Choose your own shortcuts in Settings > Shortcuts, also for commands that had none. The usual Windows shortcuts stay as they are.
+- Searching in your own folders and favourites is instant: Fyltrix remembers the file names there. Settings > Search chooses the folders or switches it off. The names stay on your computer.
 - Tabs and the sidebar can be used with the keyboard: Tab goes there, arrows move, Enter opens, the menu key shows the menu.
 - While you drag files, the folder they would go into is highlighted.
 

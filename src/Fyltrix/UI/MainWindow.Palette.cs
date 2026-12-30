@@ -74,6 +74,10 @@ public sealed partial class MainWindow
             CanInstallUpdates = UpdatesSession.LayoutRoot != null,
             SubscribeUpdateStatus = handler => updateStatusChanged += handler,
             UnsubscribeUpdateStatus = handler => updateStatusChanged -= handler,
+            ReadIndexStatus = () => _nameIndex?.Status(),
+            RebuildIndex = () => { _nameIndex?.Rebuild(); IndexChanged?.Invoke(); },
+            SubscribeIndex = handler => IndexChanged += handler,
+            UnsubscribeIndex = handler => IndexChanged -= handler,
             Show = ShowSettings,
             Status = text => SetStatus(text)
         };
@@ -100,6 +104,7 @@ public sealed partial class MainWindow
     internal void ApplySettings(bool relist = true, bool refilter = true, bool applied = true)
     {
         RefreshShortcutTexts();
+        if (applied) FollowIndexSettings();
         if (applied) ReloadTemplates(); // New-menu visibility applies to the next menu
         FileItem.HideExtensions = !Settings.ShowExtensions;
         if (relist) foreach (var view in FolderViews) _ = view.Refresh(); // names with/without extensions, hidden files

@@ -65,6 +65,7 @@ public sealed partial class MainWindow
             if (Settings.UpdateMode != mode) ApplyUpdatePreferences();
             foreach (var (view, on) in grouped) if (Settings.IsGroupedByDate(view.CurrentPath) != on) view.RefreshGrouping();
             UpdateFavouriteButton();
+            FollowIndexSettings();
         }
         FollowAutomation();
         TagStore.Shared.Refresh();

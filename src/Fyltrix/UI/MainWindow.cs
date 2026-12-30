@@ -168,6 +168,7 @@ public sealed partial class MainWindow : Window, IFolderHost, ILookChanged
             StopClipboardNotifications();
             StopDriveMonitoring();
             StopFollowingOtherCopies();
+            CloseSearchIndex();
             DisposeSharing();
             JobWindow.CancelAll();
             _quickView?.Close();

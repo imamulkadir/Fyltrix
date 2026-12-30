@@ -117,7 +117,8 @@ Not run in Stage 0: `tests/installer/verify_*.py`, building or running Setup, an
 
 | Feature | Code | Tests | Gaps and manual checks |
 |---|---|---|---|
-| Search, saved searches | `SearchCriteria.cs`, `.Search.cs` | Auto: `SearchCriteriaTests`, `SearchUiTests` | Add: golden results before 4A |
+| Search, saved searches | `SearchCriteria.cs`, `.Search.cs` | Auto: `SearchCriteriaTests`, `SearchUiTests` | – |
+| Instant search (index of names) | `Core/Search/*`, `.SearchIndex.cs` | Auto: `NameIndexTests` compares every answer with a search on the disk | Manual: an external disk, on screen |
 | Archives | `Core/Archives/*` | Auto: `ArchiveTests`, `ArchiveFixtureTests` | – |
 | Duplicates, folder sizes, checksums | `Core/Tools/*` | Auto: `DuplicateFinderTests`, `FolderAnalyzerTests`, `FileHasherTests`, `ToolsUiTests` | – |
 | Folder compare and sync | `FolderSync.cs` | Auto: `FolderSyncTests` | Manual: network folder |

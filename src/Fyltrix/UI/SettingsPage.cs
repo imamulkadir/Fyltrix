@@ -19,6 +19,11 @@ public sealed record SettingsHost(
     public Action<bool>? Show { get; init; }
     public Action<string>? Status { get; init; }
     public Func<string>? ReadUpdateStatus { get; init; }
+    /// <summary>What the search index knows; null while there is none.</summary>
+    public Func<Core.Search.IndexStatus?>? ReadIndexStatus { get; init; }
+    public Action? RebuildIndex { get; init; }
+    public Action<Action>? SubscribeIndex { get; init; }
+    public Action<Action>? UnsubscribeIndex { get; init; }
     public Func<UpdateStep>? ReadUpdateStep { get; init; }
     public Func<Task>? DoUpdateStep { get; init; }
     /// <summary>The version that was found and what is new in it, as plain text.</summary>
@@ -435,6 +440,7 @@ public sealed partial class SettingsPage : Grid, ITabContent
         Track("The search box finds", finds, s => s.SearchFinds);
         var live = Check(search, "Filter the open folder while typing (off: only when Enter is pressed)", s => s.FilterWhileTyping);
         search.Children.Add(Dialogs.Note($"{ProductBranding.Name} keeps no search history. Saved searches (Tools → Advanced search) are kept until you delete them there."));
+        BuildSearchIndex(search, s, host, saves);
         saves.Add((s, _) =>
         {
             s.SearchScope = subfolders.IsChecked == true ? SearchScope.Subfolders : SearchScope.CurrentFolder;

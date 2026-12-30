@@ -19,6 +19,7 @@ namespace Fyltrix.PlacementProbe;
 ///   Fyltrix.PlacementProbe scale-data &lt;root&gt; &lt;result.json&gt;
 ///   Fyltrix.PlacementProbe scale-list &lt;root&gt; &lt;result.json&gt; &lt;1000|10000|100000&gt;
 ///   Fyltrix.PlacementProbe scale-pause &lt;root&gt; &lt;result.json&gt; &lt;1000|10000|100000&gt;
+///   Fyltrix.PlacementProbe scale-index &lt;root&gt; &lt;result.json&gt; &lt;own | folder&gt;...   (reads names only; the result holds counts and times)
 ///   Fyltrix.PlacementProbe scale-search &lt;root&gt; &lt;result.json&gt;
 ///   Fyltrix.PlacementProbe scale-ops &lt;root&gt; &lt;result.json&gt; [root on another drive]
 /// </summary>
@@ -50,6 +51,7 @@ internal static class ScaleBench
                 case "scale-data": MakeData(root); break;
                 case "scale-list": List(root, int.Parse(args[3])); break;
                 case "scale-pause": Pause(root, int.Parse(args[3])); break;
+                case "scale-index": Index(root, args.Skip(3).ToArray()); break;
                 case "scale-search": Search(root); break;
                 case "scale-ops": Ops(root, args.Length > 3 ? Own(args[3]) : null); break;
                 default: throw new ArgumentException(args[0]);
@@ -256,6 +258,54 @@ internal static class ScaleBench
             Pump(1);
         }
         return Stats(ms);
+    }
+
+    // ------------------------------------------------------------------ the index of names
+
+    private static void Index(string root, string[] folders)
+    {
+        folders = folders.SelectMany(f => f == "own" ? AppSettings.SearchIndexFolders([], [], []) : [f]).ToList().ToArray();
+        string file = Path.Combine(root, "index-" + Environment.ProcessId, "names.bin");
+        static EnumerationOptions Rules() => new() { RecurseSubdirectories = true, IgnoreInaccessible = true, MatchType = MatchType.Win32, MatchCasing = MatchCasing.CaseInsensitive, AttributesToSkip = FileAttributes.Hidden | FileAttributes.System | FileAttributes.ReparsePoint };
+        R["memoryBefore"] = Mem();
+        var watch = Stopwatch.StartNew();
+        using (var index = new Core.Search.NameIndex(file))
+        {
+            index.Use(folders, hidden: false);
+            while (!index.IsCurrent) Thread.Sleep(2);
+            R["readMs"] = Ms(watch); R["memoryAfter"] = Mem();
+            var state = index.Status(); R["names"] = state.Names; R["folders"] = state.Folders; R["leftOut"] = state.Left.Select(l => l.Reason).ToArray();
+            Thread.Sleep(300);
+            foreach (var query in new[] { "report", "invoice", "e", "no such name at all", "*.pdf", "*.dll", "setup" })
+            {
+                var pattern = query.Contains('*') ? query : "*" + query + "*";
+                List<double> disk = new(), first = new(), all = new(); int found = 0; bool complete = true;
+                for (int i = 0; i < 5; i++)
+                {
+                    watch.Restart();
+                    var a = folders.Where(Directory.Exists).SelectMany(f => new DirectoryInfo(f).EnumerateFileSystemInfos(pattern, Rules())).Select(x => x.FullName).ToHashSet();
+                    disk.Add(watch.Elapsed.TotalMilliseconds);
+                    var b = new HashSet<string>(); double? hit = null; watch.Restart();
+                    foreach (var f in folders.Where(Directory.Exists))
+                        foreach (var x in Core.Search.NameSearch.Find(f, pattern, Rules(), false, index, default)) { hit ??= watch.Elapsed.TotalMilliseconds; b.Add(x.FullName); }
+                    all.Add(watch.Elapsed.TotalMilliseconds); if (hit is { } h) first.Add(h);
+                    if (!a.SetEquals(b)) throw new InvalidDataException($"Different results: {a.Count} and {b.Count}.");
+                    found = b.Count; complete &= folders.Where(Directory.Exists).All(f => index.Find(f, pattern, false, false)?.Complete == true);
+                }
+                R["search " + query] = new { found, complete, diskMs = Stats(disk), indexMs = Stats(all), firstMs = first.Count > 0 ? Stats(first) : null };
+            }
+        }
+        R["fileKB"] = new FileInfo(file).Length >> 10;
+        watch.Restart();
+        using (var again = new Core.Search.NameIndex(file))
+        {
+            again.Use(folders, false);
+            while (again.Status().Names == 0) Thread.Sleep(1);
+            R["loadMs"] = Ms(watch);
+            while (!again.IsCurrent) Thread.Sleep(2);
+            R["readAgainMs"] = Ms(watch);
+        }
+        Directory.Delete(Path.GetDirectoryName(file)!, true);
     }
 
     // ------------------------------------------------------------------ search

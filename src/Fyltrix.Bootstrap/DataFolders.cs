@@ -4,7 +4,7 @@ namespace Fyltrix.Launcher;
 /// Where Fyltrix keeps per-user data, shared by the application, the updater, the launcher and the release tools so they
 /// all protect the same folders.
 ///   %AppData%\Fyltrix       settings, tags, automation, templates, shares, sync state, error.log, crash reports
-///   %LocalAppData%\Fyltrix  WebView2 (preview engine profile), Thumbs, ArchiveCache, Logo (the icon of the shortcuts), and the updater's Updates staging
+///   %LocalAppData%\Fyltrix  WebView2 (preview engine profile), Thumbs, ArchiveCache, Logo (the icon of the shortcuts), SearchIndex (file names), and the updater's Updates staging
 /// Versions up to 0.1.10 used "FileLens" folders. Their settings are copied (never moved) into %AppData%\Fyltrix on the
 /// first normal start, so an older version that is rolled back to still finds its own folder intact. Legacy folders are
 /// never created or written by this version; they stay protected as user data.
@@ -27,6 +27,7 @@ public static class DataFolders
     public static string WebView2 => Path.Combine(Local, "WebView2");
     public static string Thumbs => Path.Combine(Local, "Thumbs");
     public static string ArchiveCache => Path.Combine(Local, "ArchiveCache");
+    public static string SearchIndex => Path.Combine(Local, "SearchIndex");
     public static string Logo => Path.Combine(Local, "Logo");
     public static string LegacyArchiveCache => Path.Combine(LegacyLocal, "ArchiveCache");
 

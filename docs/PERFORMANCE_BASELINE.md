@@ -221,3 +221,18 @@ Measured 2026-12-30 on the same computer, .NET 10, before (`8fee4f5`) and after,
 | 50,000 files | 22.1 s | 0.35 s | 4.9 s | 0.32 s |
 
 Scrolling, filtering and Select All did not change. In a single round, scrolling in Details looked slower (11 ms a page before, 18 ms after). Repeating it six times in one window gave 16–18 ms for both versions from the second round on, so this is an effect of the first measurement.
+
+## 14. Instant search after Stage 4A
+
+Measured 2026-12-30 on the same computer: median of five searches each, file system cache warm, and every result compared with the search on the disk (always the same files). New command: `scale-index <root> <result.json> <own | folder>...`; it reads names only and writes counts and times.
+
+| Folders | Names | First reading | Search on the disk | With the index | First result |
+|---|---:|---:|---:|---:|---:|
+| The owner's six own folders (SSD) | 3,766 | 0.55 s | 95–102 ms | 1–3 ms | 1 ms or less |
+| `C:\Program Files` (SSD) | 28,310 | 1.1 s | 151–174 ms | 0.5–3 ms | 2 ms or less |
+| Test files, 111,000 in three folders (SSD) | 111,006 | 2.6 s | 71–125 ms | 0.5–3 ms | – |
+| The project folder (hard disk) | 8,339 | 0.13 s | 73–83 ms | 0.3–2 ms | under 1 ms |
+
+**Very common names gain nothing in total.** When a large part of all files matches, every folder is read anyway: 6,000 of 28,000 took 82 instead of 157 ms, but 19,000 of 28,000 took 209 instead of 193 ms, and all 111,000 took 354 instead of 213 ms. The first results still show within a millisecond.
+
+The index of the own folders is 226 KB on the disk; with 111,000 names it is 4.7 MB, and the program uses about 14 MB more memory. Reading a whole large tree on the hard disk with an empty cache was stopped after 85 seconds; how much the index saves there was not measured.

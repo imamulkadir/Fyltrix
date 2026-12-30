@@ -190,6 +190,7 @@ Previews use bounded loading: text up to 20 MB, table previews up to 5,000 rows,
 Find files and folders beyond the current directory.
 
 - Search recursively through subdirectories.
+- Instant name searches in your own folders and favourites, with a local index you control in **Settings → Search**.
 - Search files, folders, or both.
 - Partial-name and wildcard matching.
 - Regular-expression searches.
@@ -532,7 +533,7 @@ Preferences are stored in the Windows user profile, even for portable copies:
 | Location                         | Purpose                                                                                                                      |
 | -------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
 | `%AppData%\Fyltrix`              | Settings, tabs, Favourites, Recent, templates, tags, automation, sharing records, synchronization baselines, and diagnostics (`error.log`) |
-| `%LocalAppData%\Fyltrix`         | WebView2, thumbnail, and archive-preview caches, plus separate update staging (`Updates`)                                    |
+| `%LocalAppData%\Fyltrix`         | WebView2, thumbnail, and archive-preview caches, the index of file names (`SearchIndex`), plus separate update staging (`Updates`)                                    |
 
 Versions 0.1.10 and earlier used `%AppData%\FileLens` and `%LocalAppData%\FileLens`. On its first start, a newer version **copies** the settings from `%AppData%\FileLens` into `%AppData%\Fyltrix` and then uses only the Fyltrix folders. The old folders are left unchanged, so an older version restored by an update rollback still finds its settings, and nothing new is written there. Once you no longer need to roll back to 0.1.10 or earlier, you may delete the old `FileLens` folders yourself. Moving the checkout or executable does not require a profile migration.
 

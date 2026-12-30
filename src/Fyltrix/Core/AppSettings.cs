@@ -208,6 +208,21 @@ public sealed class AppSettings
     // ---- search, recents ----
     /// <summary>Search box scope: Enter searches subfolders too (default), or typing only filters the current folder.</summary>
     public SearchScope SearchScope { get; set; } = SearchScope.Subfolders;
+    /// <summary>File names in the user's own folders are remembered, so that searching them is instant (see Core/Search/NameIndex).</summary>
+    public bool SearchIndex { get; set; } = true;
+    /// <summary>Folders to remember besides the user's own and the favourites, and those of them that are left out.</summary>
+    public List<string> SearchIndexAdded { get; set; } = new();
+    public List<string> SearchIndexRemoved { get; set; } = new();
+
+    /// <summary>The folders whose names are remembered: Desktop, Documents, Downloads, Pictures, Music, Videos, the favourites and
+    /// added ones, without those left out. A favourite that is a whole drive counts only when it was added here.</summary>
+    internal static List<string> SearchIndexFolders(IEnumerable<string> favourites, IReadOnlyCollection<string> added, IReadOnlyCollection<string> removed)
+    {
+        static string Folder(Environment.SpecialFolder f) => Environment.GetFolderPath(f);
+        return new[] { Folder(Environment.SpecialFolder.DesktopDirectory), Folder(Environment.SpecialFolder.MyDocuments), DownloadsFolder, Folder(Environment.SpecialFolder.MyPictures), Folder(Environment.SpecialFolder.MyMusic), Folder(Environment.SpecialFolder.MyVideos) }
+            .Concat(favourites.Where(f => Path.IsPathFullyQualified(f) && Path.GetPathRoot(f) != f && Directory.Exists(f))).Concat(added)
+            .Where(f => f.Length > 0 && !removed.Contains(f, StringComparer.OrdinalIgnoreCase)).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+    }
     public List<Tools.SearchCriteria> SavedSearches { get; set; } = new();
     public List<string> RecentFolders { get; set; } = new();
 
