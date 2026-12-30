@@ -192,6 +192,7 @@ public class CompareCommentListTests
         string? At(double x, double yFromBottom, int page = 1) => NativePdfLocator.CommentAt(all, new[] { Letter, Letter }, page, new Point(x, 792 - yFromBottom))?.Id;
         Assert.Equal("words", At(250, 630)); Assert.Equal("words", At(120, 605));     // both lines of the marked words
         Assert.Equal("big", At(250, 605));                                            // between them is what lies below
+        Assert.Equal("words", NativePdfLocator.CommentAt(new[] { words }, new[] { Letter }, 1, new Point(250, 792 - 605))?.Id); // or, with nothing there, still the comment: the viewer boxes it, too
         Assert.Equal("words", At(206, 648)); Assert.Equal("big", At(60, 500));        // the sign above the beginning
         Assert.Null(At(500, 100)); Assert.Null(At(250, 630, 2)); Assert.Equal("p2", At(110, 695, 2)); Assert.Null(At(110, 695, 3));
         Assert.Equal("words", NativePdfLocator.CommentAt(new[] { words }, new[] { turned }, 1, new Point(633, 250))?.Id); // as displayed, not as stored
@@ -201,45 +202,119 @@ public class CompareCommentListTests
     public void A_click_on_a_comment_in_the_PDF_chooses_it_and_a_click_elsewhere_changes_nothing() => CompareSidebarTests.With((w, t) =>
     {
         Sta.WaitUntil(() => w.SyncScrollCheck.IsEnabled, "linked", 30000);
-        var list = w.Sidebar[1];
+        var list = w.Sidebar[1]; w.Sidebar.Show(1);
         list.Choose(list.Listed[0]);
         Sta.WaitUntil(() => w.RightCommentsFlyout.RevealTask.IsCompleted && w.RightCommentsFlyout.LastReveal != null, "shown", 30000);
         Assert.True(w.RightCommentsFlyout.LastReveal!.Level >= RevealLevel.Vertical && w.RightCommentsFlyout.Highlight.InPage, w.RightCommentsFlyout.LastReveal.Detail + " / " + w.RightCommentsFlyout.Highlight.Page.LastAnswer); // the test window is resized while the PDFs load
-        w.Sidebar.Show(0); w.ToggleComments(); Assert.False(w.SidebarShown); Sta.DoEvents(1200);
+        w.ToggleComments(); Assert.False(w.SidebarShown); Sta.DoEvents(1200);
         var second = list.Listed[1]; Assert.Equal(1, second.Page);
         // where a comment is on the screen: from the frame around the chosen one
         Rect Frame() { var f = w.RightCommentsFlyout.Highlight.Page.WhereAsync(); Sta.WaitUntil(() => f.IsCompleted, "frame"); return f.Result!.Value; }
         Rect Area() { var a = NativePdfLocator.PageAreaAsync(w.RightPane.Web.Handle, w.RightComments.PageGeometry); Sta.WaitUntil(() => a.IsCompleted, "pages", 20000); return a.Result; }
         Point On(PdfComment c, PdfComment framed)
         {
-            var (f, a, r, q) = (Frame(), Area(), framed.Rect!.Value, c.Rect!.Value); double scale = (f.Width - 6) / r.Width;
-            return new(a.X + f.X + 3 + ((q.Left + q.Right) / 2 - r.Left) * scale, a.Y + f.Y + 3 + (r.Top - (q.Top + q.Bottom) / 2) * scale);
+            var (f, a, r, q) = (Frame(), Area(), framed.Rect!.Value, c.Rect!.Value); double scale = (f.Width - 2 * PdfPageOutline.Pad) / r.Width;
+            return new(a.X + f.X + PdfPageOutline.Pad + ((q.Left + q.Right) / 2 - r.Left) * scale, a.Y + f.Y + PdfPageOutline.Pad + (r.Top - (q.Top + q.Bottom) / 2) * scale);
         }
-        void ClickAt(Point screen)
-        {
-            // messages to this off-screen viewer only, to the part that gets the clicks in Compare
-            IntPtr window = IntPtr.Zero; EnumChildWindows(w.RightPane.Web.Handle, (h, _) => { var n = new System.Text.StringBuilder(64); GetClassName(h, n, 64); if (n.ToString() == "Chrome_WidgetWin_0") window = h; return window == IntPtr.Zero; }, IntPtr.Zero);
-            Assert.NotEqual(IntPtr.Zero, window);
-            var p = new P { X = (int)screen.X, Y = (int)screen.Y }; ScreenToClient(window, ref p); var at = (IntPtr)((p.Y & 0xffff) << 16 | p.X & 0xffff);
-            var before = w.ClickTask;
-            for (int i = 0; i < 4 && ReferenceEquals(w.ClickTask, before); i++) // a viewer that is just being laid out can drop one
-            {
-                PostMessage(window, 0x0201, (IntPtr)1, at); PostMessage(window, 0x0202, IntPtr.Zero, at);
-                for (int n = 0; n < 30 && ReferenceEquals(w.ClickTask, before); n++) Sta.DoEvents(50);
-            }
-            Assert.NotSame(before, w.ClickTask);
-            Sta.WaitUntil(() => w.ClickTask.IsCompleted, "click", 10000);
-        }
-        ClickAt(On(second, list.Listed[0]));
+        void ClickAt(Point screen) => PostClick(w, w.RightPane, screen);
+        var point = On(second, list.Listed[0]); w.Sidebar.Show(0); Sta.DoEvents(100);
+        ClickAt(point);
         Assert.Equal((true, 1, second.Id), (w.SidebarShown, w.Sidebar.Active, list.Selected!.Id));  // the sidebar opens with it
         Assert.Same(second, list.Details.Comment);
         Sta.WaitUntil(() => w.RightCommentsFlyout.RevealTask.IsCompleted, "outlined", 20000);
         Assert.True(w.RightCommentsFlyout.Highlight.IsVisible);
-        w.Sidebar.Show(0);
+        // the viewer draws a dashed box of its own around what was clicked; choosing another one in the list makes it let go
+        int Dark(Rect around)
+        {
+            using var s = new System.IO.MemoryStream(); var shot = w.RightPane.Web.CoreWebView2.CapturePreviewAsync(Microsoft.Web.WebView2.Core.CoreWebView2CapturePreviewImageFormat.Png, s);
+            Sta.WaitUntil(() => shot.IsCompleted, "picture"); s.Position = 0;
+            var b = new System.Windows.Media.Imaging.FormatConvertedBitmap(System.Windows.Media.Imaging.BitmapFrame.Create(s, System.Windows.Media.Imaging.BitmapCreateOptions.None, System.Windows.Media.Imaging.BitmapCacheOption.OnLoad), System.Windows.Media.PixelFormats.Bgra32, null, 0);
+            double top = b.PixelHeight - Area().Height; var r = new Int32Rect((int)around.X - 2, (int)(around.Y + top) - 2, (int)around.Width + 4, 5); var px = new byte[r.Width * r.Height * 4]; b.CopyPixels(r, px, r.Width * 4, 0);
+            int n = 0; for (int i = 0; i < px.Length; i += 4) if (px[i] < 60 && px[i + 1] < 60 && px[i + 2] < 60) n++; return n; // its upper edge
+        }
+        var clicked = Frame(); Sta.DoEvents(500);
+        Assert.True(Dark(clicked) > 8);
+        Assert.True(w.RightCommentsFlyout.Highlight.Page.HasViewersBox);
+        list.Choose(list.Listed[0]); Sta.WaitUntil(() => w.RightCommentsFlyout.RevealTask.IsCompleted, "another", 20000); Sta.DoEvents(700);
+        var other = Frame(); Assert.True(Math.Abs(other.X - clicked.X) + Math.Abs(other.Y - clicked.Y) > 20);
+        var where = On(second, list.Listed[0]); var area = Area();
+        Assert.True(Dark(new Rect(where.X - area.X - clicked.Width / 2, where.Y - area.Y - clicked.Height / 2, clicked.Width, clicked.Height)) == 0, "the viewer's box is still there");
+        Assert.True(Dark(other) > 8);                                                                // only the chosen one has a box
+        list.Choose(second); Sta.WaitUntil(() => w.RightCommentsFlyout.RevealTask.IsCompleted, "back", 20000);
+
+        w.Sidebar.Show(0); Sta.DoEvents(200);
+        Assert.False(w.RightCommentsFlyout.Highlight.IsShown);                                       // outlined is only what is being worked on
+        w.Sidebar.Show(1); Sta.WaitUntil(() => w.RightCommentsFlyout.RevealTask.IsCompleted, "outlined again", 20000);
+        Assert.True(w.RightCommentsFlyout.Highlight.IsVisible);
         var f = Frame(); var blank = On(second, second); blank.X += f.Width * 1.6;
+        w.Sidebar.Show(0); Sta.DoEvents(200);
         ClickAt(blank);
         Assert.Equal((0, second.Id), (w.Sidebar.Active, list.Selected!.Id));                          // blank paper
     });
+
+    /// <summary>A click by messages to this off-screen viewer only, to the part that gets the clicks in Compare.</summary>
+    private static void PostClick(CompareWindow w, Fyltrix.Preview.PreviewPane pane, Point screen)
+    {
+        IntPtr window = IntPtr.Zero; EnumChildWindows(pane.Web.Handle, (h, _) => { var n = new System.Text.StringBuilder(64); GetClassName(h, n, 64); if (n.ToString() == "Chrome_WidgetWin_0") window = h; return window == IntPtr.Zero; }, IntPtr.Zero);
+        Assert.NotEqual(IntPtr.Zero, window);
+        var p = new P { X = (int)screen.X, Y = (int)screen.Y }; ScreenToClient(window, ref p); var at = (IntPtr)((p.Y & 0xffff) << 16 | p.X & 0xffff);
+        var before = w.ClickTask;
+        PostMessage(window, 0x0201, (IntPtr)1, at); PostMessage(window, 0x0202, IntPtr.Zero, at);
+        Sta.WaitUntil(() => !ReferenceEquals(before, w.ClickTask) && w.ClickTask.IsCompleted, "click", 15000);
+    }
+
+    /// <summary>All viewers share one browser: the main window's preview often shows one of the two compared PDFs.</summary>
+    [Fact]
+    public void The_same_PDF_open_elsewhere_is_never_mixed_up_with_the_compared_one()
+    {
+        using var t = new TempDir();
+        PdfCommentsListTests.ManyComments(t, 6, "left.pdf"); PdfCommentsListTests.ManyComments(t, 15, "right.pdf");
+        Sta.Run(() =>
+        {
+            var owner = new Window(); Sta.ShowOffscreen(owner);
+            var others = new List<(Window Window, Fyltrix.Preview.PreviewPane Pane, PdfPageOutline Outline)>();
+            void Preview(string name)
+            {
+                var pane = new Fyltrix.Preview.PreviewPane(showHeader: false, showPopOut: false); var window = new Window { Width = 620, Height = 600, Content = pane };
+                Sta.ShowOffscreen(window); pane.Show(t[name], delayMs: 0); Sta.WaitUntil(() => pane.ShowsNativePdf, "preview", 30000); Sta.DoEvents(600);
+                others.Add((window, pane, new PdfPageOutline(pane)));
+            }
+            Preview("left.pdf"); Preview("right.pdf");
+            var w = new CompareWindow(owner, t["left.pdf"], t["right.pdf"]) { Width = 1040, Height = 780 };
+            try
+            {
+                Sta.ShowOffscreen(w);
+                Sta.WaitUntil(() => w.LeftComments.HasResult && w.RightComments.HasResult && w.LeftPane.ShowsNativePdf && w.RightPane.ShowsNativePdf, "ready", 30000); Sta.DoEvents(800);
+                Preview("left.pdf"); Preview("right.pdf");                                  // and some opened later
+                Rect? FrameIn(PdfPageOutline outline) { var f = outline.WhereAsync(); Sta.WaitUntil(() => f.IsCompleted, "frame", 20000); return f.Result; }
+                foreach (int side in new[] { 0, 1, 0 })
+                {
+                    var (list, shown, pane) = side == 0 ? (w.Sidebar[0], w.LeftCommentsFlyout, w.LeftPane) : (w.Sidebar[1], w.RightCommentsFlyout, w.RightPane);
+                    w.Sidebar.Show(side);
+                    foreach (int n in new[] { list.Listed.Count - 1, 0 })                    // the last page, then the first: the previews stay at theirs
+                    {
+                        list.Choose(list.Listed[n]);
+                        Sta.WaitUntil(() => shown.RevealTask.IsCompleted, "shown", 30000);
+                        Assert.True(shown.Highlight.InPage, shown.Highlight.Page.LastAnswer);
+                        Assert.NotNull(FrameIn(shown.Highlight.Page));
+                        Assert.All(others, o => Assert.Null(FrameIn(o.Outline)));            // nothing appears in another window
+                        var frame = FrameIn(shown.Highlight.Page)!.Value;
+                        // a real click on it chooses it here, wherever the previews are scrolled to, and outlines it here only
+                        var area = NativePdfLocator.PageAreaAsync(pane.Web.Handle, list.Source.PageGeometry); Sta.WaitUntil(() => area.IsCompleted, "pages", 20000);
+                        list.Choose(list.Listed[n == 0 ? 1 : n - 1], inPlace: true); Sta.WaitUntil(() => shown.RevealTask.IsCompleted, "another", 30000);
+                        w.Sidebar.Show(1 - side);
+                        PostClick(w, pane, new Point(area.Result.X + frame.X + frame.Width / 2, area.Result.Y + frame.Y + frame.Height / 2));
+                        Sta.WaitUntil(() => shown.RevealTask.IsCompleted, "clicked", 30000);
+                        Assert.True((side, list.Listed[n].Id) == (w.Sidebar.Active, list.Selected?.Id), $"{side} {n}: chosen {list.Selected?.Id}, frame {frame}, {w.LastClick}");
+                        Assert.Same(list.Listed[n], list.Details.Comment);
+                        Assert.NotNull(FrameIn(shown.Highlight.Page));
+                        Assert.All(others, o => Assert.Null(FrameIn(o.Outline)));
+                    }
+                }
+            }
+            finally { w.Close(); foreach (var o in others) { o.Pane.DisposeWeb(); o.Window.Close(); } owner.Close(); }
+        });
+    }
 
     [Fact]
     public void After_the_viewer_was_resized_a_comment_is_outlined_at_its_new_place() => CompareSidebarTests.With((w, t) =>
@@ -264,6 +339,25 @@ public class CompareCommentListTests
     [System.Runtime.InteropServices.DllImport("user32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode)] private static extern int GetClassName(IntPtr window, System.Text.StringBuilder name, int size);
     [System.Runtime.InteropServices.DllImport("user32.dll")] private static extern bool PostMessage(IntPtr window, int message, IntPtr w, IntPtr l);
     [System.Runtime.InteropServices.DllImport("user32.dll")] private static extern bool ScreenToClient(IntPtr window, ref P point);
+
+    /// <summary>Choosing quickly, one after the other, or changing the document at the same moment: requests overtake each other.</summary>
+    [Fact]
+    public void Choosing_quickly_always_leaves_exactly_the_last_one_outlined() => CompareSidebarTests.With((w, t) =>
+    {
+        Sta.WaitUntil(() => w.LeftPane.ShowsNativePdf && w.RightPane.ShowsNativePdf, "PDFs", 30000); Sta.DoEvents(800);
+        var random = new Random(5);
+        for (int round = 0; round < 25; round++)
+        {
+            int side = round % 2; var (list, shown, other) = side == 0 ? (w.Sidebar[0], w.LeftCommentsFlyout, w.RightCommentsFlyout) : (w.Sidebar[1], w.RightCommentsFlyout, w.LeftCommentsFlyout);
+            w.Sidebar.Show(side);                                            // outlines the comment chosen there before…
+            for (int i = random.Next(1, 5); i > 0; i--) { list.Choose(list.Listed[random.Next(list.Listed.Count)], inPlace: random.Next(3) == 0); if (random.Next(2) == 0) Sta.DoEvents(random.Next(1, 40)); }
+            Sta.WaitUntil(() => shown.RevealTask.IsCompleted && other.RevealTask.IsCompleted, "shown", 30000); Sta.DoEvents(120);
+            Rect? Frame(PdfCommentsFlyout f) { var at = f.Highlight.Page.WhereAsync(); Sta.WaitUntil(() => at.IsCompleted, "frame", 20000); return at.Result; }
+            Assert.True(Frame(shown) != null, $"round {round}: no box, shown {shown.Highlight.IsShown}, {shown.Highlight.Page.LastAnswer}");
+            Assert.True(Frame(other) == null, $"round {round}: a box in the other document");
+            Assert.Same(list.Selected, shown.ShownComment);
+        }
+    });
 
     /// <summary>For viewers that don't let the outline into their page.</summary>
     [Fact]
@@ -290,7 +384,7 @@ public class CompareCommentListTests
             Sta.WaitUntil(() => outline.IsVisible, "in view again", 10000);
             outline.Moving();                                                // the wheel turns
             Assert.False(outline.IsVisible);
-            Sta.WaitUntil(() => outline.IsVisible, "at rest again", 5000);
+            try { Sta.WaitUntil(() => outline.IsVisible, "at rest again", 5000); } catch (TimeoutException) { Assert.Fail($"not outlined again: shown {outline.IsShown}, {outline.LastHeard}"); }
         }
         finally { PdfPageOutline.UnavailableForTest = false; }
     });

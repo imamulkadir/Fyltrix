@@ -143,14 +143,19 @@ internal sealed class PdfCommentsFlyout : IDisposable
         if (cancellation.IsCancellationRequested) return;
         if (_pane.ShowsNativePdf && string.Equals(_pane.CurrentPath, path, StringComparison.OrdinalIgnoreCase) && _panel.PageGeometry.Count > 0)
         {
-            if (!inPlace) NativeScrolling?.Invoke();
-            if (_docked && comment.Target is { } target && await Highlight.ShowByLayoutAsync(target, comment.Page, _panel.PageGeometry, bring: !inPlace,
+            if (!inPlace)
+            {
+                await Highlight.Page.DropViewersBoxAsync();
+                if (cancellation.IsCancellationRequested) return;
+                NativeScrolling?.Invoke();
+            }
+            if (comment.Target is { } target && await Highlight.ShowByLayoutAsync(target, comment.Page, _panel.PageGeometry, bring: !inPlace,
                 () => NativePdfLocator.RevealAsync(_pane.Web.Handle, comment.Page, comment.Target, _panel.PageGeometry, cancellation, move: false)))
             {
-                if (cancellation.IsCancellationRequested) return;
+                if (cancellation.IsCancellationRequested || !ReferenceEquals(_docked ? ShownComment : Card.Comment, comment)) return;
                 LastReveal = new RevealResult(RevealLevel.Exact, null, Rect.Empty, "by the viewer's layout");
-                Say("");
-                return; // the other side follows by itself when this one has moved
+                Say("", Highlight.Area.IsEmpty ? null : Highlight.Area);
+                return; // in Compare the other side follows by itself when this one has moved
             }
             if (cancellation.IsCancellationRequested) return;
             result = await NativePdfLocator.RevealAsync(_pane.Web.Handle, comment.Page, comment.Target, _panel.PageGeometry, cancellation, move: !inPlace);
@@ -206,6 +211,17 @@ internal sealed class PdfCommentsFlyout : IDisposable
         await _panel.LoadTask;
         if (_pane.ShowsNativePdf && string.Equals(_pane.CurrentPath, path, StringComparison.OrdinalIgnoreCase) && _panel.PageGeometry.Count > 0)
             NativePdfLocator.Prewarm(_pane.Web.Handle, _panel.PageGeometry);
+    }
+
+    /// <summary>Compare outlines only in the document being worked on, so there is never more than one box to look for. Coming back, the
+    /// chosen comment is outlined again; the page stays where it is.</summary>
+    internal void OutlineIfActive(bool active)
+    {
+        if (!active) { _reveal?.Cancel(); Highlight.Hide(); _ = Highlight.Page.DropViewersBoxAsync(); return; }
+        if (ShownComment is not { } comment || ShownPath is not { } path || Highlight.IsShown || _reveal is { IsCancellationRequested: false } && !RevealTask.IsCompleted) return;
+        _reveal?.Cancel();
+        var cancellation = _reveal = new CancellationTokenSource();
+        RevealTask = RevealAsync(comment, path, inPlace: true, cancellation.Token);
     }
 
     private void StopReveal()

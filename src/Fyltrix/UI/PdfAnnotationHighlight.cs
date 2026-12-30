@@ -15,7 +15,7 @@ namespace Fyltrix.UI;
 /// </summary>
 internal sealed class PdfAnnotationHighlight : IDisposable
 {
-    private const double Pad = 3;
+    private const double Pad = 1, Ring = 3; // the dashes lie on the comment's edge, the ring around them
     /// <summary>How often the page is looked at, and how long it must not have moved.</summary>
     private static readonly TimeSpan Every = TimeSpan.FromMilliseconds(60);
     private const int RestingLooks = 3;
@@ -24,10 +24,13 @@ internal sealed class PdfAnnotationHighlight : IDisposable
     private readonly string _colour;
     private HwndSource? _window;
     private Border? _box;
+    private System.Windows.Shapes.Rectangle? _dashes;
     private int _version;
     private Rect? _at;
     private bool _onScreen;
     private int _resting;
+    /// <summary>What was heard from the viewer last, for finding out why nothing is outlined.</summary>
+    internal string LastHeard { get; private set; } = "";
 
     /// <summary>A comment is outlined, also while the outline waits for the page to rest or to be in view again.</summary>
     internal bool IsShown { get; private set; }
@@ -48,9 +51,11 @@ internal sealed class PdfAnnotationHighlight : IDisposable
     {
         Hide();
         int version = _version;
-        if (!await _page.PlaceByLayoutAsync(target, page, pages, Theme.Colors[_colour], bring)) return false;
-        if (version != _version) { if (!IsShown) _ = _page.RemoveAsync(); return true; }
+        if (!await _page.PlaceByLayoutAsync(target, page, pages, Theme.Colors[_colour], bring, version)) return false;
+        if (version != _version) { _ = _page.RemoveAsync(_version); return true; }
         IsShown = InPage = true;
+        if (await _page.InViewerAsync() is { } at && version == _version) Area = Rect.Inflate(at, Pad, Pad);
+        if (version != _version) return true;
         _ = Later();
         return true;
 
@@ -75,10 +80,10 @@ internal sealed class PdfAnnotationHighlight : IDisposable
             {
                 var spot = await NativePdfAccess.OnWorker(() => { try { return where(); } catch (Exception ex) when (Gone(ex)) { return null; } });
                 if (version != _version) return true;
-                bool? placed = spot == null ? null : await _page.PlaceAsync(spot, Theme.Colors[_colour], bring);
-                if (version != _version) { if (placed == true && !IsShown) _ = _page.RemoveAsync(); return true; }
+                bool? placed = spot == null ? null : await _page.PlaceAsync(spot, Theme.Colors[_colour], bring, number: version);
+                if (version != _version) { if (placed == true) _ = _page.RemoveAsync(_version); return true; }
                 if (placed == true) { InPage = true; SetArea(spot!.Comment); FollowZoom(where, spot, version); return true; }
-                if (placed == false) break;
+                if (placed == false && !(_page.LastAnswer == "no answer" && i < 10)) break; // no answer: a viewer that is just loading may have one in a moment
                 await Task.Delay(80); // still moving
                 if (version != _version) return true;
             }
@@ -119,8 +124,8 @@ internal sealed class PdfAnnotationHighlight : IDisposable
                 if (now == null || !rests) continue;
                 if (laid == null) { laid = now; continue; }
                 if (now.Page.Size == laid.Page.Size && Math.Abs(now.Page.X - now.Viewport.X - (laid.Page.X - laid.Viewport.X)) < 1) continue;
-                if (await _page.PlaceAsync(now, Theme.Colors[_colour]) == true) laid = now;
-                if (version != _version) { if (!IsShown) _ = _page.RemoveAsync(); return; }
+                if (await _page.PlaceAsync(now, Theme.Colors[_colour], number: version) == true) laid = now;
+                if (version != _version) { _ = _page.RemoveAsync(_version); return; }
             }
         }
         catch (Exception ex) when (Gone(ex)) { } // nothing to compare with any more; a frame goes with its document
@@ -129,7 +134,7 @@ internal sealed class PdfAnnotationHighlight : IDisposable
     internal void Hide()
     {
         _version++;
-        if (InPage) _ = _page.RemoveAsync();
+        if (InPage) _ = _page.RemoveAsync(_version);
         IsShown = InPage = false;
         _at = null;
         Area = Rect.Empty;
@@ -151,6 +156,7 @@ internal sealed class PdfAnnotationHighlight : IDisposable
                 if (version != _version) return;
                 var now = await AskAsync(where);
                 if (version != _version) return;
+                LastHeard = $"{now?.Comment} in {now?.Viewport}, sure {now?.Sure}, resting {_resting}";
                 if (now is not { Sure: true }) { Moving(); last = null; continue; }
                 _resting = now == last ? _resting + 1 : Math.Min(_resting, 0);
                 last = now;
@@ -161,6 +167,7 @@ internal sealed class PdfAnnotationHighlight : IDisposable
         }
         catch (Exception ex) when (Gone(ex))
         {
+            LastHeard = ex.GetType().Name;
             if (version == _version) Hide(); // the viewer has another document
         }
     }
@@ -170,14 +177,17 @@ internal sealed class PdfAnnotationHighlight : IDisposable
         _at = comment;
         if (PresentationSource.FromVisual(_viewer) is not HwndSource { CompositionTarget: { } target } owner) { Conceal(); return; }
         double sx = target.TransformToDevice.M11, sy = target.TransformToDevice.M22;
-        var whole = new Rect(comment.X - Pad * sx, comment.Y - Pad * sy, Math.Max(6, comment.Width + 2 * Pad * sx), Math.Max(6, comment.Height + 2 * Pad * sy));
+        const double around = Pad + Ring;
+        var whole = new Rect(comment.X - around * sx, comment.Y - around * sy, Math.Max(12, comment.Width + 2 * around * sx), Math.Max(12, comment.Height + 2 * around * sy));
         SetArea(comment);
         var seen = Rect.Intersect(whole, viewport);
         if (seen.IsEmpty || seen.Width < 2 || seen.Height < 2 || !_viewer.IsVisible) { Conceal(); return; }
 
         if (_window == null || _window.IsDisposed)
         {
-            _box = new Border { BorderThickness = new Thickness(1.5), CornerRadius = new CornerRadius(4), HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top };
+            _dashes = new System.Windows.Shapes.Rectangle { Stroke = Brushes.Black, StrokeThickness = 2, StrokeDashArray = { 3, 2 } };
+            _box = new Border { BorderThickness = new Thickness(Ring - .5), CornerRadius = new CornerRadius(3), HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top,
+                Child = new Border { BorderBrush = Brushes.White, BorderThickness = new Thickness(2), Child = new Grid { Margin = new Thickness(-2), Children = { _dashes } } } };
             _window = new HwndSource(new HwndSourceParameters("Fyltrix comment outline")
             {
                 ParentWindow = owner.Handle, UsesPerPixelOpacity = true, Width = 1, Height = 1, PositionX = (int)seen.X, PositionY = (int)seen.Y,

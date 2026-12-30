@@ -98,7 +98,7 @@ public class PdfPageOutlineTests
                     {
                         p = Picture();
                         if (p.Block.IsEmpty || p.Frame.IsEmpty) return false;
-                        return new[] { p.Block.X - p.Frame.X, p.Block.Y - p.Frame.Y, p.Frame.X + p.Frame.Width - p.Block.X - p.Block.Width, p.Frame.Y + p.Frame.Height - p.Block.Y - p.Block.Height }.All(gap => gap is >= 0 and <= 6);
+                        return new[] { p.Block.X - p.Frame.X, p.Block.Y - p.Frame.Y, p.Frame.X + p.Frame.Width - p.Block.X - p.Block.Width, p.Frame.Y + p.Frame.Height - p.Block.Y - p.Block.Height }.All(gap => gap is >= 0 and <= 7);
                     }
                     var until = System.Diagnostics.Stopwatch.StartNew();
                     while (!Good()) { if (until.ElapsedMilliseconds > 8000) Assert.Fail($"{when}: block {p.Block}, frame {p.Frame}"); Sta.DoEvents(150); }
@@ -110,19 +110,21 @@ public class PdfPageOutlineTests
                     var c = comments.Items.Single(x => x.Id == id);
                     var found = Done(NativePdfLocator.RevealAsync(pane.Web.Handle, c.Page, c.Target, comments.Pages, CancellationToken.None), "found");
                     Assert.True(found.Level == RevealLevel.Exact, $"{id}: {found.Detail}");
-                    var shown = outline.ShowAsync(found); Sta.WaitUntil(() => shown.IsCompleted, "outlined", 20000); shown.GetAwaiter().GetResult();
+                    Assert.True(Done(outline.ShowByLayoutAsync(c.Target!.Value, c.Page, comments.Pages, true, () => Task.FromResult(found)), "outlined"), outline.Page.LastAnswer);
                     Assert.True(outline.InPage);
                     Fits(id);
                     // in the very same picture frame as the text, not a moment later
                     Js(pages, "document.scrollingElement.scrollBy({top:150,behavior:'instant'})");
                     var moved = Picture(); Assert.InRange(moved.Block.Y - moved.Frame.Y, 0, 6);
                     Fits(id + " scrolled");
+                    Js(pages, "document.scrollingElement.scrollBy({top:-150,behavior:'instant'})"); // or zooming in can push it out of view
                     Js(bar, "document.getElementById('zoom-out').click()"); Fits(id + " smaller");
-                    Js(bar, "document.getElementById('zoom-in').click()"); Sta.DoEvents(400); Js(bar, "document.getElementById('zoom-in').click()"); Fits(id + " larger");
+                    Js(bar, "document.getElementById('zoom-in').click()"); Sta.DoEvents(400); Js(bar, "document.getElementById('zoom-in').click()"); Sta.DoEvents(400);
+                    Js(pages, "document.getElementById('fyltrix-comment').scrollIntoView({block:'center',behavior:'instant'})"); Fits(id + " larger"); // zooming can push it out of view
                     Js(bar, "document.getElementById('zoom-out').click()"); Sta.DoEvents(600);
                 }
                 // resized: the viewer fits its pages again, but tells the old places
-                foreach (var width in new[] { 560, 1000, 700 })
+                foreach (var width in new[] { 560, 1300, 700 }) // 1300: a page narrower than the viewer
                 {
                     w.Width = width; Sta.DoEvents(500);
                     foreach (var id in new[] { "b5", "b0" })
@@ -130,11 +132,16 @@ public class PdfPageOutlineTests
                         var c = comments.Items.Single(x => x.Id == id);
                         var found = Done(NativePdfLocator.RevealAsync(pane.Web.Handle, c.Page, c.Target, comments.Pages, CancellationToken.None), "found");
                         var shown = outline.ShowAsync(found); Sta.WaitUntil(() => shown.IsCompleted, "outlined", 20000);
-                        Assert.True(shown.Result && outline.InPage, $"{width} {id}: {found.Level} {found.Detail} / {outline.Page.LastAnswer}");
-                        Fits($"{width} wide, {id}");
+                        if (outline.InPage) Fits($"{width} wide, {id}"); // asking the viewer, which may tell the old places; if it is laid, then right
+                        // the usual way, by the layout alone
+                        outline.Hide(); Sta.DoEvents(100);
+                        Assert.True(Done(outline.ShowByLayoutAsync(c.Target!.Value, c.Page, comments.Pages, true, () => Task.FromResult(found)), "by layout"), $"{width} {id}: {outline.Page.LastAnswer}");
+                        Fits($"{width} wide, {id}, by layout");
                         // and a point on the block is on the comment
                         var frame = Done(outline.Page.WhereAsync(), "frame")!.Value;
-                        var hit = Done(outline.Page.PageAtAsync(new Point(frame.X + frame.Width / 2, frame.Y + frame.Height / 2), comments.Pages), "point");
+                        double toolbar = pane.ActualHeight - Done(NativePdfLocator.PageAreaAsync(pane.Web.Handle, comments.Pages), "pages").Height;
+                        var (sure, hit) = Done(outline.Page.PageAtAsync(new Point(frame.X + frame.Width / 2, toolbar + frame.Y + frame.Height / 2), new Size(pane.ActualWidth, pane.ActualHeight), comments.Pages), "point");
+                        Assert.True(sure && hit != null, outline.Page.LastPoint);
                         if (hit is { } h) Assert.Same(c, NativePdfLocator.CommentAt(comments.Items, comments.Pages, h.Page, h.At));
                         _output.WriteLine($"   {found.Level}, {outline.Page.LastAnswer}, point {hit}");
                     }

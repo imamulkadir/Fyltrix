@@ -61,6 +61,19 @@ internal static class NativePdfLocator
             { return new RevealResult(RevealLevel.Unavailable, null, Rect.Empty, "accessibility error: " + ex.GetType().Name); }
         });
 
+    /// <summary>Screen pixels per point of the pages, as the viewer tells it; 0 while it doesn't.</summary>
+    internal static Task<double> ScaleAsync(IntPtr webView, IReadOnlyList<PdfPageGeometry> pages) => NativePdfAccess.OnWorker(() =>
+    {
+        try
+        {
+            if (FindLayout(webView, pages, 0) is { } layout)
+                for (int page = 1; page <= pages.Count; page++)
+                    if (layout.PageRect(page) is { IsEmpty: false } r) return r.Width / pages[page - 1].DisplayWidth;
+        }
+        catch (Exception ex) when (ex is ElementNotAvailableException or InvalidOperationException or System.Runtime.InteropServices.COMException or ArgumentException) { }
+        return 0;
+    });
+
     /// <summary>The part of the screen in which the viewer shows its pages; empty while it doesn't say.</summary>
     internal static Task<Rect> PageAreaAsync(IntPtr webView, IReadOnlyList<PdfPageGeometry> pages) => NativePdfAccess.OnWorker(() =>
     {
@@ -99,8 +112,10 @@ internal static class NativePdfLocator
             var parts = c.Quads.Count > 0 ? c.Quads.Select(q => PdfAnnotationGeometry.ToDisplay(geometry, q, sheet)) : [whole];
             double area = whole.Width * whole.Height;
             bool on = parts.Any(p => Rect.Inflate(p, near, near).Contains(at));
-            if (!on && !new Rect(parts.First().X - 2, parts.First().Y - sign, sign, sign + 2).Contains(at)) continue;
-            if (!on) area = sign * sign; // it is drawn above whatever is there
+            bool within = Rect.Inflate(whole, near, near).Contains(at); // between marked lines: the viewer takes that for the comment, too
+            if (!on && !within && !new Rect(parts.First().X - 2, parts.First().Y - sign, sign, sign + 2).Contains(at)) continue;
+            if (new Rect(parts.First().X - 2, parts.First().Y - sign, sign, sign + 2).Contains(at) && !on) area = sign * sign; // it is drawn above whatever is there
+            else if (!on) area += 1e7; // the words of another comment go before
             if (area < smallest) (found, smallest) = (c, area);
         }
         return found;

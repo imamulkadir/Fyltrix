@@ -309,10 +309,21 @@ public sealed class CompareWindow : Window, ILookChanged
                 if (side == 0 || SyncScrolling) _leftFlyout.Highlight.Moving();
                 if (side == 1 || SyncScrolling) _rightFlyout.Highlight.Moving();
             },
-            Clicked = (side, at) => ClickTask = ChooseAtAsync(side == 0 ? _leftPane : _rightPane, at),
+            Clicked = (side, at) =>
+            {
+                (side == 0 ? _leftFlyout : _rightFlyout).Highlight.Page.HasViewersBox = true;
+                ClickTask = ChooseAtAsync(side == 0 ? _leftPane : _rightPane, at);
+            },
         };
     }
 
+    private struct ClickPoint { public int X, Y; }
+    private struct ClickRect { public int Left, Top, Right, Bottom; }
+    [System.Runtime.InteropServices.DllImport("user32.dll")] private static extern bool ScreenToClient(IntPtr window, ref ClickPoint point);
+    [System.Runtime.InteropServices.DllImport("user32.dll")] private static extern bool GetClientRect(IntPtr window, out ClickRect rectangle);
+
+    /// <summary>What was found at the last click, for finding out why nothing was chosen.</summary>
+    internal string LastClick { get; private set; } = "";
     internal Task ClickTask { get; private set; } = Task.CompletedTask;
 
     /// <summary>A click on a comment in a PDF chooses it, as in the list; the sidebar opens for it. The page doesn't move. A click anywhere
@@ -324,14 +335,22 @@ public sealed class CompareWindow : Window, ILookChanged
         if (!_nativePdf || comments.Comments.Count == 0 || comments.PageGeometry.Count == 0) return;
         var (all, pages) = (comments.Comments, comments.PageGeometry);
         var outline = (Side() == 0 ? _leftFlyout : _rightFlyout).Highlight.Page;
-        var area = await NativePdfLocator.PageAreaAsync(pane.Web.Handle, pages);
-        if (area.IsEmpty || !area.Contains(screen)) return;               // the viewer's toolbar
-        var at = await outline.PageAtAsync(new Point(screen.X - area.X, screen.Y - area.Y), pages) ?? await NativePdfLocator.PageAtAsync(pane.Web.Handle, screen, pages);
+        var corner = new ClickPoint { X = (int)screen.X, Y = (int)screen.Y };
+        if (!ScreenToClient(pane.Web.Handle, ref corner) || !GetClientRect(pane.Web.Handle, out var size)) return;
+        var (sure, at) = await outline.PageAtAsync(new Point(corner.X, corner.Y), new Size(size.Right, size.Bottom), pages);
+        // otherwise, for example when a page is smaller than the viewer, the viewer has to say where its pages are; for a moment it may not
+        for (int i = 0; !sure && at == null && i < 8 && !_closed; i++)
+        {
+            if (i > 0) await Task.Delay(150);
+            at = await NativePdfLocator.PageAtAsync(pane.Web.Handle, screen, pages);
+            if (at == null && !(await NativePdfLocator.PageAreaAsync(pane.Web.Handle, pages)).IsEmpty) break; // it does, and there is no page
+        }
+        LastClick = $"sure {sure}, at {at}, {outline.LastPoint}";
         if (_closed || at is not { } place || !ReferenceEquals(all, comments.Comments)) return;
         if (NativePdfLocator.CommentAt(all, pages, place.Page, place.At) is not { } comment) return;
-        if (!_sidebarShown) ToggleComments();
-        _sidebar.Show(Side());
         _sidebar[Side()].Choose(comment, inPlace: true);
+        _sidebar.Show(Side());
+        if (!_sidebarShown) ToggleComments();
     }
 
     /// <summary>The active document is the one whose comments the sidebar shows. Its tab, its header or a click on one of its
@@ -341,6 +360,9 @@ public sealed class CompareWindow : Window, ILookChanged
         if (_sidebar == null) return;
         _leftPane.ShowCompareSide(right: false, _nativePdf ? _sidebar.Active == 0 : null);
         _rightPane.ShowCompareSide(right: true, _nativePdf ? _sidebar.Active == 1 : null);
+        if (!_nativePdf) return;
+        _leftFlyout.OutlineIfActive(_sidebar.Active == 0);
+        _rightFlyout.OutlineIfActive(_sidebar.Active == 1);
     }
 
     private void ShowNames()

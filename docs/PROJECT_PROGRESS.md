@@ -1,5 +1,27 @@
 # Installation and update infrastructure progress
 
+## PDF Compare: the box and clicks went to the wrong window (2026-12-31)
+
+Status: **Complete locally; owner review pending.** Based on `200fdae`, together with the entry below. Reported by the owner: jumping between PDF and list wasn't reliable, and the box appeared in the preview of the main window instead of in Compare.
+
+- **Cause:** all viewers of Fyltrix share one browser. The page of a PDF was looked for by its address alone, so with the same PDF in the main window's preview, that one could be taken: the box was drawn there, and clicks in Compare were worked out with its scroll position. No test had the same PDF open twice.
+- **Fix** (`PdfPageOutline.AttachAsync`): only the page inside this very viewer. A new test opens both PDFs in two other viewers each, before and after Compare, and clicks; it fails with the old code.
+- **Two more reasons for "sometimes not":** (1) before working out a click, Fyltrix asked Windows where the page area is, which it doesn't always say; it isn't needed. While a viewer is still fitting its pages its measures don't agree; that is waited for now. Pages narrower than the viewer (sidebar hidden, wide screen) are supported the same way. (2) Choosing quickly, or changing the document at the same moment: an older request removed the newer box. Boxes are numbered now; new test with 25 quick rounds.
+- **The Preview pane** uses the same way to find a comment, no longer the accessibility interface first.
+- **Checked** with the real main window (off-screen) previewing `cv.pdf`, Compare beside it, and copies of the owner's two PDFs: every comment clicked, with the sidebar open and hidden, three rounds: 132 of 132 right, at most 0.1 seconds, no box in the preview.
+- **Tests, only related ones:** all passed in the last rounds.
+
+## PDF Compare: one bold box around the chosen comment (2026-12-31)
+
+Status: **Complete locally; owner review pending.** Based on `200fdae`. Asked for by the owner after step D: the highlight should be easier to see, like the dashed box after a click in the PDF, and it felt inconsistent.
+
+- **Why it felt so:** after a click in a PDF the viewer draws a black dashed box of its own; from the list there was only our thin green line. That box also stayed on the comment clicked before when another one was chosen in the list, so two looked chosen. Choosing itself was right in 44 of 44 tries (every comment of two PDFs of the owner, from the list and by clicking).
+- **Now** the same box for both ways: black and white dashes on the comment's edge, where the viewer draws its own, and a green ring around it. It lights up briefly when a comment is chosen, unless animations are off in Windows.
+- **Always one box:** the viewer drops its own only for a click, so it is given one on the grey edge beside the pages, without moving the mouse or taking the keyboard, and only after the user has clicked in that PDF. Not when the page is scrolled sideways: there may be paper at the edge. Only the active document has a box; it is there again when one comes back to it, as in the owner's design.
+- **Clicks:** also between the marked lines of a comment and on its whole box, with Shift or Ctrl, and slow or slightly shaky ones (up to 5 pixels). The viewer took all of these for the comment, the sidebar didn't.
+- **Tests, only related ones:** all passed in the last rounds except one, once: linked scrolling not ready after 30 seconds with four groups at the same time. Repeated 15 times under load: passed. The log showed the viewer itself starting up to 12 seconds late, no hang. New: a picture test that the viewer's box goes and only one is left.
+- **Seen in the real window** on the owner's second monitor with copies of the owner's two PDFs (deleted afterwards).
+
 ## PDF Compare, step D: click in the PDF, and the design on a real screen (2026-12-31)
 
 Status: **Step D complete locally; owner review pending.** Based on `b58878e`. Step E (rename box) and then the full test set are left.
