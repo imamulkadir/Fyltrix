@@ -285,11 +285,14 @@ public sealed partial class FolderView : Grid, ILookChanged
 
         var box = new FrameworkElementFactory(typeof(TextBox));
         box.SetValue(FrameworkElement.TagProperty, "rename");
+        box.SetValue(FrameworkElement.CursorProperty, Cursors.IBeam);
+        box.SetValue(FrameworkElement.ForceCursorProperty, true); // also over the selected part, where WPF shows an arrow
         box.SetValue(Control.PaddingProperty, new Thickness(2, 0, 2, 0));
         box.SetValue(FrameworkElement.MarginProperty, new Thickness(-3, -2, 0, -2));
         box.SetBinding(TextBox.TextProperty, new Binding(nameof(FileItem.EditName)) { Mode = BindingMode.TwoWay, UpdateSourceTrigger = UpdateSourceTrigger.PropertyChanged });
         box.SetBinding(UIElement.VisibilityProperty, new Binding(nameof(FileItem.IsEditing)) { Converter = new BoolToVisibility() });
         box.AddHandler(UIElement.PreviewKeyDownEvent, new KeyEventHandler(OnRenameKey));
+        box.AddHandler(UIElement.MouseRightButtonDownEvent, new MouseButtonEventHandler(OnRenameRightDown));
         box.AddHandler(UIElement.LostKeyboardFocusEvent, new KeyboardFocusChangedEventHandler(OnRenameLostFocus));
         cell.AppendChild(box);
 
@@ -1358,7 +1361,7 @@ public sealed partial class FolderView : Grid, ILookChanged
     {
         CancelMarquee();
         var src = e.OriginalSource as DependencyObject;
-        if (IsChrome(src)) return;
+        if (IsChrome(src) || VisualTree.FindAncestor<TextBox>(src) != null) return;
         SelectForRightClick(ItemAt(src, e.GetPosition(List)));
     }
 
@@ -1372,7 +1375,8 @@ public sealed partial class FolderView : Grid, ILookChanged
 
     private void OnRightUp(object sender, MouseButtonEventArgs e)
     {
-        if (IsChrome(e.OriginalSource as DependencyObject)) return;
+        var src = e.OriginalSource as DependencyObject;
+        if (IsChrome(src) || VisualTree.FindAncestor<TextBox>(src) != null) return; // a name being typed has the menu for text
         e.Handled = true;
         ShowContextMenu(null);
     }

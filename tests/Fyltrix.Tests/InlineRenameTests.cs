@@ -162,6 +162,85 @@ public class InlineRenameTests
         Assert.True(File.Exists(t["data/free.txt"]));
     });
 
+    /// <summary>The right mouse button on something, down and up, as Windows sends them.</summary>
+    private static void RightClick(UIElement on)
+    {
+        foreach (var e in new[] { Mouse.PreviewMouseDownEvent, Mouse.MouseDownEvent, Mouse.PreviewMouseUpEvent, Mouse.MouseUpEvent })
+            on.RaiseEvent(new MouseButtonEventArgs(Mouse.PrimaryDevice, 0, MouseButton.Right) { RoutedEvent = e });
+        Sta.DoEvents(80);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(96)]
+    public void A_right_click_in_the_name_is_about_the_text_and_elsewhere_about_the_file(int tiles) => WithWindow((t, w) =>
+    {
+        var opened = new List<object?>();
+        bool watching = true;                                            // class handlers can't be taken away again
+        EventManager.RegisterClassHandler(typeof(ContextMenu), ContextMenu.OpenedEvent, new RoutedEventHandler((s, _) => { if (watching) opened.Add(((ContextMenu)s).PlacementTarget); }));
+        try
+        {
+            var view = w.View!;
+            var box = Edit(w, t, "a.txt", "renamed.txt");
+            box.Select(2, 3);
+            var inside = VisualTree.FindDescendants<FrameworkElement>(box).Last(); // where the letters are
+            RightClick(inside);
+            Assert.DoesNotContain(view.List, opened);                    // no Open, Delete, ... over the name
+            Assert.True(view.IsRenaming);
+            Assert.Equal(("renamed.txt", 2, 3), (box.Text, box.SelectionStart, box.SelectionLength));
+            Assert.Equal("a.txt", Assert.Single(view.SelectedItems).Name);
+
+            var asked = (ContextMenuEventArgs)System.Runtime.CompilerServices.RuntimeHelpers.GetUninitializedObject(typeof(ContextMenuEventArgs));
+            asked.RoutedEvent = FrameworkElement.ContextMenuOpeningEvent; // what WPF raises next
+            box.RaiseEvent(asked);
+            Sta.DoEvents(80);
+            Assert.True(asked.Handled);
+            Assert.Same(box, Assert.Single(opened));
+            Assert.True(view.IsRenaming);
+            Press(box, Key.Escape);
+            Sta.DoEvents(80);
+
+            opened.Clear();
+            RightClick(Row(w, "b.txt"));                                 // not in a name: the file's menu, as before
+            Assert.Same(view.List, Assert.Single(opened));
+        }
+        finally { watching = false; }
+    }, tiles);
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(96)]
+    public void The_pointer_over_the_name_is_the_one_for_text(int tiles) => WithWindow((t, w) =>
+    {
+        var box = Edit(w, t, "a.txt", "renamed.txt");
+        box.SelectAll();
+        var ask = new QueryCursorEventArgs(Mouse.PrimaryDevice, 0) { RoutedEvent = Mouse.QueryCursorEvent };
+        VisualTree.FindDescendants<FrameworkElement>(box).Last().RaiseEvent(ask);
+        Assert.Same(Cursors.IBeam, ask.Cursor);
+    }, tiles);
+
+    [Fact]
+    public void Undo_in_the_name_never_brings_back_another_files_name() => WithWindow((t, w) =>
+    {
+        foreach (var name in new[] { "a.txt", "b.txt", "a.txt" })
+        {
+            var view = w.View!;
+            view.SelectPaths(new[] { t["data/" + name] });
+            w.HandleFileShortcut(Key.F2, false, false);
+            Sta.WaitUntil(() => view.RenameBox is { IsVisible: true }, "name box");
+            Sta.DoEvents(50);
+            var box = view.RenameBox!;
+            Assert.False(box.CanUndo);
+            box.SelectedText = "typed";
+            Assert.Equal("typed.txt", box.Text);
+            Assert.True(box.Undo());
+            Assert.Equal(name, box.Text);
+            Assert.Equal(name, view.Items.Single(i => i.IsEditing).EditName);
+            Press(box, Key.Escape);
+            Sta.DoEvents(50);
+        }
+    });
+
     [Fact]
     public void Another_program_renames_but_a_dialog_or_the_boxs_own_menu_does_not() => WithWindow((t, w) =>
     {

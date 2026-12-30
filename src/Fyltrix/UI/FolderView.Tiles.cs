@@ -160,12 +160,15 @@ public sealed partial class FolderView
         nameCell.AppendChild(text);
         var box = new FrameworkElementFactory(typeof(TextBox));
         box.SetValue(FrameworkElement.TagProperty, "rename");
+        box.SetValue(FrameworkElement.CursorProperty, Cursors.IBeam);
+        box.SetValue(FrameworkElement.ForceCursorProperty, true);
         box.SetValue(TextBox.TextAlignmentProperty, TextAlignment.Center);
         box.SetValue(TextBox.TextWrappingProperty, TextWrapping.Wrap);
         box.SetValue(Control.PaddingProperty, new Thickness(1, 0, 1, 0));
         box.SetBinding(TextBox.TextProperty, new Binding(nameof(FileItem.EditName)) { Mode = BindingMode.TwoWay, UpdateSourceTrigger = UpdateSourceTrigger.PropertyChanged });
         box.SetBinding(UIElement.VisibilityProperty, new Binding(nameof(FileItem.IsEditing)) { Converter = new BoolToVisibility() });
         box.AddHandler(UIElement.PreviewKeyDownEvent, new KeyEventHandler(OnRenameKey));
+        box.AddHandler(UIElement.MouseRightButtonDownEvent, new MouseButtonEventHandler(OnRenameRightDown));
         box.AddHandler(UIElement.LostKeyboardFocusEvent, new KeyboardFocusChangedEventHandler(OnRenameLostFocus));
         nameCell.AppendChild(box);
         // drives (This PC): the usage bar under the name (free space and totals in the tooltip)

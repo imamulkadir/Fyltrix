@@ -10,13 +10,16 @@ The release workflow uses that exact section as the GitHub release notes.
 
 - Comparing two PDFs: the comments of both are in a sidebar beside them, which never covers a page. Drag its edge to resize it, or hide it with the Comments button.
 - One line per comment, by page, with a search. Click a line to go to the comment, or click a comment in the PDF to see it in the sidebar.
-- The chosen comment is shown in full below the list, with its replies: select and copy its text, go to the next or previous one, or jump back to it.
+- The chosen comment is shown in full below the list, with its replies: select and copy its text, or go to the next or previous one. Click it again in the list to go back to it in the PDF.
 - The chosen comment has a bold dashed box, the same from the list and after a click in the PDF. It stays, and moves with the page.
 - Swapping the two PDFs keeps their page, zoom, search and chosen comment.
 - What is active while comparing is green in every theme.
+- The right-click menu of text boxes also has Undo and Delete.
 
 ### Fixed
 
+- Renaming in the list: a right-click in the name opens the menu for text (Undo, Cut, Copy, Paste, Delete, Select all) and the rename goes on. Before, it ended and the file's menu opened.
+- Renaming in the list: the pointer is the one for text everywhere in the name.
 - With sidebar icons in the theme's colour, Home follows the colour, too.
 - Comparing two PDFs: linked scrolling is ready much sooner when you open a comparison right after closing another.
 - Choosing a comment right after a PDF was opened finds it more reliably.

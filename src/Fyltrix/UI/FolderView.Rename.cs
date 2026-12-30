@@ -113,6 +113,13 @@ public sealed partial class FolderView
         }
     }
 
+    /// <summary>Stays in the box: the row under it would take the keyboard, and with it end the rename before the text menu opens.</summary>
+    private void OnRenameRightDown(object sender, MouseButtonEventArgs e)
+    {
+        e.Handled = true;
+        if (sender is TextBox { IsKeyboardFocusWithin: false } box) box.Focus();
+    }
+
     private void OnRenameLostFocus(object sender, KeyboardFocusChangedEventArgs e)
     {
         // a box the list has replaced meanwhile, or the box while its rename is under way, has nothing to say
@@ -167,6 +174,7 @@ public sealed partial class FolderView
                 else if (edit.Box == null) { _host.SetStatus($"'{edit.Item.Name}' could not be shown, so it was not renamed."); CancelRename(); }
                 return;
             }
+            if (!ReferenceEquals(edit.Box, box)) { box.IsUndoEnabled = false; box.IsUndoEnabled = true; } // rows are used again: nothing of another file's name comes back
             edit.Box = box;
             box.Focus();
             Keyboard.Focus(box);

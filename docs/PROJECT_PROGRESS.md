@@ -1,5 +1,21 @@
 # Installation and update infrastructure progress
 
+## Rename box, and two buttons less in Compare (2026-12-31)
+
+Status: **Complete locally; owner review pending.** Based on `99768d7`. Last step of the Compare redesign and rename specification.
+
+- **Compare:** "Jump to annotation" and "Copy" are gone from the comment details (owner's wish). Clicking the chosen comment again in the list, or Enter there, goes back to it in the PDF. Its text can still be selected and copied with Ctrl+C or the right-click menu.
+- **Right-click in a name being typed** opened the file's menu. Two causes: the list opened its own menu for every right-click, and the press also reached the file's row, which took the keyboard and so ended the rename. Both now leave the name box alone (`FolderView.cs`, `FolderView.Rename.cs`); the menu for text opens, and text, selection and rename stay. In Details and thumbnails.
+- **Pointer:** the one for text everywhere in the name, also over the selected part.
+- **Menu for text** (`TextMenu.cs`, every text box): Undo and Delete are new. Delete only with a selection. Read-only text has neither.
+- **Undo in a name** starts fresh with each rename, because the list uses its rows again for other files.
+- Enter, Esc, clicks elsewhere, invalid names and switching tabs or programs already worked as specified and are unchanged.
+- **Full test set, once:** app 1,095 of 1,100; updater 136, packaging 39, installer 10, release 14, all passed. The five:
+  - Compare window 50 pixels off centre (`MonitorPlacementTests`): known on this PC, also with older code.
+  - Keyboard in the thumbnail grid (`Thousands_of_files...`) and linked PDF scrolling (`Native_pdfs_synchronize_both...`): repeated 5 times each on this code and on `99768d7`; both fail now and then on both (grid 2 and 1 times, scrolling 1 and 2 times).
+  - Two in `LargeFolderTests`: after sorting, only one file was still selected. Not seen again in 13 repeats on this code and 13 on `99768d7`. **Cause unknown**; the code for sorting and selecting wasn't changed.
+- **Not checked:** a real mouse on a real screen (events were raised in off-screen windows).
+
 ## PDF Compare: the box and clicks went to the wrong window (2026-12-31)
 
 Status: **Complete locally; owner review pending.** Based on `200fdae`, together with the entry below. Reported by the owner: jumping between PDF and list wasn't reliable, and the box appeared in the preview of the main window instead of in Compare.

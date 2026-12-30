@@ -127,7 +127,7 @@ public class CompareSidebarTests
     {
         w.Sidebar[0].Choose(w.Sidebar[0].Listed[1]); Sta.DoEvents(100);
         var d = w.Sidebar[0].Details;
-        foreach (var b in new[] { ByTip(w, "Show both files rendered next to each other"), ByTip(w, "Swap left and right"), w.CommentsButton, w.Sidebar.CollapseButton, w.Sidebar.Tabs[0], w.Sidebar.Tabs[1], ByTip(w, "Choose a different file"), d.Previous, d.Next, d.Jump, d.Copy })
+        foreach (var b in new[] { ByTip(w, "Show both files rendered next to each other"), ByTip(w, "Swap left and right"), w.CommentsButton, w.Sidebar.CollapseButton, w.Sidebar.Tabs[0], w.Sidebar.Tabs[1], ByTip(w, "Choose a different file"), d.Previous, d.Next })
         {
             Assert.True(b.Focusable && b.IsTabStop && b.FocusVisualStyle != null, b.ToolTip?.ToString());
             var name = System.Windows.Automation.Peers.UIElementAutomationPeer.CreatePeerForElement(b).GetName();

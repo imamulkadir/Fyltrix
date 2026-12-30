@@ -7,7 +7,7 @@ using Fyltrix.UI;
 
 namespace Fyltrix.Tests;
 
-/// <summary>The chosen comment in Compare's sidebar. The clipboard is replaced: the user's is never touched.</summary>
+/// <summary>The chosen comment in Compare's sidebar. Nothing is put on the clipboard: tests only ask whether it could be.</summary>
 [Collection("UI")]
 public class CompareCommentDetailsTests
 {
@@ -43,43 +43,28 @@ public class CompareCommentDetailsTests
         d.Show(new PdfComment(3, "Underline", "", "Only text", null) { Id = "bare" }); Sta.DoEvents(30);
         lines = Lines(d);
         Assert.Contains("Underline", lines);                             // instead of an author
-        Assert.Equal(new[] { "Underline", "Jump to annotation", "Copy" }, lines.Where(l => l.Any(char.IsLetter)));
+        Assert.Equal(new[] { "Underline" }, lines.Where(l => l.Any(char.IsLetter)));
         d.Show(new PdfComment(3, "Highlight", "A", "", null) { Id = "silent", Replies = new[] { Reply("", "an answer") } }); Sta.DoEvents(30);
         Assert.Equal("an answer", Assert.Single(d.Texts).Text);
-        Assert.False(d.Copy.IsEnabled);                                  // no text of its own
         d.Show(null);
         Assert.False(d.IsVisible);
     });
 
     [Fact]
-    public void Text_is_selected_and_copied_as_text_and_Copy_takes_the_whole_comment() => With((d, w) =>
+    public void Text_is_selected_and_copied_as_text() => With((d, w) =>
     {
-        var clipboard = new List<string>(); var saved = CompareCommentDetails.PutOnClipboard;
-        try
-        {
-            CompareCommentDetails.PutOnClipboard = clipboard.Add;
-            d.Show(Full); Sta.DoEvents(30);
-            Assert.All(d.Texts, t => { Assert.True(t.IsReadOnly && t.Focusable && t.TextWrapping == TextWrapping.Wrap); Assert.Null(t.ContextMenu); }); // the text menu is Fyltrix's for every text box
-            var text = d.Texts[0];
-            text.Select(12, 9);
-            Assert.Equal("strongest", text.SelectedText);
-            Assert.True(ApplicationCommands.Copy.CanExecute(null, text));   // Ctrl+C: what is selected
-            Assert.False(ApplicationCommands.Cut.CanExecute(null, text));
-            Assert.False(ApplicationCommands.Copy.CanExecute(null, d.Texts[1]));
-            ApplicationCommands.SelectAll.Execute(null, d.Texts[1]);
-            Assert.Equal(Full.Replies[0].Text, d.Texts[1].SelectedText);
-            d.Show(Full);                                                // chosen again: the selection stays
-            Assert.Equal("strongest", text.SelectedText);
-
-            Click(d.Copy);
-            Assert.Equal(new[] { Full.Text }, clipboard);                // everything, line breaks as they are
-            Assert.Contains("Copied", Lines(d.Copy));
-            Sta.WaitUntil(() => Lines(d.Copy).Contains("Copy"), "back to Copy", 5000);
-            CompareCommentDetails.PutOnClipboard = _ => throw new System.Runtime.InteropServices.COMException("busy");
-            Click(d.Copy);
-            Assert.Contains("Clipboard is busy", Lines(d.Copy));
-        }
-        finally { CompareCommentDetails.PutOnClipboard = saved; }
+        d.Show(Full); Sta.DoEvents(30);
+        Assert.All(d.Texts, t => { Assert.True(t.IsReadOnly && t.Focusable && t.TextWrapping == TextWrapping.Wrap); Assert.Null(t.ContextMenu); }); // the text menu is Fyltrix's for every text box
+        var text = d.Texts[0];
+        text.Select(12, 9);
+        Assert.Equal("strongest", text.SelectedText);
+        Assert.True(ApplicationCommands.Copy.CanExecute(null, text));   // Ctrl+C: what is selected
+        Assert.False(ApplicationCommands.Cut.CanExecute(null, text));
+        Assert.False(ApplicationCommands.Copy.CanExecute(null, d.Texts[1]));
+        ApplicationCommands.SelectAll.Execute(null, d.Texts[1]);
+        Assert.Equal(Full.Replies[0].Text, d.Texts[1].SelectedText);
+        d.Show(Full);                                                   // chosen again: the selection stays
+        Assert.Equal("strongest", text.SelectedText);
     });
 
     [Fact]
@@ -88,7 +73,7 @@ public class CompareCommentDetailsTests
         d.MaxHeight = 220;
         d.Show(new PdfComment(1, "Highlight", new string('W', 300), string.Join("\n", Enumerable.Range(0, 400).Select(i => $"Line {i} of a very long comment")), DateTime.Now) { Id = "long" }); Sta.DoEvents(50);
         Assert.InRange(d.ActualHeight, 100, 220);
-        foreach (var b in new[] { d.Jump, d.Copy, d.Previous, d.Next })
+        foreach (var b in new[] { d.Previous, d.Next })
         {
             var at = b.TransformToAncestor(d).TransformBounds(new Rect(b.RenderSize));
             Assert.True(at.Top >= 0 && at.Bottom <= d.ActualHeight + .5 && at.Left >= 0 && at.Right <= d.ActualWidth + .5, $"{b.ToolTip}: {at}");
@@ -106,7 +91,6 @@ public class CompareCommentDetailsTests
         var parts = VisualTree.FindDescendants<TextBlock>(d).Where(t => t.IsVisible && t.Text.Length > 0 && t.TransformToAncestor(d).Transform(new Point()).Y < 30).Concat<FrameworkElement>(new[] { d.Previous, d.Next })
             .Select(e => (e, At: e.TransformToAncestor(d).TransformBounds(new Rect(e.RenderSize)))).Where(p => p.e is Button || VisualTree.FindAncestor<Button>(p.e) == null).OrderBy(p => p.At.Left).ToList();
         for (int i = 1; i < parts.Count; i++) Assert.True(parts[i].At.Left >= parts[i - 1].At.Right - .5, $"{parts[i - 1].At} {parts[i].At}");
-        Assert.Equal(d.Jump.TransformToAncestor(d).Transform(new Point()).Y, d.Copy.TransformToAncestor(d).Transform(new Point()).Y); // side by side
         Sta.Render(w, "details-narrow");
     });
 
@@ -128,7 +112,7 @@ public class CompareCommentDetailsTests
     });
 
     [Fact]
-    public void Previous_next_and_jump_work_among_the_listed_comments() => CompareSidebarTests.With((w, t) =>
+    public void Previous_and_next_work_among_the_listed_comments_and_choosing_again_goes_back() => CompareSidebarTests.With((w, t) =>
     {
         w.Sidebar.Show(1);
         var list = w.Sidebar[1]; var d = list.Details;
@@ -154,7 +138,7 @@ public class CompareCommentDetailsTests
         int asked = 0; w.RightComments.CommentRequested += _ => asked++;
         d.Texts[0].Select(0, 7); Sta.DoEvents(30);
         Assert.Equal(0, asked);                                          // selecting text goes nowhere
-        Click(d.Jump);
+        list.Choose(list.Selected!);                                     // once more in the list: back to it
         Assert.Equal(1, asked);
         Sta.WaitUntil(() => w.RightCommentsFlyout.RevealTask.IsCompleted && w.RightCommentsFlyout.LastReveal != null, "shown in the PDF", 30000);
         Assert.Equal(w.RightCommentsFlyout.LocationNote, d.Note);

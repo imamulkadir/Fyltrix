@@ -78,7 +78,6 @@ internal sealed class CompareCommentList : DockPanel
 
         // ---------- the chosen comment ----------
         SetDock(Details, Dock.Bottom); Children.Add(Details);
-        Details.Jump.Click += (_, _) => { if (Selected is { } now) Choose(now); };
         Details.Previous.Click += (_, _) => Step(-1);
         Details.Next.Click += (_, _) => Step(1);
         SizeChanged += (_, _) => Details.MaxHeight = Math.Max(150, ActualHeight * 0.55);

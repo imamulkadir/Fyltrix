@@ -66,14 +66,17 @@ public class TextMenuTests
             Close(m);
             return state;
         }
-        // Cut, Copy, Paste, Select all
-        Assert.Equal(new[] { true, true, true, true }, Shown(() => box.Select(0, 3)));
-        Assert.Equal(new[] { false, false, true, true }, Shown(() => box.Select(2, 0)));
-        Assert.Equal(new[] { true, true, false, true }, Shown(() => { clipboard = false; box.SelectAll(); }));
-        Assert.Equal(new[] { false, false, true, true }, Shown(() => { clipboard = true; box.Text = ""; }));
+        void NothingToUndo() { box.IsUndoEnabled = false; box.IsUndoEnabled = true; }
+        // Undo, Cut, Copy, Paste, Delete, Select all
+        Assert.Equal(new[] { false, true, true, true, true, true }, Shown(() => { NothingToUndo(); box.Select(0, 3); }));
+        Assert.Equal(new[] { false, false, false, true, false, true }, Shown(() => box.Select(2, 0)));
+        Assert.Equal(new[] { false, true, true, false, true, true }, Shown(() => { clipboard = false; box.SelectAll(); }));
+        Assert.Equal(new[] { false, false, false, true, false, true }, Shown(() => { clipboard = true; box.Text = ""; NothingToUndo(); }));
+        Assert.True(Shown(() => box.SelectedText = "typed")[0]);
         box.IsReadOnly = true;
         box.Text = "text";
-        Assert.False(Shown(box.SelectAll)[0]);
+        var readOnly = Shown(box.SelectAll);                             // Cut, Copy, Paste (answered by this test), Select all
+        Assert.Equal((4, false, true, true), (readOnly.Length, readOnly[0], readOnly[1], readOnly[3]));
         box.IsReadOnly = false;
     });
 
@@ -115,6 +118,31 @@ public class TextMenuTests
         Assert.True(w.AddressEditing);
         Close(m);
         Assert.Equal((3, 0), (box.CaretIndex, box.SelectionLength));
+    });
+
+    [Fact]
+    public void Delete_takes_the_selected_text_and_Undo_brings_it_back() => Sta.Run(() =>
+    {
+        var box = new TextBox { Text = "one two three" };
+        var window = new Window { Width = 400, Height = 200, Content = box };
+        Sta.ShowOffscreen(window);
+        try
+        {
+            void Do(string text)
+            {
+                var m = TextMenu.Build(box);
+                Assert.True(Item(m, text).IsEnabled, text);
+                ((RoutedCommand)Item(m, text).Command).Execute(null, box);
+            }
+            Catch(box, () => false); // nothing asks the real clipboard
+            Assert.False(Item(TextMenu.Build(box), "Delete").IsEnabled); // it would take the next letter
+            box.Select(4, 4);
+            Do("Delete");
+            Assert.Equal("one three", box.Text);
+            Do("Undo");
+            Assert.Equal("one two three", box.Text);
+        }
+        finally { window.Close(); }
     });
 
     [Fact]

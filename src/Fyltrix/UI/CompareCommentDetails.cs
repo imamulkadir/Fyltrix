@@ -3,22 +3,18 @@ using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Media;
-using System.Windows.Threading;
 using Fyltrix.Core.Pdf;
 
 namespace Fyltrix.UI;
 
 /// <summary>The chosen comment below the list in Compare's sidebar: who and when, the whole text and its replies as selectable text,
-/// and what can be done with it. Comment text is only ever text: no markup, links or actions.</summary>
+/// and the way to the next one. Comment text is only ever text: no markup, links or actions.</summary>
 internal sealed class CompareCommentDetails : Border
 {
-    private readonly TextBlock _author = new(), _date = new(), _position = new(), _note = new(), _copied;
+    private readonly TextBlock _author = new(), _date = new(), _position = new(), _note = new();
     private readonly StackPanel _body = new();
     private readonly Action? Fit;
     private readonly ScrollViewer _scroll;
-    private readonly DispatcherTimer _copiedTimer = new() { Interval = TimeSpan.FromSeconds(1.6) };
-    internal Button Jump { get; }
-    internal Button Copy { get; }
     internal Button Previous { get; }
     internal Button Next { get; }
     internal PdfComment? Comment { get; private set; }
@@ -26,8 +22,6 @@ internal sealed class CompareCommentDetails : Border
     internal string Note => _note.Text;
     /// <summary>The comment's and its replies' texts, as they are shown.</summary>
     internal IReadOnlyList<TextBox> Texts { get; private set; } = Array.Empty<TextBox>();
-    /// <summary>Puts text on the clipboard; tests replace it.</summary>
-    internal static Action<string> PutOnClipboard = text => Clipboard.SetText(text, TextDataFormat.UnicodeText);
 
     internal CompareCommentDetails()
     {
@@ -64,35 +58,15 @@ internal sealed class CompareCommentDetails : Border
 
         _note.Foreground = Theme.Brush("Fg2"); _note.TextWrapping = TextWrapping.Wrap; _note.Margin = new Thickness(14, 4, 14, 0); _note.TextSized(11.5);
 
-        Jump = new Button { Padding = new Thickness(10, 0, 11, 0), Height = 30, Focusable = true, ToolTip = "Go back to this comment in the PDF" };
-        Copy = new Button { Padding = new Thickness(10, 0, 11, 0), Height = 30, Focusable = true, Margin = new Thickness(6, 0, 0, 0), ToolTip = "Copy the whole text of this comment", BorderBrush = Theme.Brush("Line"), Background = Theme.Brush("Line") };
-        TextBlock Label(Button b, string glyph, string text, string colour)
-        {
-            var icon = Theme.Icon(glyph, 14, colour); var label = new TextBlock { Text = text, Margin = new Thickness(8, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center, Foreground = Theme.Brush(colour) };
-            label.TextSized(13);
-            b.Content = new StackPanel { Orientation = Orientation.Horizontal, Children = { icon, label } };
-            AutomationProperties.SetName(b, text);
-            return label;
-        }
-        var jump = Label(Jump, "\uE1D2", "Jump to annotation", "OnReview"); jump.FontWeight = FontWeights.SemiBold;
-        SizeChanged += (_, _) => jump.Text = ActualWidth is > 0 and < 290 ? "Jump" : "Jump to annotation";
-        _copied = Label(Copy, "\uE8C8", "Copy", "Fg1");
-        foreach (var b in new[] { Previous, Next, Jump, Copy }) CompareWindow.Reachable(b);
-        PaintJump();
-        var buttons = new WrapPanel { Margin = new Thickness(14, 8, 14, 12), Children = { Jump, Copy } };
-        Copy.Click += (_, _) => CopyText();
-        _copiedTimer.Tick += (_, _) => { _copiedTimer.Stop(); _copied.Text = "Copy"; };
+        foreach (var b in new[] { Previous, Next }) CompareWindow.Reachable(b);
 
         _body.Margin = new Thickness(14, 8, 10, 0);
-        _scroll = new ScrollViewer { Content = _body, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled, Focusable = false };
-        // the text gives way when there is little room, never the buttons
+        _scroll = new ScrollViewer { Content = _body, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled, Focusable = false, Margin = new Thickness(0, 0, 0, 12) };
         var layout = new DockPanel { LastChildFill = true };
-        DockPanel.SetDock(head, Dock.Top); DockPanel.SetDock(_note, Dock.Top); DockPanel.SetDock(buttons, Dock.Bottom);
-        layout.Children.Add(head); layout.Children.Add(_note); layout.Children.Add(buttons); layout.Children.Add(_scroll);
+        DockPanel.SetDock(head, Dock.Top); DockPanel.SetDock(_note, Dock.Top);
+        layout.Children.Add(head); layout.Children.Add(_note); layout.Children.Add(_scroll);
         Child = layout;
     }
-
-    internal void PaintJump() => Jump.Background = Jump.BorderBrush = Theme.Brush("Review");
 
     internal void Show(PdfComment? comment)
     {
@@ -122,8 +96,6 @@ internal sealed class CompareCommentDetails : Border
         }
         Texts = texts;
         _scroll.ScrollToTop();
-        _copiedTimer.Stop(); _copied.Text = "Copy";
-        Copy.IsEnabled = comment.Text.Length > 0;
     }
 
     private static void ShowDate(TextBlock into, PdfComment comment, bool year)
@@ -144,14 +116,6 @@ internal sealed class CompareCommentDetails : Border
 
     /// <summary>How exactly the PDF could be moved to the comment; empty when exactly, or not said yet.</summary>
     internal void SetNote(string note) { _note.Text = note; _note.Visibility = note.Length == 0 ? Visibility.Collapsed : Visibility.Visible; }
-
-    private void CopyText()
-    {
-        if (Comment is not { Text.Length: > 0 } comment) return;
-        try { PutOnClipboard(comment.Text); _copied.Text = "Copied"; }
-        catch (System.Runtime.InteropServices.ExternalException) { _copied.Text = "Clipboard is busy"; }
-        _copiedTimer.Stop(); _copiedTimer.Start();
-    }
 
     private static ControlTemplate? _plain;
 

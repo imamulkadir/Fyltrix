@@ -451,7 +451,6 @@ public sealed class CompareWindow : Window, ILookChanged
     {
         Resources.MergedDictionaries[0] = Theme.ReviewLook();
         _sidebar.Show(_sidebar.Active);
-        _sidebar[0].Details.PaintJump(); _sidebar[1].Details.PaintJump();
         ArrangeSidebar();
         ShowMode();
     }
