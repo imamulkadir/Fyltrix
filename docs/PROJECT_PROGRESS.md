@@ -2,21 +2,21 @@
 
 ## Screen check before 0.1.18 (2026-12-30)
 
-Status: **Complete locally; owner review pending, one point open: Win+E.** Based on `99fabd5`. The owner allowed one test with the real mouse and keyboard.
+Status: **Complete; committed by the owner as `57e0f9d`. Win+E left out.** Based on `99fabd5`. The owner allowed one test with the real mouse and keyboard.
 
 - **Folders work.** With the registration switched on in Settings, a folder opened by another program was in Fyltrix, in front, after 0.41 s; with Fyltrix minimized after 0.33 s. A folder opened inside File Explorer came, too. "explorer <folder>" still opened File Explorer. Switching off removed every entry.
-- **Win+E does not work on this computer** (Windows 11 25H2, build 26200). The entry was the same as other file managers write, but Windows went on opening File Explorer, also 25 seconds later. Open: whether File Explorer has to restart first.
+- **Win+E does not work on this computer** (Windows 11 25H2, build 26200). The entry was the same as other file managers write, but Windows went on opening File Explorer, also 25 seconds later and after a restart of File Explorer, which the owner allowed. This way does not work there. **The owner decided to leave Win+E out;** its switch, code and uninstaller part were removed before any release.
 - **Shortcuts of one's own and the keyboard work:** Ctrl+Shift+K chosen in Settings pinned and unpinned a tab; Tab, arrows, Enter and Esc in the tabs and the sidebar.
 - **Deleting in the background works:** 15,000 files, permanently, in 5.4 s; the question came first, the window answered all the time, and Fyltrix had the keyboard again 0.7 s after the end.
 - **Fixed: Install and restart would have refused in every installed copy.** The small start program of an installed copy runs as long as its window, has the same name, and was taken for another window that doesn't answer (`CopyLink.IsLauncher`). It would have cost 0.6 s for each folder opened, too. The earlier update test had started the window directly. Repeated through the start program, with two windows: a successful update and a refused close, both right.
 - **Fixed: no file was selected after a delete** when the folder was read again while the question was open. The list compared items instead of paths.
 - **A mistake of the test:** the first simulated Shift+Del arrived as Del, and the test's own folder went to the real Recycle Bin. Only that folder was taken out again; the test now can't reach the Recycle Bin.
-- **Tests, with windows limited to 1040 x 784:** application 944, updater 136, packaging 39, installer script 10, release scripts 14, all passed.
+- **Tests, with windows limited to 1040 x 784:** application 944, updater 136, packaging 39, installer script 10, release scripts 14, all passed. After Win+E had been removed, again: one PDF comments test failed (finding R12) and passed three times when repeated; all others passed.
 - **Not verified:** undo of a delete from the Recycle Bin on a screen, the uninstaller.
 
 ## Fyltrix as the default file manager (2026-12-30)
 
-Status: **Committed by the owner as `99fabd5`; Win+E is open, see above.** Based on `fed4522`. Roadmap Phase 6. How it works, limits and recovery: [DEFAULT_FILE_MANAGER.md](DEFAULT_FILE_MANAGER.md).
+Status: **Committed by the owner as `99fabd5`; Win+E was removed afterwards, see above.** Based on `fed4522`. Roadmap Phase 6. How it works, limits and recovery: [DEFAULT_FILE_MANAGER.md](DEFAULT_FILE_MANAGER.md).
 
 - **Settings > Navigation > Default file manager** (the owner's decision): one switch for folders from the desktop and other programs, one for Win+E. Both are off at first. Windows' registry is the truth, so there is no new setting in the settings file.
 - **For this user only,** without administrator rights. What was chosen before is kept and put back; a later choice for another program is left alone.

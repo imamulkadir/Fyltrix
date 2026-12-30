@@ -61,11 +61,11 @@ public sealed class App : Application
         // a tab that another window hands over; when it is gone, that window kept it
         MovedTab? moved = null;
         if (trial == null && args is [MovedTab.Argument, var movedFile] && (moved = MovedTab.Read(movedFile)) == null) return;
-        // A folder opened by Windows or another program, or Win+E: an open window takes it.
+        // A folder opened by Windows or another program: an open window takes it.
         if (trial == null && FolderApp.IsRequest(args, out var asked))
         {
             if (Fyltrix.UI.MainWindow.GiveToOpenWindow(asked)) return;
-            args = asked == null ? Array.Empty<string>() : new[] { asked };
+            args = new[] { asked };
         }
         // One-time copy of settings from the former %AppData%\FileLens folder into %AppData%\Fyltrix. Only for a normal start
         // on the default profile: never for update trials (they run on a snapshot) or when a test/hook chose another folder.

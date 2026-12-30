@@ -313,7 +313,7 @@ Make Fyltrix work the way you prefer.
 - IDE configurations.
 - File-creation template management.
 - Search preferences.
-- Optional default file manager: folders from the desktop and other programs, and `Win + E`, each with its own switch. See [details and limits](docs/DEFAULT_FILE_MANAGER.md).
+- Optional default file manager: folders from the desktop and other programs open in Fyltrix. See [details and limits](docs/DEFAULT_FILE_MANAGER.md).
 - Recent and Favourites management.
 - Startup and tab restoration preferences.
 - Template, automation, custom-action, and sharing management alongside the main Settings pages.

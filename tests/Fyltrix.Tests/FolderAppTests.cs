@@ -12,8 +12,6 @@ namespace Fyltrix.Tests;
 [Collection("UI")]
 public sealed class FolderAppTests
 {
-    private const string WinE = @"CLSID\{52205fd8-5dfb-447d-801a-d0b52f2e83e1}\shell\opennewwindow\command";
-
     private sealed class Place : IDisposable
     {
         private readonly string _root = @"Software\Fyltrix.Tests\" + Guid.NewGuid().ToString("N");
@@ -39,19 +37,17 @@ public sealed class FolderAppTests
         if (another)
         {
             p.Set(@"Directory\shell", "", "openinother"); p.Set(@"Directory\shell\openinother\command", "", "other.exe"); p.Set(@"Drive\shell", "", "none"); p.Set(@"Directory\Background\shell\x", "", "y");
-            p.Set(WinE, "", "other.exe"); p.Set(WinE, "DelegateExecute", "{1}");
         }
-        var before = p.All(); Assert.False(app.OpensFolders); Assert.False(app.OpensWinE);
-        app.SetFolders(true); Assert.True(app.OpensFolders); Assert.False(app.OpensWinE); app.SetWinE(true); Assert.True(app.OpensWinE);
+        var before = p.All(); Assert.False(app.OpensFolders);
+        app.SetFolders(true); Assert.True(app.OpensFolders);
         foreach (var kind in new[] { "Directory", "Drive" })
         {
             Assert.Equal("Fyltrix.Open", p.Get($@"{kind}\shell")); Assert.Equal("\"C:\\Program Files\\Fyltrix\\Fyltrix.exe\" --open \"%1\"", p.Get($@"{kind}\shell\Fyltrix.Open\command"));
         }
-        Assert.Equal("\"C:\\Program Files\\Fyltrix\\Fyltrix.exe\" --open", p.Get(WinE)); Assert.Equal("", p.Get(WinE, "DelegateExecute"));
-        app.SetFolders(true); app.SetWinE(true); // twice must not forget what was there first
-        app.SetWinE(false); Assert.True(app.OpensFolders); app.SetFolders(false);
+        app.SetFolders(true); // twice must not forget what was there first
+        app.SetFolders(false);
         Assert.Equal(before, p.All());
-        app.SetFolders(false); app.SetWinE(false); Assert.Equal(before, p.All());
+        app.SetFolders(false); Assert.Equal(before, p.All());
     }
 
     [Fact]
@@ -66,14 +62,14 @@ public sealed class FolderAppTests
     public void A_moved_copy_takes_its_entries_along_and_another_copy_keeps_them()
     {
         using var t = new TempDir(); using var p = new Place(); var there = t.File("one/Fyltrix.exe", ""); var here = t.File("two/Fyltrix.exe", "");
-        p.App(there).SetFolders(true); p.App(there).SetWinE(true); var app = p.App(here);
+        p.App(there).SetFolders(true); var app = p.App(here);
         Assert.Equal(there, app.OtherCopy); Assert.False(app.Repair()); Assert.True(p.App(there).OpensFolders);
-        File.Delete(there); Assert.True(app.Repair()); Assert.True(app.OpensFolders); Assert.True(app.OpensWinE); Assert.Null(app.OtherCopy);
-        app.SetFolders(false); app.SetWinE(false); Assert.Empty(p.All()); Assert.False(app.Repair()); Assert.Empty(p.All());
+        File.Delete(there); Assert.True(app.Repair()); Assert.True(app.OpensFolders); Assert.Null(app.OtherCopy);
+        app.SetFolders(false); Assert.Empty(p.All()); Assert.False(app.Repair()); Assert.Empty(p.All());
     }
 
     [Theory]
-    [InlineData(new[] { "--open" }, true, null)] [InlineData(new[] { "--open", "" }, true, null)] [InlineData(new[] { "--open", "C:\"" }, true, @"C:\")]
+    [InlineData(new[] { "--open" }, false, null)] [InlineData(new[] { "--open", "" }, false, null)] [InlineData(new[] { "--open", "C:\"" }, true, @"C:\")]
     [InlineData(new[] { "--open", @"D:\a b" }, true, @"D:\a b")] [InlineData(new[] { "--open", @"\\srv\share" }, true, @"\\srv\share")] [InlineData(new[] { @"D:\a" }, false, null)] [InlineData(new string[0], false, null)]
     public void What_Windows_passes_is_understood(string[] args, bool request, string? folder)
     {
@@ -90,14 +86,13 @@ public sealed class FolderAppTests
             var asked = new List<string>(); long used = 1;
             using var second = CopyLink.Listen(other, q => { asked.Add(q); return Task.FromResult((JsonSerializer.Serialize(new MainWindow.OpenAnswer(true, used)), (Action?)null)); });
             CopyLink.OthersForTest = () => [other, number, int.MaxValue - 23]; // the last one doesn't answer, like an older version
-            bool Give(string? folder) { var give = Task.Run(() => MainWindow.GiveToOpenWindow(folder)); Sta.WaitUntil(() => give.IsCompleted, "given"); Sta.DoEvents(100); return give.Result; }
+            bool Give(string folder) { var give = Task.Run(() => MainWindow.GiveToOpenWindow(folder)); Sta.WaitUntil(() => give.IsCompleted, "given"); Sta.DoEvents(100); return give.Result; }
             try
             {
                 w.AnswerOtherCopies(number); int tabs = w.TabCountForTest;
                 Assert.True(Give(t["wanted"])); Sta.WaitUntil(() => w.View!.CurrentPath == t["wanted"], "opened"); Assert.Equal(tabs + 1, w.TabCountForTest); Assert.Equal(new[] { "open?" }, asked);
                 w.OpenNewTab(); Assert.True(Give(t["wanted"])); Assert.Equal(t["wanted"], w.View!.CurrentPath); Assert.Equal(tabs + 2, w.TabCountForTest); // shown again, not a second time
-                Assert.True(Give(null)); Sta.WaitUntil(() => w.View!.CurrentPath == t["start"], "Win+E"); Assert.Equal(tabs + 3, w.TabCountForTest);
-                w.IsEnabled = false; asked.Clear(); Assert.True(Give(t["wanted"])); Assert.Equal(2, asked.Count); Assert.Equal(tabs + 3, w.TabCountForTest); w.IsEnabled = true; // a question is open there
+                w.IsEnabled = false; asked.Clear(); Assert.True(Give(t["wanted"])); Assert.Equal(2, asked.Count); Assert.Equal(tabs + 2, w.TabCountForTest); w.IsEnabled = true; // a question is open there
                 used = long.MaxValue; asked.Clear(); Assert.True(Give(t["wanted"])); Assert.Equal(2, asked.Count);
                 CopyLink.OthersForTest = () => [number]; Assert.False(Give(t["gone"])); CopyLink.OthersForTest = () => []; Assert.False(Give(t["wanted"]));
             }
@@ -127,13 +122,12 @@ public sealed class FolderAppTests
             {
                 var page = w.OpenSettings("Navigation"); Assert.False(page.FolderAppCheck.IsEnabled); page.Close(); // nothing to change in a test or trial
                 w.FolderApp = app; page = w.OpenSettings("Navigation"); Sta.DoEvents(100); Assert.True(page.FolderAppCheck.IsEnabled); Assert.False(page.FolderAppCheck.IsChecked);
-                page.FolderAppCheck.IsChecked = true; page.WinECheck.IsChecked = true; Sta.DoEvents(150); Assert.Equal(2, page.UnsavedChanges.Count); Assert.Empty(p.All()); // only shown so far
+                page.FolderAppCheck.IsChecked = true; Sta.DoEvents(150); Assert.Single(page.UnsavedChanges); Assert.Empty(p.All()); // only shown so far
                 page.FolderAppCheck.BringIntoView(); Sta.DoEvents(50); Sta.Render(w, "settings-default-file-manager");
                 page.StartupFolderBox.Text = t["missing"]; Assert.False(page.TrySave()); Assert.Empty(p.All()); // not while something else is wrong
-                page.StartupFolderBox.Text = "Desktop"; Assert.True(page.TrySave()); Assert.True(app.OpensFolders); Assert.True(app.OpensWinE);
-                page.Close(); page = w.OpenSettings("Navigation"); Assert.True(page.FolderAppCheck.IsChecked); Assert.True(page.WinECheck.IsChecked); Assert.Empty(page.UnsavedChanges);
-                page.WinECheck.IsChecked = false; Assert.True(page.TrySave()); Assert.True(app.OpensFolders); Assert.False(app.OpensWinE);
-                page.Close(); page = w.OpenSettings("Navigation"); page.ResetPage("Navigation"); Assert.False(page.FolderAppCheck.IsChecked); Assert.True(page.TrySave()); Assert.Empty(p.All());
+                page.StartupFolderBox.Text = "Desktop"; Assert.True(page.TrySave()); Assert.True(app.OpensFolders);
+                page.Close(); page = w.OpenSettings("Navigation"); Assert.True(page.FolderAppCheck.IsChecked); Assert.Empty(page.UnsavedChanges);
+                page.ResetPage("Navigation"); Assert.False(page.FolderAppCheck.IsChecked); Assert.True(page.TrySave()); Assert.Empty(p.All());
             }
             finally { if (w.SettingsTab is { } s) s.CloseWithoutAsking = true; w.Close(); }
         });
@@ -144,6 +138,6 @@ public sealed class FolderAppTests
     {
         var repo = AppContext.BaseDirectory; while (repo != null && !File.Exists(Path.Combine(repo, "packaging", "installer", "Fyltrix.iss"))) repo = Path.GetDirectoryName(repo.TrimEnd('\\'));
         var script = File.ReadAllText(Path.Combine(repo!, "packaging", "installer", "Fyltrix.iss"));
-        foreach (var name in new[] { FolderApp.Verb, "'Fyltrix.Before'", "'Fyltrix.BeforeDelegate'", "'DelegateExecute'", @"CLSID\{52205fd8-5dfb-447d-801a-d0b52f2e83e1}", @"\shell\opennewwindow\command", "GiveFoldersBack('Directory')", "GiveFoldersBack('Drive')" }) Assert.Contains(name, script);
+        foreach (var name in new[] { FolderApp.Verb, "'Fyltrix.Before'", "GiveFoldersBack('Directory')", "GiveFoldersBack('Drive')" }) Assert.Contains(name, script);
     }
 }

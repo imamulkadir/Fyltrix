@@ -6,8 +6,8 @@ using Fyltrix.Core;
 
 namespace Fyltrix.UI;
 
-/// <summary>A folder that Windows or another program opens, and Win+E, come to a window that is already open, as a new tab. Only when
-/// there is none a new one starts.</summary>
+/// <summary>A folder that Windows or another program opens comes to a window that is already open, as a new tab. Only when there is none
+/// a new one starts.</summary>
 public sealed partial class MainWindow
 {
     private const string CanOpenQuestion = "open?", OpenRequest = "open ";
@@ -18,16 +18,16 @@ public sealed partial class MainWindow
 
     internal sealed record OpenAnswer(bool Can, long LastUsed);
 
-    /// <summary>Before anything of a window is loaded: gives the folder (null for Win+E) to the window used last. False when a new
+    /// <summary>Before anything of a window is loaded: gives the folder to the window used last. False when a new
     /// window has to start.</summary>
-    internal static bool GiveToOpenWindow(string? folder)
+    internal static bool GiveToOpenWindow(string folder)
     {
         var patience = TimeSpan.FromMilliseconds(600); // an older or stuck copy must not keep the user waiting
         var answers = CopyLink.Others().Select(p => (Process: p, Answer: CopyLink.AskAsync(p, CanOpenQuestion, patience))).ToList();
         foreach (var (process, _) in answers.Select(a => (a.Process, State: ReadAnswer(a.Answer.GetAwaiter().GetResult()))).Where(a => a.State is { Can: true }).OrderByDescending(a => a.State!.LastUsed))
         {
             AllowSetForegroundWindow(process); // Windows lets only the program the user has just started come to the front
-            if (ReadAnswer(CopyLink.AskAsync(process, OpenRequest + JsonSerializer.Serialize(folder ?? "")).GetAwaiter().GetResult()) is { Can: true }) return true;
+            if (ReadAnswer(CopyLink.AskAsync(process, OpenRequest + JsonSerializer.Serialize(folder)).GetAwaiter().GetResult()) is { Can: true }) return true;
         }
         return false;
     }
@@ -45,21 +45,17 @@ public sealed partial class MainWindow
         if (question == CanOpenQuestion) return (JsonSerializer.Serialize(new OpenAnswer(can, _lastUsed)), null);
         if (!question.StartsWith(OpenRequest, StringComparison.Ordinal)) return null;
         string folder = "";
-        try { folder = JsonSerializer.Deserialize<string>(question[OpenRequest.Length..]) ?? ""; } catch (JsonException) { can = false; }
-        can &= folder.Length == 0 || Directory.Exists(folder);
+        try { folder = JsonSerializer.Deserialize<string>(question[OpenRequest.Length..]) ?? ""; } catch (JsonException) { }
+        can &= Directory.Exists(folder);
         return (JsonSerializer.Serialize(new OpenAnswer(can, _lastUsed)), can ? () => Dispatcher.BeginInvoke(() => OpenedByWindows(folder)) : null);
     }
 
     internal void OpenedByWindows(string folder)
     {
         if (_windowClosed) return;
-        if (folder.Length == 0) AddTab(StartupFolder(), activate: true);
-        else
-        {
-            var path = FolderView.NormalizePath(folder);
-            if (OpenAlready(path) is { } open) ActivateTab(open);
-            else AddTab(path, activate: true);
-        }
+        var path = FolderView.NormalizePath(folder);
+        if (OpenAlready(path) is { } open) ActivateTab(open);
+        else AddTab(path, activate: true);
         ComeForward();
         View?.FocusList();
     }

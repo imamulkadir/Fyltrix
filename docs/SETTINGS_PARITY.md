@@ -11,7 +11,7 @@ only where they are shown changed. Nothing was removed, renamed or given another
 | Views | Default view, view per folder, sorting; Reset buttons act at once | Same; "Reset the view of ..." follows the folder tab used last | `FolderViewTests` |
 | Context menu | Actions, IDEs, New menu, restore default | Same; file types are now merged with the list on disk, so changes in Manage templates are kept | `ContextMenuTests` |
 | Toolbar | Labels, buttons, extra buttons and their order, restore default | Same | `ApplicationDefaultsTests`, `ToolbarBehaviorTests` |
-| Navigation, new after 0.1.17 | – | Default file manager: folders, Win+E. Kept in the Windows registry, not in the settings file | `FolderAppTests` |
+| Navigation, new after 0.1.17 | – | Default file manager for folders. Kept in the Windows registry, not in the settings file | `FolderAppTests` |
 | Search | Subfolders, what it finds, filter while typing | Same; new after 0.1.17: instant search and its folders | `SettingsTabTests` (all settings survive) |
 | Advanced | Archives as folders, scripts, safety limits, FFmpeg | Same; limits are still checked | `SettingsTabTests` |
 | Updates | Mode, check now, cancel download, release notes | Same | `UpdateNotificationTests`, `AutomaticDownloadTests`, `InstallOnExitTests` |
