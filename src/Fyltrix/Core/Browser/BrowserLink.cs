@@ -80,13 +80,14 @@ internal sealed class BrowserLink(string folder, string program, string root = "
     }
 
     /// <summary>At a start: after an update the program is in another folder, and the add-on may be newer. Another copy that is still
-    /// there keeps its connection.</summary>
+    /// there keeps its connection, except that an installed one takes it over from one that was only tried out.</summary>
     internal bool Follow()
     {
         var connected = Browsers.Where(IsConnected).ToList();
         if (connected.Count == 0) return false;
         var now = ProgramNow();
-        if (now != null && !Same(now, program) && File.Exists(now) && !Same(InstallationOf(now), InstallationOf(program))) return false;
+        bool installedNow = InstallationOf(program) != null && now != null && InstallationOf(now) == null;
+        if (now != null && !Same(now, program) && File.Exists(now) && !installedNow && !Same(InstallationOf(now), InstallationOf(program))) return false;
         foreach (var b in connected) Connect(b);
         return true;
     }

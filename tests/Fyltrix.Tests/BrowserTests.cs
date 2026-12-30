@@ -147,6 +147,7 @@ public sealed class BrowserTests
 
             var updated = new BrowserLink(t["Browser"], t.File("Fyltrix/app-1.0.1/Fyltrix.exe"), root); Assert.True(updated.Follow()); Assert.Contains("app-1.0.1", Json());
             Assert.False(new BrowserLink(t["Browser"], t.File("elsewhere/Fyltrix.exe"), root).Follow()); Assert.Contains("app-1.0.1", Json()); // a copy tried out beside it takes nothing
+            var tried = new BrowserLink(t["Browser"], t["elsewhere/Fyltrix.exe"], root); tried.Connect(chrome); Assert.True(updated.Follow()); Assert.Contains("app-1.0.1", Json()); // the installed one takes it over from a copy that was only tried out
             foreach (var b in BrowserLink.Browsers) { link.Disconnect(b); Assert.False(link.IsConnected(b)); }
             using var left = Registry.CurrentUser.OpenSubKey(root + @"\Google\Chrome\NativeMessagingHosts"); Assert.Equal(["someone.else"], left!.GetSubKeyNames()); Assert.Null(Registry.CurrentUser.OpenSubKey(root + @"\Microsoft\Edge\NativeMessagingHosts"));
         }

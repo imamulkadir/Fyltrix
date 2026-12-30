@@ -1,5 +1,17 @@
 # Installation and update infrastructure progress
 
+## Release 0.1.19 prepared (2026-12-30)
+
+Status: **Prepared locally. The owner commits, runs the Release workflow, tags, uploads and publishes** ([RELEASING.md](RELEASING.md)). Based on `a2d58b5`.
+
+- **Contents:** web folders with playback and downloads, the download manager, the browser add-on, closing during file work, the one-row toolbar, the Home icon. Notes: `CHANGELOG.md`, 0.1.19. `Set-ReleaseVersion.ps1` and `Test-Release.ps1` passed. 0.1.19 is unused online; the latest release is 0.1.18.
+- **Last change before the release:** an installed copy takes over the browser connection from a copy that was only tried out (the owner's Chrome is connected to the local build).
+- **Tests with version 0.1.19 and windows limited to 1040 x 784:** application 1,031 of 1,033, updater 136, packaging 39, installer script 10, release scripts 14. The two depend on the keyboard focus (TextMenuTests.Selection_and_caret…, new among the random ones, and the known ThumbnailGridTests.Thousands_of_files…); both passed 5 of 5 times when repeated, as on the code of 0.1.18. The self-contained application was published and reports 0.1.19.
+- **New tests looked through** for what depends on the computer. The check for Windows' house icon is limited to normal Windows; GitHub uses Windows Server.
+- **Only the Release run on GitHub can check** the start program and the installer; the uninstaller part for browsers (`LeaveBrowser`) is compiled there for the first time.
+- **Settings:** three new: `BrowserClicks`, `BrowserClickTypes`, `BrowserHoldKey`. None renamed or removed. Start program, updater, workflow and signing are unchanged.
+- **The first update with the new button:** from 0.1.18 to 0.1.19 in the installed copy; still to be seen by the owner.
+
 ## The window can close while files are copied or deleted (2026-12-30)
 
 Status: **Complete locally; owner review pending.** Based on `ab93339`. The owner wants it as in File Explorer. Copying stays with Windows; no worker program and no transfer list (decided against on the same day, as was high contrast; cloud storage is put off).
