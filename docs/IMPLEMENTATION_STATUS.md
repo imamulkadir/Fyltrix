@@ -4,6 +4,18 @@ Keep this file current. An agent resuming after context compaction should read i
 
 ## Current state (read first)
 
+### Release 0.1.18 prepared (2026-12-30)
+
+Status: **Prepared locally. The owner commits, runs the Release workflow, tags, uploads and publishes** ([RELEASING.md](RELEASING.md)). Based on `4b8e485`.
+
+- **Contents:** tabs (order, pin, reopen, own window), shortcuts of one's own, tabs and sidebar with the keyboard, delete and undo in the background, one button for updates, very large folders, instant search, Fyltrix as the program for folders. Notes: `CHANGELOG.md`, 0.1.18. `Set-ReleaseVersion.ps1` and `Test-Release.ps1` passed. 0.1.18 is unused online; the latest release is 0.1.17.
+- **Tests with version 0.1.18 and windows limited to 1040 x 784**, as on GitHub's computers: application 942 of 944, updater 136, packaging 39, installer script 10, release scripts 14. The self-contained application was published and reports 0.1.18.
+- **The two failures are timeouts:** `NativePdfCompareTests.Both_panes_use…` (new among the random ones) and `PdfCommentsListTests.Reopening_the_list…`, while three test programs ran at the same time. Both classes then passed 3 of 3 times alone. The code for PDF previews and Compare is unchanged since 0.1.17. If the Release run shows one, run it again.
+- **New tests looked through** for what depends on the computer (menus of Windows, installed programs, screen size, drives, short paths): nothing found.
+- **Only the Release run on GitHub can check:** the start program and the installer. This computer has neither the C++ tools nor Inno Setup. The uninstaller part that gives folders back (`GiveFoldersBack`) is compiled there for the first time; compiling doesn't show that it works.
+- **Settings:** six new: `PinnedTabs`, `TabsAfterUpdate`, `Shortcuts`, `SearchIndex`, `SearchIndexAdded`, `SearchIndexRemoved`. None renamed or removed. Workflow and signing are unchanged.
+- **Good to know:** the update to 0.1.18 still runs with the old window of the installed version, so other Fyltrix windows have to be closed first; the notes say so. Install and restart with the new button is possible from 0.1.18 on.
+
 ### Screen check before 0.1.18 (2026-12-30)
 
 Status: **Complete; committed by the owner as `57e0f9d`. Win+E left out.** Based on `99fabd5`. The owner allowed one test with the real mouse and keyboard.

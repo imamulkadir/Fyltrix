@@ -29,6 +29,7 @@ Build (Release): 0 errors, 4 known warnings (three `CS8602`, one `WFAC010`).
 | `PdfCommentsUiTests.Preview_shows_a_Comments_button…` *(found in Stage 1B)* | Showing the place of a comment did not finish within 30 s, once | 11 of 11 passed on `bff0753`, 11 of 11 with Stage 1B |
 | `PdfAnnotationRevealTests.Every_comment_is_scrolled_into_view…` *(found in Stage 1C)* | The scroll position could not be confirmed, once | 8 of 8 passed on `bff0753`, 8 of 8 with Stage 1C |
 | `MediaUiTests.Avi_plays_in_the_native_media_foundation_player` *(release run of 0.1.15)* | The video did not open within 15 s on the GitHub machine, once | Passed in the re-run and in the run before |
+| `NativePdfCompareTests.Both_panes_use…` *(preparing 0.1.18)* | Access to the native PDF after swapping the sides was not there in time, once | 3 of 3 passed alone; PDF and Compare code unchanged since 0.1.17 |
 
 Commands (repository root):
 

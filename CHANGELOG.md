@@ -6,6 +6,12 @@ The release workflow uses that exact section as the GitHub release notes.
 
 ## [Unreleased]
 
+## [0.1.18] - 2026-12-30
+
+Better tabs, instant search in your own folders, your own shortcuts, and updates with one button.
+
+Updating to this version still uses the old way: close other Fyltrix windows before you install it.
+
 ### Added
 
 - Drag tabs to put them in another order.
