@@ -30,6 +30,7 @@ The release workflow uses that exact section as the GitHub release notes.
 - An update no longer fails because a second Fyltrix window is open.
 - With Fyltrix open more than once, automation rules run in one window only, and closing one window no longer affects shares of another.
 - Sorting while a search is running no longer loses results found after it.
+- After deleting files, the next file is always selected, also when the folder changed while the question was open.
 - Ctrl+Shift+F opens the advanced search, as the menus say.
 - Characters typed with AltGr no longer run a shortcut or switch tabs.
 - Files that were just pasted or dropped are always selected; sometimes they were not.

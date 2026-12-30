@@ -229,6 +229,15 @@ public sealed class UpdateLifecycleTests
     }
 
     [Fact]
+    public void The_start_program_of_an_installed_copy_is_not_another_window()
+    {
+        using var t = new TempDir(); t.File("Fyltrix/UPDATE_PROTOCOL"); t.File("Fyltrix/current.json"); t.File("Fyltrix/app-0.1.18/Fyltrix.exe"); t.File("portable/Fyltrix.exe");
+        Assert.True(CopyLink.IsLauncher(t["Fyltrix/Fyltrix.exe"])); // it waits for its window, and never answers
+        Assert.False(CopyLink.IsLauncher(t["Fyltrix/app-0.1.18/Fyltrix.exe"])); Assert.False(CopyLink.IsLauncher(t["portable/Fyltrix.exe"]));
+        using var own = System.Diagnostics.Process.GetCurrentProcess(); Assert.False(CopyLink.IsLauncher(own));
+    }
+
+    [Fact]
     public void Tabs_of_all_windows_come_together_once_with_pins_first()
     {
         static CopyState State(bool regular, int active, params (string Path, bool Pinned)[] tabs) => new() { Regular = regular, Active = active, Tabs = tabs.Select(x => new KeptTab(x.Path, null, x.Pinned)).ToList() };

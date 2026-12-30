@@ -37,7 +37,7 @@ internal static class ManualUpdateStartupProbe
                             Path.Combine(data, ReleasePolicy.ZipName(info.Version.Text)), publicKey, Path.Combine(root, "staging"), progress, token), http);
                     // Only windows of this layout: a Fyltrix that somebody is using on this computer is left alone.
                     string layout = Directory.GetParent(AppContext.BaseDirectory.TrimEnd(Path.DirectorySeparatorChar))!.FullName + Path.DirectorySeparatorChar;
-                    CopyLink.OthersForTest = () => Process.GetProcessesByName("Fyltrix").Where(p => p.Id != Environment.ProcessId && IsIn(p, layout)).Select(p => p.Id).ToArray();
+                    CopyLink.OthersForTest = () => Process.GetProcessesByName("Fyltrix").Where(p => p.Id != Environment.ProcessId && IsIn(p, layout) && !CopyLink.IsLauncher(p)).Select(p => p.Id).ToArray();
                     window.StartUpdateWorkerForTest = info =>
                     {
                         if (mode == "worker-start-failure") throw new Win32Exception("Injected worker-start refusal.");

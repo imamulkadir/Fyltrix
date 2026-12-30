@@ -59,6 +59,16 @@ public class BackgroundDeleteTests
     private static void Undo(MainWindow w) => w.HandleFileShortcut(Key.Z, true, false);
 
     [Fact]
+    public void The_next_file_is_selected_although_the_list_was_read_again_during_the_question() => WithWindow((t, w, bin) =>
+    {
+        bin.Release.Set();
+        w.ConfirmPermanentDeleteForTest = _ => { var refresh = w.View!.Refresh(); Sta.WaitUntil(() => refresh.IsCompleted, "read again"); return true; };
+        w.View!.SelectPaths([t["data/b.txt"]]); w.HandleFileShortcut(Key.Delete, false, true);
+        Sta.WaitUntil(() => w.DeleteTask.IsCompleted && w.View!.Items.Count == 3, "deleted"); Sta.DoEvents(100);
+        Assert.Equal("c.txt", Assert.Single(w.View!.SelectedItems).Name);
+    });
+
+    [Fact]
     public void The_window_stays_usable_while_files_are_deleted_and_closing_waits() => WithWindow((t, w, bin) =>
     {
         int blocked = 0;

@@ -1317,9 +1317,10 @@ public sealed partial class MainWindow : Window, IFolderHost, ILookChanged
 
         // pick the item to select afterwards (like Explorer)
         var items = view.Items.ToList();
-        int firstIndex = items.IndexOf(sel[0]);
-        var selected = sel.ToHashSet(); // a list would be searched for every item in the folder
-        var remaining = items.Where(i => !selected.Contains(i)).ToList();
+        // by path: the list may have been read again while the question was open, and has other items for the same files then
+        var selected = sel.Select(i => i.FullPath).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        int firstIndex = items.FindIndex(i => selected.Contains(i.FullPath));
+        var remaining = items.Where(i => !selected.Contains(i.FullPath)).ToList();
         string? next = remaining.Count == 0 ? null : remaining[Math.Clamp(firstIndex, 0, remaining.Count - 1)].FullPath;
 
         var paths = sel.Select(s => s.FullPath).ToList();

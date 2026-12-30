@@ -23,9 +23,20 @@ internal static class CopyLink
         if (!string.Equals(Path.GetFileName(Environment.ProcessPath), "Fyltrix.exe", StringComparison.OrdinalIgnoreCase)) return Array.Empty<int>();
         var found = new List<int>();
         foreach (var process in Process.GetProcessesByName("Fyltrix").Concat(Process.GetProcessesByName("FileLens")))
-            using (process) if (process.Id != Environment.ProcessId) found.Add(process.Id);
+            using (process) if (process.Id != Environment.ProcessId && !IsLauncher(process)) found.Add(process.Id);
         return found;
     }
+
+    /// <summary>The small program an installed copy is started with. It has the same name, no window, and stays until the window it
+    /// started has closed: it belongs to that window and can't answer for itself.</summary>
+    internal static bool IsLauncher(Process process)
+    {
+        try { return process.MainModule?.FileName is { } file && IsLauncher(file); }
+        catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException) { return false; } // another user's, or just gone
+    }
+
+    internal static bool IsLauncher(string program) =>
+        Path.GetDirectoryName(program) is { } folder && File.Exists(Path.Combine(folder, "current.json")) && File.Exists(Path.Combine(folder, Launcher.UpdateProtocol.CapabilityFile));
 
     /// <summary>Answers questions until disposed. <paramref name="answer"/> gives the reply, and what to do once it has been sent.</summary>
     internal static IDisposable Listen(int process, Func<string, Task<(string Reply, Action? After)>> answer)

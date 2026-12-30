@@ -22,7 +22,7 @@ Tracks the stages in the [roadmap](FYLTRIX_AGENT_IMPLEMENTATION_ROADMAP.md). The
 | 4B | Performance optimization | Very large folders complete | 2026-12-30 | `dd4f429` |
 | 5A | FTP / SFTP | Approved, not started | – | – |
 | 5B | Cloud storage | Approved, not started | – | – |
-| 6 | Default file manager | Complete locally; owner review pending. A check on a real desktop is open | 2026-12-30 | – |
+| 6 | Default file manager | Folders complete and checked on the owner's desktop. Win+E has no effect on Windows 11 25H2; open | 2026-12-30 | `99fabd5` |
 
 ## Outside the roadmap: the owner's work order of 2026-12-29
 
