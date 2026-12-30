@@ -73,6 +73,21 @@ public class PdfAnnotationRevealTests
     }
 
     [Fact]
+    public void Pages_out_of_view_without_a_position_do_not_hide_the_page_with_the_comment()
+    {
+        var box = new PdfRect(0, 0, 612, 792); var page = new PdfPageGeometry(box, 0);
+        PdfPageGeometry[] pages = [page, page, page]; Rect shown = new(10, 20, 816, 1056), wrong = new(10, 20, 500, 500);
+        Assert.True(NativePdfLocator.PagesMatch(pages, [shown, shown, shown], 2));
+        Assert.True(NativePdfLocator.PagesMatch(pages, [shown, Rect.Empty, Rect.Empty], 1));
+        Assert.True(NativePdfLocator.PagesMatch(pages, [Rect.Empty, shown, Rect.Empty], 0));
+        Assert.False(NativePdfLocator.PagesMatch(pages, [shown, Rect.Empty, shown], 2)); // the page itself has no position yet
+        Assert.False(NativePdfLocator.PagesMatch(pages, [shown, wrong, shown], 1));      // another document's page
+        Assert.False(NativePdfLocator.PagesMatch(pages, [Rect.Empty, Rect.Empty, Rect.Empty], 0));
+        Assert.False(NativePdfLocator.PagesMatch(pages, [shown, shown], 1));
+        Assert.False(NativePdfLocator.PagesMatch(pages, [shown, shown, shown, shown], 1));
+    }
+
+    [Fact]
     public void Every_comment_is_scrolled_into_view_and_the_unzoomed_page_position_is_exact()
     {
         using var t = new TempDir();

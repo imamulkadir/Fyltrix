@@ -41,7 +41,7 @@ internal static class NativePdfLocator
         if (webView == IntPtr.Zero || pages.Count == 0) return;
         _ = NativePdfAccess.OnWorker(() =>
         {
-            try { return FindLayout(webView, pages) != null; }
+            try { return FindLayout(webView, pages, 0) != null; }
             catch (Exception ex) when (ex is ElementNotAvailableException or InvalidOperationException or System.Runtime.InteropServices.COMException or ArgumentException) { return false; }
         });
     }
@@ -64,7 +64,7 @@ internal static class NativePdfLocator
         while (true)
         {
             cancellation.ThrowIfCancellationRequested();
-            layout = FindLayout(webView, pages);
+            layout = FindLayout(webView, pages, page);
             if (layout != null || waited.Elapsed >= LayoutWait) break;
             Thread.Sleep(100);
         }
@@ -142,7 +142,23 @@ internal static class NativePdfLocator
         public Rect PageRect(int page) => Pages[page - 1].Current.BoundingRectangle;
     }
 
-    private static Layout? FindLayout(IntPtr webView, IReadOnlyList<PdfPageGeometry> pages)
+    /// <summary>Whether these regions are the PDF's pages. Windows can report no position for pages out of view; they are no
+    /// contradiction as long as the needed page (0: any) has one.</summary>
+    internal static bool PagesMatch(IReadOnlyList<PdfPageGeometry> pages, IEnumerable<Rect> regions, int page)
+    {
+        int i = 0; bool any = false;
+        foreach (var r in regions)
+        {
+            if (i >= pages.Count) return false;
+            if (r.IsEmpty) { if (++i == page) return false; continue; }
+            if (!PdfAnnotationGeometry.MatchesAspect(pages[i++], r.Width, r.Height, 0.03)) return false;
+            any = true;
+        }
+        return any && i == pages.Count;
+    }
+
+    /// <param name="page">The page whose position is needed; 0 for any.</param>
+    private static Layout? FindLayout(IntPtr webView, IReadOnlyList<PdfPageGeometry> pages, int page)
     {
         var root = AutomationElement.FromHandle(webView);
         var documents = root.FindAll(TreeScope.Subtree, new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.Document));
@@ -152,13 +168,7 @@ internal static class NativePdfLocator
             var groups = candidate.FindAll(TreeScope.Children, new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.Group));
             if (groups.Count != pages.Count) continue;
             var regions = groups.Cast<AutomationElement>().ToArray();
-            bool matches = true;
-            for (int i = 0; i < regions.Length && matches; i++)
-            {
-                var r = regions[i].Current.BoundingRectangle;
-                matches = !r.IsEmpty && PdfAnnotationGeometry.MatchesAspect(pages[i], r.Width, r.Height, 0.03);
-            }
-            if (!matches) continue;
+            if (!PagesMatch(pages, regions.Select(r => r.Current.BoundingRectangle), page)) continue;
             // Its scroller: the nearest enclosing document that scrolls vertically.
             // (A short document that fits entirely isn't vertically scrollable; its nearest scroll-capable document is used.)
             AutomationElement? fallback = null;

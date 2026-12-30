@@ -27,6 +27,7 @@ Web servers as folders, a download manager, and downloads from your browser.
 
 - With Windows icons in the sidebar, Home has its own icon instead of a folder.
 - Comparing two PDFs: clicking a comment while the pages are still moving no longer gets lost.
+- Comments in a PDF are found faster, also right after a comparison was closed, and no longer missed because another page is out of view.
 
 ## [0.1.18] - 2026-12-30
 

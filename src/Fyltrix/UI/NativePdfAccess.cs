@@ -10,7 +10,11 @@ internal sealed class NativePdfAccess : IDisposable
 {
     // UI Automation requires one non-UI thread for all event registration/removal in a process.
     // Keep that apartment alive across document reloads and simultaneous Compare windows.
-    private static readonly Lazy<Dispatcher> Worker = new(() =>
+    private static readonly Lazy<Dispatcher> Worker = new(() => StartWorker("PDF accessibility"));
+    // Finding a comment registers no events, so it has its own thread: releasing the events of a closed
+    // Compare window can take Windows several seconds, and a chosen comment must not wait for that.
+    private static readonly Lazy<Dispatcher> Reader = new(() => StartWorker("PDF comment position"));
+    private static Dispatcher StartWorker(string name)
     {
         Dispatcher? dispatcher = null;
         using var ready = new ManualResetEventSlim();
@@ -19,12 +23,12 @@ internal sealed class NativePdfAccess : IDisposable
             dispatcher = Dispatcher.CurrentDispatcher;
             ready.Set();
             Dispatcher.Run();
-        }) { IsBackground = true, Name = "PDF accessibility" };
+        }) { IsBackground = true, Name = name };
         thread.SetApartmentState(ApartmentState.MTA);
         thread.Start();
         ready.Wait();
         return dispatcher!;
-    });
+    }
     internal Action<string>? Trace; // Optional regression diagnostics; no formatting/work when unset.
     private DispatcherTimer? _startup, _acknowledgement;
     private readonly double[] _desired = { double.NaN, double.NaN }, _inFlight = { double.NaN, double.NaN };
@@ -96,8 +100,8 @@ internal sealed class NativePdfAccess : IDisposable
         Enqueue(Start);
     }
 
-    /// <summary>Runs accessibility work on the shared MTA worker (never on the UI thread).</summary>
-    internal static Task<T> OnWorker<T>(Func<T> work) => Worker.Value.InvokeAsync(work).Task;
+    /// <summary>Runs accessibility reads and scrolling on an MTA thread of their own (never on the UI thread, no event registration).</summary>
+    internal static Task<T> OnWorker<T>(Func<T> work) => Reader.Value.InvokeAsync(work).Task;
 
     /// <summary>After a comment reveal scrolled one side natively: align the other side under the usual sync rules
     /// (the reveal is an explicit navigation, like Go to page).</summary>

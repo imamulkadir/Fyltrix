@@ -4,6 +4,16 @@ Keep this file current. An agent resuming after context compaction should read i
 
 ## Current state (read first)
 
+### Release 0.1.20: comments in PDFs are found at once (2026-12-30)
+
+Status: **Complete locally; owner review pending.** Based on `33b003a`. The version stays 0.1.20; it is not tagged yet.
+
+- **Why:** the manual run 52788165918 on `33b003a` failed on `PdfCommentsUiTests.Preview_shows_a_Comments_button...` ("reveal finished", 30 seconds). `PdfCommentSyncTests`, fixed before, passed there.
+- **Two faults in Fyltrix, both fixed.** (1) Finding a comment shared one thread with the scroll link of Compare. Releasing that link after closing a Compare window took Windows 4 to 6 seconds here, and a comment chosen meanwhile waited. It now has its own thread (`NativePdfAccess.cs`). (2) Windows can report no position for a page out of view. All pages were then refused, and Fyltrix gave up after 8 seconds although the page with the comment had a position (`NativePdfLocator.PagesMatch`, with a new test).
+- **Measured here:** the failed test takes 1.3 seconds instead of 12.5, and the comment is found. All earlier green runs on GitHub needed about 12 seconds, too. What filled the rest of the 30 seconds on GitHub was not recorded; a slower release there is the likely reason.
+- **Tests:** full set on a copy, windows limited to 1040 x 784: application 1,032 of 1,034, updater 136, packaging 39, installer script 10, release scripts 14. All 106 in the part with PDF and preview tests passed; the PDF comment tests also ran four times at once: the test that failed on GitHub passed all four, `PdfCommentsListTests.Reopening_the_list...` (a known random one) failed in one. The two failures of the full set: `DriveUsageRefreshTests.A_volume_arriving...` passed 5 of 5 when repeated; `MonitorPlacementTests.Dialogs_and_tool_windows...` (compare, not maximized) fails every time on this PC now, by 50 pixels, also with the code from before web folders, which passed it earlier. The cause on this PC is not known; it passed in the GitHub run.
+- **Open:** the release of the scroll link itself still takes Windows some seconds. A Compare window opened right after another was closed may get its scroll link later.
+
 ### Release 0.1.20 prepared, superseding the failed v0.1.19 tag (2026-12-30)
 
 Status: **Prepared locally. The owner commits, runs the Release workflow, tags, uploads and publishes** ([RELEASING.md](RELEASING.md)). Based on `79fb1e7`.
