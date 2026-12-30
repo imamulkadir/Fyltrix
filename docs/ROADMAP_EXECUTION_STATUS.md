@@ -16,7 +16,7 @@ Tracks the stages in the [roadmap](FYLTRIX_AGENT_IMPLEMENTATION_ROADMAP.md). The
 | 2B | Advanced tabs, without renaming (owner's choice) | Order, pinning, reopening complete (`05f118b`); a tab in its own window complete (`0cf520f`) and checked on the owner's screen | 2026-12-29 | `05f118b`, `0cf520f`, `7052697` |
 | 2C | Custom shortcuts; those of Windows stay fixed (owner's choice) | Complete; committed by the owner | 2026-12-29 | `e3158c0` |
 | 3A | Transfer worker | Owner chose a small part: deleting and undoing in the background. Complete; a check on a screen is open. The separate worker process is not authorized | 2026-12-29 | `11e6137` |
-| 3B | Transfer center | Not authorized for copying and moving. For downloads from web servers a Downloads tab is complete locally | 2026-12-30 | [WEB_FOLDERS.md](WEB_FOLDERS.md) |
+| 3B | Transfer center | Not authorized for copying and moving. For downloads from web servers and browsers a download manager is complete (`db572c0`), the browser add-on complete locally | 2026-12-30 | [WEB_FOLDERS.md](WEB_FOLDERS.md) |
 | 3C | Unified updates | Complete. An update of the installed copy is open (from 0.1.18 on) | 2026-12-30 | `8fee4f5` |
 | 4A | Indexed search | Complete | 2026-12-30 | `fed4522` |
 | 4B | Performance optimization | Very large folders complete | 2026-12-30 | `dd4f429` |

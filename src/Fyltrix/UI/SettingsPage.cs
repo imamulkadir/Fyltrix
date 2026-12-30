@@ -21,6 +21,8 @@ public sealed record SettingsHost(
     public Func<string>? ReadUpdateStatus { get; init; }
     /// <summary>The registration as default file manager; null where it must not be touched.</summary>
     internal FolderApp? FolderApp { get; init; }
+    /// <summary>The connection to the browsers; null where it must not be touched.</summary>
+    internal Core.Browser.BrowserLink? BrowserLink { get; init; }
     /// <summary>What the search index knows; null while there is none.</summary>
     public Func<Core.Search.IndexStatus?>? ReadIndexStatus { get; init; }
     public Action? RebuildIndex { get; init; }
@@ -452,6 +454,8 @@ public sealed partial class SettingsPage : Grid, ITabContent
             s.FilterWhileTyping = live.IsChecked == true;
             return null;
         });
+
+        BuildDownloadsPage(s, host, saves);
 
         // ---------------------------------------------------------------- Advanced: archives, previews, conversion
         var adv = Page("Advanced");

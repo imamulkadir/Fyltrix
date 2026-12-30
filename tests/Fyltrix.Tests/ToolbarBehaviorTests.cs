@@ -376,7 +376,7 @@ public class ToolbarBehaviorTests
                 int folders = w.TabCountForTest;
                 Click(Button(w, "settings"));
                 var page = w.SettingsTab!;
-                Assert.Equal((folders + 1, 10), (w.TabCountForTest, page.Tabs.Items.Count));
+                Assert.Equal((folders + 1, 11), (w.TabCountForTest, page.Tabs.Items.Count));
                 w.OpenSettings(null);
                 Assert.Same(page, w.SettingsTab); // one Settings tab
                 Assert.Equal(folders + 1, w.TabCountForTest);

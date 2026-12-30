@@ -379,7 +379,7 @@ public sealed partial class MainWindow : Window, IFolderHost, ILookChanged
         _toolbarRow.LeftChanged += ShowMoreButton;
         cmd.Children.Add(_toolbarExtras); // commands added in Settings → Toolbar
         Cmd("download", "Download (web folders)", "\uE896", "Download", "Download what is selected to a folder you choose", DownloadSelection, b => { _btnDownload = b; _toolbarRow.Kept = b; });
-        Cmd("downloads", "Download manager (while there are downloads)", LocationIcons.DownloadManager, "", "Download manager", () => OpenDownloads(), b => { _btnDownloads = b; ((StackPanel)b.Content).Children.Add(_downloadBar); });
+        Cmd("downloads", "Download manager", LocationIcons.DownloadManager, "", "Download manager", () => OpenDownloads(), b => { _btnDownloads = b; ((StackPanel)b.Content).Children.Add(_downloadBar); });
         Cmd("sides", "Two folders side by side", "\uE89A", "Two sides", "Two folders side by side", ToggleSides, b => { _btnSides = b; var icon = ((StackPanel)b.Content).Children; icon.RemoveAt(0); icon.Insert(0, SidesIcon()); });
         Cmd("settings", "Settings", "\uE713", "Settings", "Settings", OpenSettings);
         Cmd("preview", "Preview pane", "\uE8A1", "Preview", "Show/hide the preview pane", () => SetPreviewVisible(!Settings.PreviewVisible), b => _btnPreview = b);

@@ -31,12 +31,14 @@ internal static partial class WebFolder
     internal static TimeSpan Timeout { get; set; } = TimeSpan.FromSeconds(15);
 
     /// <summary>No cookies and no sign-in: nothing about the user goes to the server. Redirects never go from https to http.</summary>
-    internal static readonly HttpClient Http = CreateClient();
-    private static HttpClient CreateClient()
+    internal static readonly HttpClient Http = CreateClient(redirects: true);
+    /// <summary>For <see cref="WebSession"/>, which decides itself what goes to another server.</summary>
+    internal static readonly HttpClient WithoutRedirects = CreateClient(redirects: false);
+    private static HttpClient CreateClient(bool redirects)
     {
         var client = new HttpClient(new SocketsHttpHandler
         {
-            ConnectTimeout = TimeSpan.FromSeconds(10), PooledConnectionLifetime = TimeSpan.FromMinutes(5), UseCookies = false, MaxAutomaticRedirections = 5,
+            ConnectTimeout = TimeSpan.FromSeconds(10), PooledConnectionLifetime = TimeSpan.FromMinutes(5), UseCookies = false, AllowAutoRedirect = redirects, MaxAutomaticRedirections = 5,
             SslOptions = { RemoteCertificateValidationCallback = (connection, certificate, _, problems) => Accepts((connection as SslStream)?.TargetHostName ?? "", certificate, problems) },
         }) { Timeout = System.Threading.Timeout.InfiniteTimeSpan };
         client.DefaultRequestHeaders.UserAgent.ParseAdd("Fyltrix");

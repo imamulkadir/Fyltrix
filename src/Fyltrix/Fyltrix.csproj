@@ -70,6 +70,11 @@
 
   <ItemGroup>
     <!-- The preview viewer (HTML/JS + libraries) is embedded in the exe and served to WebView2 in-process. -->
+    <!-- The browser add-on; written to a folder when a browser is connected (BrowserLink). -->
+    <EmbeddedResource Include="BrowserAddOn\*" LogicalName="BrowserAddOn/%(Filename)%(Extension)" />
+    <EmbeddedResource Include="Assets\Fyltrix-16.png" LogicalName="BrowserAddOn/icon16.png" />
+    <EmbeddedResource Include="Assets\Fyltrix-48.png" LogicalName="BrowserAddOn/icon48.png" />
+    <EmbeddedResource Include="Assets\Fyltrix-128.png" LogicalName="BrowserAddOn/icon128.png" />
     <EmbeddedResource Include="Viewer\**\*" LogicalName="Viewer/%(RecursiveDir)%(Filename)%(Extension)" />
     <!-- Minimal, schema-valid Office documents for the New menu (regenerate with tools/OfficeTemplates). -->
     <EmbeddedResource Include="Templates\*" LogicalName="Templates/%(Filename)%(Extension)" />

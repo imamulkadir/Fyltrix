@@ -76,6 +76,7 @@ public sealed partial class MainWindow
             SubscribeUpdateStatus = handler => updateStatusChanged += handler,
             UnsubscribeUpdateStatus = handler => updateStatusChanged -= handler,
             FolderApp = FolderApp,
+            BrowserLink = BrowserLink,
             ReadIndexStatus = () => _nameIndex?.Status(),
             RebuildIndex = () => { _nameIndex?.Rebuild(); IndexChanged?.Invoke(); },
             SubscribeIndex = handler => IndexChanged += handler,

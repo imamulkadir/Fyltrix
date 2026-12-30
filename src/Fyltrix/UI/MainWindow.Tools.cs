@@ -25,6 +25,7 @@ public sealed partial class MainWindow
             Theme.MenuItem("Find duplicate files…", "", () => FindDuplicates(folder != null ? new[] { folder } : Array.Empty<string>())).Id("duplicates"),
             Theme.MenuItem("Folder sizes…", "", () => FolderSizes(folder ?? Environment.GetFolderPath(Environment.SpecialFolder.UserProfile))).Id("folder-sizes"),
             Theme.MenuItem("Compare folders…", "\uE8AB", () => CompareFolders(folder ?? "", "")).Id("folder-compare"),
+            Theme.MenuItem("Download manager", LocationIcons.DownloadManager, () => OpenDownloads(), Keys("Download manager")).Id("download-manager"),
             Theme.MenuItem("Automation…", "\uE945", OpenAutomation).Id("automation"),
             Theme.MenuItem("Active shares…", "\uE72D", OpenShares).Id("shares"),
             Theme.MenuItem("Custom actions…", "\uE945", () => { if (new CustomActionsWindow(this, Settings).ShowDialog() == true) SetStatus("Custom actions saved."); }).Id("custom-actions-manage"),

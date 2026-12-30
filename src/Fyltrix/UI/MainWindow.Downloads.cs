@@ -45,7 +45,7 @@ public sealed partial class MainWindow
         DownloadsTab?.Follow();
         if (_btnDownloads is not { } button) return;
         var jobs = Downloads.Jobs;
-        bool shown = jobs.Count > 0 && !Settings.HiddenToolbarButtons.Contains("downloads", StringComparer.OrdinalIgnoreCase);
+        bool shown = !Settings.HiddenToolbarButtons.Contains("downloads", StringComparer.OrdinalIgnoreCase);
         if (shown != (button.Visibility == Visibility.Visible)) button.Visibility = shown ? Visibility.Visible : Visibility.Collapsed;
         if (!shown) return;
         var open = jobs.Where(j => !j.IsFinished).ToList();
@@ -54,8 +54,8 @@ public sealed partial class MainWindow
         _downloadBar.Visibility = open.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
         _downloadBar.IsIndeterminate = active > 0 && total < 0;
         _downloadBar.Value = total > 0 ? (double)open.Sum(j => j.Done) / total : 0;
-        var text = open.Count == 0 ? failed > 0 ? $"Downloads: {failed} failed" : "Downloads: all finished"
-            : "Downloads: " + string.Join(", ", new[] { (active, "running"), (waiting, "waiting"), (paused, "paused"), (failed, "failed") }.Where(p => p.Item1 > 0).Select(p => $"{p.Item1} {p.Item2}")) + (total > 0 ? $", {_downloadBar.Value:P0}" : "");
+        var text = jobs.Count == 0 ? "Download manager" : open.Count == 0 ? failed > 0 ? $"Downloads: {failed} failed" : "Downloads: all finished"
+            : "Downloads: " + string.Join(", ", new[] { (active, "running"), (waiting, "in queue"), (paused, "paused"), (failed, "failed") }.Where(p => p.Item1 > 0).Select(p => p.Item2 == "in queue" ? $"in queue {p.Item1}" : $"{p.Item1} {p.Item2}")) + (total > 0 ? $", {_downloadBar.Value:P0}" : "");
         if (!Equals(button.ToolTip, text)) { button.ToolTip = text; System.Windows.Automation.AutomationProperties.SetName(button, text); }
         if (button.Content is StackPanel { Children: [TextBlock icon, ..] }) icon.Foreground = Theme.Brush(failed > 0 ? "Danger" : open.Count > 0 ? "Accent" : "Fg1");
     }
@@ -132,7 +132,9 @@ public sealed partial class MainWindow
     private static List<WebEntry> Entries(IEnumerable<FileItem> items) => items.Select(i => new WebEntry(i.FullPath, i.Name, i.IsDirectory, i.Size, i.Modified)).ToList();
 
     /// <summary>Every Download asks where to, once for all that is selected. It suggests the folder chosen last.</summary>
-    private void DownloadTo(IReadOnlyList<WebEntry> sel)
+    private void DownloadTo(IReadOnlyList<WebEntry> sel) { if (PickDownloadFolder(sel) is { } folder) StartDownload(sel, folder); }
+
+    private string? PickDownloadFolder(IReadOnlyList<WebEntry> sel)
     {
         string? folder;
         if (PickDownloadFolderForTest is { } test) folder = test();
@@ -142,17 +144,18 @@ public sealed partial class MainWindow
             var dialog = new Microsoft.Win32.OpenFolderDialog { Title = sel.Count == 1 ? $"Download '{sel[0].Name}' to" : $"Download {sel.Count} items to", InitialDirectory = Directory.Exists(start) ? start : "" };
             folder = dialog.ShowDialog(this) == true ? dialog.FolderName : null;
         }
-        if (folder == null) return;
-        _downloadedTo = folder;
-        StartDownload(sel, folder);
+        if (folder != null) _downloadedTo = folder;
+        return folder;
     }
 
-    private void StartDownload(IReadOnlyList<WebEntry> items, string folder)
+    /// <summary>False when it was called off, or there is nothing to do.</summary>
+    private bool StartDownload(IReadOnlyList<WebEntry> items, string folder, Dictionary<WebEntry, WebSession?>? sessions = null)
     {
-        if (!Directory.Exists(folder)) { SetStatus($"The folder '{folder}' isn't there."); return; }
-        if (ResolveNames(items, folder) is not { } wanted) { SetStatus("Download cancelled."); return; }
-        int added = Downloads.Add(wanted.Keys, folder, e => wanted[e]);
+        if (!Directory.Exists(folder)) { SetStatus($"The folder '{folder}' isn't there."); return false; }
+        if (ResolveNames(items, folder) is not { } wanted) { SetStatus("Download cancelled."); return false; }
+        int added = Downloads.Add(wanted.Keys, folder, e => wanted[e], e => sessions?.GetValueOrDefault(e));
         SetStatus(wanted.Count == 0 ? "Nothing to download." : added == 0 ? "This is being downloaded already." : $"Downloading {(added == 1 ? $"'{wanted.Keys.First().Name}'" : $"{added} items")} to '{FolderView.NameOf(folder)}'.");
+        return wanted.Count > 0;
     }
 
     /// <summary>Asks about names that are there already, before anything starts. The result says for each whether it replaces the old

@@ -3,7 +3,7 @@ using System.Text.Json;
 
 namespace Fyltrix.Core.Web;
 
-/// <summary>A download as it is kept on the disk. No passwords: web folders have none.</summary>
+/// <summary>A download as it is kept on the disk. No passwords and no cookies.</summary>
 internal sealed class SavedDownload
 {
     internal sealed record File(string Url, string Folder, string Name, long Size);
@@ -15,6 +15,7 @@ internal sealed class SavedDownload
     public DateTime Modified { get; set; }
     public string Folder { get; set; } = "";
     public bool Replace { get; set; }
+    public bool FromBrowser { get; set; }
     public DownloadState State { get; set; }
     public string? Error { get; set; }
 

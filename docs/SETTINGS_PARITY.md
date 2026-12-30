@@ -13,6 +13,7 @@ only where they are shown changed. Nothing was removed, renamed or given another
 | Toolbar | Labels, buttons, extra buttons and their order, restore default | Same | `ApplicationDefaultsTests`, `ToolbarBehaviorTests` |
 | Navigation, new after 0.1.17 | – | Default file manager for folders. Kept in the Windows registry, not in the settings file | `FolderAppTests` |
 | Search | Subfolders, what it finds, filter while typing | Same; new after 0.1.17: instant search and its folders | `SettingsTabTests` (all settings survive) |
+| Downloads, new after 0.1.18 | – | Connects browsers (kept in the Windows registry); clicks in the browser, file types, key | `BrowserTests` |
 | Advanced | Archives as folders, scripts, safety limits, FFmpeg | Same; limits are still checked | `SettingsTabTests` |
 | Updates | Mode, check now, cancel download, release notes | Same | `UpdateNotificationTests`, `AutomaticDownloadTests`, `InstallOnExitTests` |
 

@@ -6,7 +6,7 @@ internal enum DownloadState { Queued, Connecting, Downloading, Pausing, Paused, 
 
 /// <summary>One file or one whole folder to be downloaded: a row of the Downloads tab. Its files come one after another, so it never
 /// uses more than one connection. All changes of <see cref="State"/> happen under the manager's lock.</summary>
-internal sealed class DownloadJob(WebEntry source, string folder, bool replace = false)
+internal sealed class DownloadJob(WebEntry source, string folder, bool replace = false, WebSession? session = null)
 {
     private const int MaxDepth = 60, MaxFiles = 200_000;
 
@@ -32,6 +32,9 @@ internal sealed class DownloadJob(WebEntry source, string folder, bool replace =
     internal bool IsActive => State is DownloadState.Connecting or DownloadState.Downloading or DownloadState.Pausing;
     internal bool IsFinished => State is DownloadState.Completed or DownloadState.Failed or DownloadState.Cancelled;
 
+    /// <summary>It came from a browser, whose cookies are only in memory: they are missing after a new start.</summary>
+    internal bool FromBrowser { get; private init; } = session != null;
+
     private readonly WebPartial _partial = new();
     private List<SavedDownload.File>? _left;
     /// <summary>What belongs together is changed and saved under this lock.</summary>
@@ -44,7 +47,7 @@ internal sealed class DownloadJob(WebEntry source, string folder, bool replace =
             var same = _partial.Same;
             return new()
             {
-                Url = Source.Url, Name = Source.Name, IsDirectory = Source.IsDirectory, Size = Source.Size, Modified = Source.Modified, Folder = Folder, Replace = replace, Error = Error,
+                Url = Source.Url, Name = Source.Name, IsDirectory = Source.IsDirectory, Size = Source.Size, Modified = Source.Modified, Folder = Folder, Replace = replace, FromBrowser = FromBrowser, Error = Error,
                 State = State is DownloadState.Paused or DownloadState.Failed ? State : State == DownloadState.Pausing && Then == DownloadState.Paused ? DownloadState.Paused : DownloadState.Queued,
                 Part = _partial.File, PartSize = _partial.Size, PartTag = same?.EntityTag?.Tag, PartModified = _partial.Modified, PartSafe = _partial.Safe, // last: with an older mark the server sends all of it again
                 Target = Source.IsDirectory ? Target : null, Files = Files, FilesDone = FilesDone, Finished = _finished, Total = Total, Made = _made.ToList(), Left = _left?.ToList(),
@@ -54,7 +57,7 @@ internal sealed class DownloadJob(WebEntry source, string folder, bool replace =
 
     internal static DownloadJob From(SavedDownload s)
     {
-        var job = new DownloadJob(new(s.Url, s.Name, s.IsDirectory, s.Size, s.Modified), s.Folder, s.Replace) { State = s.State, Error = s.Error };
+        var job = new DownloadJob(new(s.Url, s.Name, s.IsDirectory, s.Size, s.Modified), s.Folder, s.Replace) { State = s.State, Error = s.Error, FromBrowser = s.FromBrowser };
         if (s.Part != null)
             try
             {
@@ -74,9 +77,15 @@ internal sealed class DownloadJob(WebEntry source, string folder, bool replace =
     /// <summary>Downloads what is still missing. Throws when it can't, or was stopped.</summary>
     internal void Run(CancellationToken cancel, Action received)
     {
+        try { RunNow(cancel, received); }
+        catch (IOException ex) when (FromBrowser && session == null && ex is not WebDownload.DiskFullException) { throw new IOException(ex.Message + " Start it again in the browser.", ex); }
+    }
+
+    private void RunNow(CancellationToken cancel, Action received)
+    {
         if (!Source.IsDirectory)
         {
-            Target = WebDownload.Fetch(Source.Url, Folder, WebDownload.SafeName(Source.Name), long.MaxValue, (got, size) => { Interlocked.Exchange(ref _total, size); Interlocked.Exchange(ref _done, got); received(); }, cancel, _partial, replace);
+            Target = WebDownload.Fetch(Source.Url, Folder, WebDownload.SafeName(Source.Name), long.MaxValue, (got, size) => { Interlocked.Exchange(ref _total, size); Interlocked.Exchange(ref _done, got); received(); }, cancel, _partial, replace, session);
             FilesDone = 1;
             Interlocked.Exchange(ref _done, new FileInfo(Target).Length);
             Interlocked.Exchange(ref _total, Done);
@@ -219,7 +228,7 @@ internal sealed class DownloadManager
 
     /// <summary>Puts them at the end of the queue. The same thing into the same folder isn't downloaded twice at once. Returns how many
     /// are new.</summary>
-    internal int Add(IEnumerable<WebEntry> entries, string folder, Func<WebEntry, bool>? replace = null)
+    internal int Add(IEnumerable<WebEntry> entries, string folder, Func<WebEntry, bool>? replace = null, Func<WebEntry, WebSession?>? session = null)
     {
         int added = 0;
         lock (_gate)
@@ -228,7 +237,7 @@ internal sealed class DownloadManager
             foreach (var e in entries)
             {
                 if (_jobs.Any(j => !j.IsFinished && j.Source.Url == e.Url && string.Equals(j.Folder, folder, StringComparison.OrdinalIgnoreCase))) continue;
-                _jobs.Add(new DownloadJob(e, folder, replace?.Invoke(e) == true));
+                _jobs.Add(new DownloadJob(e, folder, replace?.Invoke(e) == true, session?.Invoke(e)));
                 added++;
             }
             StartNext();

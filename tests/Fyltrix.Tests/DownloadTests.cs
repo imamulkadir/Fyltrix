@@ -118,28 +118,31 @@ public sealed class DownloadTests
             try
             {
                 Button Toolbar() => (Button)w.ToolbarForTest.Single(b => b.Id == "downloads").Element;
-                Assert.Equal(Visibility.Collapsed, Toolbar().Visibility); Assert.Contains(w.PaletteEntries(""), e => e.Title == "Download manager");
-                tabs = w.TabCountForTest; w.DropWeb(All(s), t["to"]); Sta.WaitUntil(() => w.Downloads.Active == 4, "running"); Sta.WaitUntil(() => Toolbar().IsVisible && Toolbar().ToolTip is string tip && tip.StartsWith("Downloads: 4 running, 2 waiting, "), "toolbar");
+                Assert.True(Toolbar().IsVisible); Assert.Equal("Download manager", Toolbar().ToolTip); Assert.Contains(w.PaletteEntries(""), e => e.Title == "Download manager");
+                tabs = w.TabCountForTest; w.DropWeb(All(s), t["to"]); Sta.WaitUntil(() => w.Downloads.Active == 4, "running"); Sta.WaitUntil(() => Toolbar().IsVisible && Toolbar().ToolTip is string tip && tip.StartsWith("Downloads: 4 running, in queue 2, "), "toolbar");
                 Click(Toolbar()); var page = w.DownloadsTab!; Sta.WaitUntil(() => page.IsVisible && page.Rows.Count == 6, "tab"); Assert.Null(w.View);
-                Sta.WaitUntil(() => page.Rows[0].Text.Contains("/s"), "speed"); Assert.Contains(" of 3.8 MB · ", page.Rows[0].Text); Assert.Contains("4 running · 2 waiting", page.Summary); Assert.StartsWith("Waiting", page.Rows[5].Text); Assert.NotEqual(LocationIcons.For(Core.AppSettings.DownloadsFolder).Glyph, w.ActiveTabIcon.Glyph); // not taken for the folder of that name
+                Sta.WaitUntil(() => page.Rows[0].Speed.EndsWith("/s") && page.Rows[0].Added.StartsWith("Remaining "), "speed"); Sta.DoEvents(50); var first = page.Rows[0];
+                Assert.Equal(("3.8 MB", s.Root["http://".Length..], ""), (first.Size, first.Server, first.Files)); Assert.Matches(@"^\d+%$", first.Status); Assert.Equal("4 running · in queue 2", page.Summary); Assert.Equal(("Queued", "", Visibility.Collapsed), (page.Rows[5].Status, page.Rows[5].Speed, page.Rows[5].BarShown)); Assert.StartsWith("Today ", page.Rows[5].Added);
+                Assert.EndsWith("/s", page.TotalSpeed.Text); Assert.Equal(page.ActualWidth / 2, page.TotalSpeed.TranslatePoint(new(page.TotalSpeed.ActualWidth / 2, 0), page).X, 1.5); Assert.Equal(Theme.Brush("Ok").Color, ((System.Windows.Media.SolidColorBrush)page.TotalSpeed.Foreground).Color); // of all, green and in the middle
+                foreach (var (name, value) in new[] { ("Name", first.Name), ("Size", first.Size), ("Speed", first.Speed), ("Added", first.Added) }) { double X(DependencyObject from, string text) => VisualTree.FindDescendants<TextBlock>(from).First(x => x.Text == text).TranslatePoint(new(), page).X; Assert.Equal(X(page, name), X(page.List, value), 1.0); } // below its heading
                 Sta.Render(w, "downloads");
                 w.OpenDownloads(); Assert.Equal(tabs + 1, w.TabCountForTest); // one tab
 
                 // the buttons of the first row, as shown
                 Button Of(int row, string tag) => VisualTree.FindDescendants<Button>(page.List.ItemContainerGenerator.ContainerFromIndex(row)).First(b => Equals(b.Tag, tag));
-                Assert.Equal("Pause", Of(0, "main").ToolTip); Click(Of(0, "main")); Sta.WaitUntil(() => page.Rows[0].Text.StartsWith("Paused"), "paused"); Assert.Equal("Resume", Of(0, "main").ToolTip); Assert.Equal("Cancel", Of(0, "end").ToolTip);
-                Click(Of(1, "end")); Sta.WaitUntil(() => page.Rows[1].Text.StartsWith("Cancelled"), "cancelled"); Assert.Equal("Try again", Of(1, "main").ToolTip); Click(Of(1, "end")); Sta.WaitUntil(() => page.Rows.Count == 5, "removed");
-                Assert.Equal("Pause all", page.Pause.ToolTip); Click(page.Pause); Sta.WaitUntil(() => w.Downloads.Active == 0 && page.Rows.All(r => r.Text.StartsWith("Paused")), "all paused"); Assert.False(page.Pause.IsEnabled);
+                Assert.Equal("Pause", Of(0, "main").ToolTip); Click(Of(0, "main")); Sta.WaitUntil(() => page.Rows[0].Status.StartsWith("Paused"), "paused"); Assert.Equal("Resume", Of(0, "main").ToolTip); Assert.Equal("Cancel", Of(0, "end").ToolTip);
+                Click(Of(1, "end")); Sta.WaitUntil(() => page.Rows[1].Status == "Stopped", "cancelled"); Assert.Equal("Try again", Of(1, "main").ToolTip); Click(Of(1, "end")); Sta.WaitUntil(() => page.Rows.Count == 5, "removed");
+                page.TickAll(true); Assert.Equal("Pause", page.Pause.ToolTip); Click(page.Pause); Sta.WaitUntil(() => w.Downloads.Active == 0 && page.Rows.All(r => r.Status.StartsWith("Paused")), "all paused"); Assert.False(page.Pause.IsEnabled); // all of them are selected
 
                 // the window asks before it stops them; paused ones are only kept
                 int asked = 0; w.CloseChoiceForTest = () => { asked++; return "cancel"; }; Assert.Equal("Wait for downloads to finish, or cancel them.", w.UpdateWorkProblem());
-                s.SlowMs = 25; Click(page.Start); w.Close(); Assert.False(closed); Assert.Equal(1, asked); s.SlowMs = 0; Sta.WaitUntil(() => w.Downloads.Unfinished == 0 && page.Rows.All(r => r.Text.StartsWith("Finished")), "finished", 30000);
+                s.SlowMs = 25; Click(page.Start); w.Close(); Assert.False(closed); Assert.Equal(1, asked); s.SlowMs = 0; Sta.WaitUntil(() => w.Downloads.Unfinished == 0 && page.Rows.All(r => r.Status == "Completed"), "finished", 30000);
                 Assert.Equal("Downloads: all finished", Toolbar().ToolTip); Assert.Equal("Show in folder", Of(0, "main").ToolTip); Assert.Contains("the file stays", (string)Of(0, "end").ToolTip);
 
                 // closing the tab ends nothing; the file is shown in its folder
                 Click(Of(0, "main")); Sta.WaitUntil(() => w.View is { } v && v.CurrentPath == t["to"] && v.SelectedItems.Count == 1 && v.SelectedItems[0].Name == "f000.bin", "in its folder");
                 w.OpenDownloads(); w.CloseTabForTest(tabs); Assert.Null(w.DownloadsTab); Assert.Equal(5, w.Downloads.Jobs.Count); Assert.NotNull(w.View);
-                page = w.OpenDownloads(); Assert.Equal(5, page.Rows.Count); Click(page.Clear); Sta.WaitUntil(() => page.Rows.Count == 0 && !Toolbar().IsVisible, "cleared"); Assert.Equal(5, WebFolderTests.Files(t["to"]).Length);
+                page = w.OpenDownloads(); Assert.Equal(5, page.Rows.Count); Click(page.Clear); Sta.WaitUntil(() => page.Rows.Count == 0 && Equals(Toolbar().ToolTip, "Download manager"), "cleared"); Assert.Equal(5, WebFolderTests.Files(t["to"]).Length);
             }
             finally { w.CloseChoiceForTest = () => "stop"; w.Close(); }
         });
@@ -160,14 +163,16 @@ public sealed class DownloadTests
                     w.DropWeb(All(s), t["to"]); var page = w.OpenDownloads(); Sta.WaitUntil(() => page.Rows.Count == 7 && Count(w.Downloads, DownloadState.Completed) == 2 && w.Downloads.Active == 4, "running");
                     void Tick(params int[] rows) { page.TickAll(false); foreach (var i in rows) VisualTree.FindDescendants<CheckBox>(page.List.ItemContainerGenerator.ContainerFromIndex(i)).Single().IsChecked = true; Assert.Equal(rows.Length, page.Chosen.Count); }
                     DownloadState State(int i) => page.Rows[i].Job.State;
-                    Assert.False(page.Stop.IsEnabled || page.Remove.IsEnabled || page.Delete.IsEnabled); foreach (var b in new[] { page.Start, page.Pause, page.Stop, page.Remove, page.Delete, page.Clear }) { Assert.True(b.IsVisible); Assert.False(string.IsNullOrEmpty((string)b.ToolTip)); Assert.DoesNotContain("\n", System.Windows.Automation.AutomationProperties.GetName(b)); Assert.DoesNotContain(VisualTree.FindDescendants<TextBlock>(b), x => x.Text.Any(char.IsAsciiLetter)); } // icons only, with their names on hover
-                    Assert.False(page.CheckAll.IsChecked);
+                    Button[] top = [page.Start, page.Pause, page.Stop, page.Remove, page.Delete, page.Clear]; Assert.DoesNotContain(top, b => b.IsVisible); Tick(4); Sta.DoEvents(30); Assert.DoesNotContain(top, b => b.IsVisible); // one has its own buttons and the menu
+                    List<string> Menu() => MainWindowUiTests.AllItems(page.BuildMenu()).Where(m => m.IsEnabled).Select(m => (string)m.Header).ToList(); Assert.Equal(["Pause", "Stop", "Remove from list", "Delete file", "Pause all", "Clear finished"], Menu()); Tick(0); Assert.Equal(["Open", "Show in folder", "Remove from list", "Delete file", "Pause all", "Clear finished"], Menu()); Tick(); Assert.Equal(["Pause all", "Clear finished"], Menu());
+                    Tick(4, 5); Sta.DoEvents(30); foreach (var b in top) { Assert.True(b.IsVisible); Assert.False(string.IsNullOrEmpty((string)b.ToolTip)); Assert.DoesNotContain("\n", System.Windows.Automation.AutomationProperties.GetName(b)); Assert.DoesNotContain(VisualTree.FindDescendants<TextBlock>(b), x => x.Text.Any(char.IsAsciiLetter)); } // icons only, with their names on hover
+                    Tick(); Assert.False(page.CheckAll.IsChecked);
 
                     Tick(2, 3, 6); Assert.Null(page.CheckAll.IsChecked); Assert.Equal("3 selected", page.Summary); Assert.True(page.Pause.IsEnabled && page.Stop.IsEnabled && page.Delete.IsEnabled); Assert.False(page.Start.IsEnabled); Assert.Equal("Pause", page.Pause.ToolTip); Sta.Render(w, "downloads-selected");
                     Click(page.Pause); Sta.WaitUntil(() => State(2) == DownloadState.Paused && State(3) == DownloadState.Paused && State(6) == DownloadState.Paused, "paused"); Assert.Equal(DownloadState.Downloading, State(4)); Assert.Equal(3, page.Chosen.Count); // still ticked
                     Sta.WaitUntil(() => page.Start.IsEnabled, "start"); Click(page.Start); Sta.WaitUntil(() => page.Rows[2].Job.IsActive && page.Rows[3].Job.IsActive, "started");
                     Click(page.Stop); Sta.WaitUntil(() => State(2) == DownloadState.Cancelled && State(3) == DownloadState.Cancelled && State(6) == DownloadState.Cancelled, "stopped");
-                    Tick(2); Click(page.Remove); Sta.WaitUntil(() => page.Rows.Count == 6, "removed"); Assert.Equal(DownloadState.Cancelled, State(2)); Assert.Empty(page.Chosen);
+                    Tick(2); MainWindowUiTests.Click(MainWindowUiTests.Item(page.BuildMenu(), "Remove from list")); Sta.WaitUntil(() => page.Rows.Count == 6, "removed"); Assert.Equal(DownloadState.Cancelled, State(2)); Assert.Empty(page.Chosen);
 
                     int asked = 0; w.ConfirmDeleteDownloadsForTest = n => { asked = n; return false; }; Tick(0, 1, 3); Click(page.Delete); Assert.Equal((2, 6), (asked, page.Rows.Count)); Assert.Empty(gone); Assert.True(File.Exists(t["to/f000.bin"]));
                     w.ConfirmDeleteDownloadsForTest = _ => true; Click(page.Delete); Sta.WaitUntil(() => page.Rows.Count == 4 && gone.Count == 1, "deleted"); Assert.Equal("f001.bin", page.Rows[0].Name); Assert.True(File.Exists(t["to/f001.bin"])); Assert.False(File.Exists(t["to/f000.bin"])); // one couldn't be deleted: it stays in the list
@@ -178,6 +183,41 @@ public sealed class DownloadTests
             });
         }
         finally { WebDownload.Discard = before; }
+    }
+
+    [Fact]
+    public void What_is_highlighted_is_ticked_and_can_be_let_go_again_with_the_mouse()
+    {
+        using var t = new TempDir(); using var s = Server(3, 4_000_000, 60); t.File("here/mine.txt"); t.Dir("to");
+        Sta.Run(() =>
+        {
+            var w = MainWindowUiTests.OpenWindow(t, t["here"]); w.Settings.ConfirmCloseTabs = false;
+            try
+            {
+                w.DropWeb(All(s), t["to"]); var page = w.OpenDownloads(); Sta.WaitUntil(() => page.Rows.Count == 3 && page.List.ItemContainerGenerator.ContainerFromIndex(2) != null, "rows"); Sta.DoEvents(200); Assert.Empty(page.Chosen); // opening the tab selects nothing
+                ListBoxItem Item(int i) => (ListBoxItem)page.List.ItemContainerGenerator.ContainerFromIndex(i);
+                void Mouse(UIElement at, RoutedEvent e) => at.RaiseEvent(new System.Windows.Input.MouseButtonEventArgs(System.Windows.Input.Mouse.PrimaryDevice, Environment.TickCount, System.Windows.Input.MouseButton.Left) { RoutedEvent = e });
+                void ClickOn(UIElement on) { var at = on; UIElement inside = on is ListBoxItem row ? VisualTree.FindDescendants<TextBlock>(row).First() : VisualTree.FindDescendant<ScrollViewer>(on)!; void Press(RoutedEvent e) { Mouse(inside, e); } Press(System.Windows.Input.Mouse.PreviewMouseDownEvent); if (at is ListBoxItem i && !i.IsSelected) { page.List.SelectedItems.Clear(); i.IsSelected = true; } Press(System.Windows.Input.Mouse.PreviewMouseUpEvent); } // Windows' own part of a click in between
+                ClickOn(Item(0)); Assert.True(page.Rows[0].Checked); Assert.Equal("1 selected", page.Summary);
+                ClickOn(Item(0)); Assert.Empty(page.Chosen); Assert.False(Item(0).IsSelected); // once more
+                ClickOn(Item(1)); ClickOn(page.List); Assert.Empty(page.Chosen); Assert.Empty(page.List.SelectedItems); // empty space
+                page.Rows[0].Checked = true; page.Rows[2].Checked = true; Assert.True(Item(0).IsSelected && Item(2).IsSelected && !Item(1).IsSelected); page.Rows[0].Checked = false; Assert.False(Item(0).IsSelected); // the boxes do the same, one at a time
+                page.TickAll(true); Assert.Equal(3, page.List.SelectedItems.Count); page.TickAll(false); Assert.Empty(page.List.SelectedItems);
+            }
+            finally { w.CloseChoiceForTest = () => "stop"; w.Close(); }
+        });
+    }
+
+    [Theory]
+    [InlineData(43, "43s")] [InlineData(0.2, "1s")] [InlineData(125, "2m 5s")] [InlineData(3599.6, "59m 59s")] [InlineData(7380, "2h 3m")]
+    public void What_is_left_is_said_shortly(double seconds, string text) => Assert.Equal(text, DownloadRow.Left(seconds));
+
+    [Fact]
+    public void Columns_go_one_after_another_when_there_is_no_room()
+    {
+        var c = new DownloadColumns(); int Shown(double width) { c.Fit(width); return new[] { c.Size, c.Status, c.Speed, c.Added, c.Server }.Count(x => x.Value > 0); }
+        Assert.Equal([5, 4, 3, 2, 1], new[] { 1200.0, 760, 600, 500, 400 }.Select(Shown)); var now = new DateTime(2026, 12, 30, 9, 0, 0);
+        Assert.StartsWith("Today ", DownloadRow.When(now.AddHours(-1), now)); Assert.StartsWith("Yesterday ", DownloadRow.When(now.AddHours(-10), now)); Assert.Equal(now.AddDays(-2).ToString("d"), DownloadRow.When(now.AddDays(-2), now));
     }
 
     // ------------------------------------------------------------------ names that are there already

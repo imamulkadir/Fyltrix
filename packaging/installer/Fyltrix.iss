@@ -371,6 +371,17 @@ begin
   RegDeleteKeyIfEmpty(HKCU, 'Software\Classes\' + Kind);
 end;
 
+{ The browser add-on's way to this copy (BrowserLink.cs). Another copy keeps its own. }
+procedure LeaveBrowser(Vendor: String);
+var Key, Value: String;
+begin
+  Key := 'Software\' + Vendor + '\NativeMessagingHosts\com.fyltrix.downloads';
+  if not RegQueryStringValue(HKCU, Key, 'Program', Value) then Exit;
+  if Pos(Lowercase(ExpandConstant('{app}\')), Lowercase(Value)) <> 1 then Exit;
+  RegDeleteKeyIncludingSubkeys(HKCU, Key);
+  RegDeleteKeyIfEmpty(HKCU, 'Software\' + Vendor + '\NativeMessagingHosts');
+end;
+
 procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
 var I: Integer; Directory, Parent, Inventory: String; Safe: Boolean;
 begin
@@ -379,6 +390,9 @@ begin
     { First, while the program is still there: at no time do folders point to a missing one. }
     GiveFoldersBack('Directory');
     GiveFoldersBack('Drive');
+    LeaveBrowser('Google\Chrome');
+    LeaveBrowser('Microsoft\Edge');
+    LeaveBrowser('Chromium'); { Brave }
   end;
   if CurUninstallStep <> usPostUninstall then Exit;
   Inventory := ExpandConstant('{app}\update-files.ini');

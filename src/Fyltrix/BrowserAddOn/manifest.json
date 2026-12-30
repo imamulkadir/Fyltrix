@@ -1,0 +1,14 @@
+{
+  "manifest_version": 3,
+  "name": "Fyltrix Downloads",
+  "description": "Downloads files with Fyltrix, the file manager on this computer, instead of the browser.",
+  "version": "1.2",
+  "minimum_chrome_version": "116",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAtDrs01MwTHfqwZhyUFxo4mIqJyENABpWrpLjdmH0s6x+lrPe31hfwN3sXou/i0s7bnwUEzGr04hBu+vPDSEGAyd6TBNql/phRk7/QtWxAEr0jLSEwpN1Co/pfdTC0ri13sdBhR9hZXW4VqZwjMDHAs9V6o6bAkzofS2FQd1Ek69/cE6R+F3u34gRThmlAwe68VwcJ+dfH860/lfkXl0fQAXlVYo3q2OqE4f/lzjqXFVcBWV0C66jZKCH9ti+M02kkfPf2Zf5ixy5Z8VI0/Vpkqv7SfBIt2f5gcuTbGGwrOaU6fC+01NhBKAUT1tHVeabwQfPHhCaogxpeLjsXXQRwwIDAQAB",
+  "icons": { "16": "icon16.png", "48": "icon48.png", "128": "icon128.png" },
+  "action": { "default_popup": "popup.html", "default_title": "Fyltrix Downloads", "default_icon": { "16": "icon16.png", "48": "icon48.png" } },
+  "content_scripts": [{ "matches": ["http://*/*", "https://*/*"], "js": ["clicks.js"], "all_frames": true, "run_at": "document_start" }],
+  "background": { "service_worker": "background.js" },
+  "permissions": ["downloads", "nativeMessaging", "cookies", "contextMenus", "storage"],
+  "host_permissions": ["http://*/*", "https://*/*"]
+}

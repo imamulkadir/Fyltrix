@@ -35,7 +35,7 @@ internal static class WebDownload
 
     /// <summary>Copies one file into the folder and returns its path. More than <paramref name="most"/> bytes are refused.
     /// With <paramref name="partial"/> it goes on from there, and what has arrived stays there when it stops.</summary>
-    internal static string Fetch(string url, string folder, string name, long most, Action<long, long>? got, CancellationToken cancel, WebPartial? partial = null, bool replace = false)
+    internal static string Fetch(string url, string folder, string name, long most, Action<long, long>? got, CancellationToken cancel, WebPartial? partial = null, bool replace = false, WebSession? session = null)
     {
         Directory.CreateDirectory(folder);
         var kept = partial ?? new WebPartial();
@@ -76,7 +76,7 @@ internal static class WebDownload
                     {
                         using var request = new HttpRequestMessage(HttpMethod.Get, url);
                         if (file.Position > 0 && kept.Same != null) { request.Headers.Range = new(file.Position, null); request.Headers.IfRange = kept.Same; }
-                        using var response = WebFolder.Http.Send(request, HttpCompletionOption.ResponseHeadersRead, silence.Token);
+                        using var response = WebSession.Send(session, request, silence.Token);
                         if ((int)response.StatusCode is >= 500 or 429 or 408) throw new HttpRequestException(HttpRequestError.Unknown);
                         if (WebFolder.Refused(response) is { } why) throw new IOException(why);
                         if (response.StatusCode != HttpStatusCode.PartialContent || response.Content.Headers.ContentRange?.From != file.Position) { kept.Safe = 0; file.SetLength(0); file.Position = 0; } // from the start

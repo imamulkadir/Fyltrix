@@ -23,6 +23,12 @@ internal sealed class WebServerFixture : IDisposable
     private int _sending;
     internal int MostSending;
     internal volatile int Status;
+    /// <summary>Files are given only with this Cookie header; otherwise the page to sign in.</summary>
+    internal volatile string? NeedsCookie;
+    internal readonly ConcurrentDictionary<string, string> Redirects = new();
+    internal volatile string FileType = "application/octet-stream", FileHeaders = "";
+    /// <summary>The headers of each request, as sent.</summary>
+    internal readonly ConcurrentQueue<(string Path, Dictionary<string, string> Headers)> Seen = new();
     internal string Tag = "\"one\"";
     /// <summary>Waits before each piece of a file.</summary>
     internal volatile int SlowMs;
@@ -77,9 +83,12 @@ internal sealed class WebServerFixture : IDisposable
         while (reader.ReadLine() is { Length: > 0 } h) headers[h[..h.IndexOf(':')]] = h[(h.IndexOf(':') + 1)..].Trim();
         Requests.Enqueue(line + (headers.TryGetValue("Range", out var r) ? " " + r : ""));
         while (Silent && !_stop.IsCancellationRequested) Thread.Sleep(20);
-        var path = Uri.UnescapeDataString(line.Split(' ')[1]);
+        var path = Uri.UnescapeDataString(line.Split(' ')[1].Split('?')[0]);
         void Head(int status, string more) { var b = Encoding.Latin1.GetBytes($"HTTP/1.1 {status} X\r\nConnection: close\r\n{more}\r\n"); stream.Write(b); }
         void Page(string html) { var b = Encoding.UTF8.GetBytes(html); Head(200, $"Content-Type: text/html\r\nContent-Length: {b.Length}\r\n"); stream.Write(b); }
+        Seen.Enqueue((line.Split(' ')[1], headers));
+        if (Redirects.TryGetValue(path, out var elsewhere)) { Head(302, $"Location: {elsewhere}\r\nContent-Length: 0\r\n"); return; }
+        if (NeedsCookie != null && headers.GetValueOrDefault("Cookie") != NeedsCookie) { Page("<title>Sign in</title>"); return; }
         if (Status != 0) { Head(Status, "Content-Length: 0\r\n"); return; }
         if (Pages.TryGetValue(path, out var page)) { Page(page); return; }
         if (Files.TryGetValue(path, out var file))
@@ -91,7 +100,7 @@ internal sealed class WebServerFixture : IDisposable
                 var ends = r!["bytes=".Length..].Split('-');
                 from = long.Parse(ends[0]); if (ends[1].Length > 0) to = Math.Min(to, long.Parse(ends[1]));
             }
-            Head(part ? 206 : 200, $"Content-Type: application/octet-stream\r\nContent-Length: {to - from + 1}\r\nETag: {Tag}\r\nLast-Modified: {Modified:R}\r\n" + (part ? $"Content-Range: bytes {from}-{to}/{file.Length}\r\n" : ""));
+            Head(part ? 206 : 200, $"Content-Type: {FileType}\r\n{FileHeaders}Content-Length: {to - from + 1}\r\nETag: {Tag}\r\nLast-Modified: {Modified:R}\r\n" + (part ? $"Content-Range: bytes {from}-{to}/{file.Length}\r\n" : ""));
             long end = to + 1;
             if (AlwaysBreak == path) return;
             int now = Interlocked.Increment(ref _sending);

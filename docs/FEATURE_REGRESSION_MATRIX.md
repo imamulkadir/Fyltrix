@@ -125,6 +125,7 @@ Not run in Stage 0: `tests/installer/verify_*.py`, building or running Setup, an
 | Archives | `Core/Archives/*` | Auto: `ArchiveTests`, `ArchiveFixtureTests` | – |
 | Web folders | `Core/Web/*`, `.Web.cs` | Auto: `WebFolderTests` with a server on this computer | Manual: on screen, full screen, VLC |
 | Downloads | `Core/Web/Downloads.cs`, `DownloadStore.cs`, `DownloadsPage.cs`, `.Downloads.cs` | Auto: `DownloadTests` | Manual: on screen, several gigabytes, a lost network, in the background |
+| Browser add-on | `Core/Browser/*`, `BrowserAddOn/*`, `.Browser.cs` | Auto: `BrowserTests` | Manual: each browser, on screen, a site with a sign-in |
 | Duplicates, folder sizes, checksums | `Core/Tools/*` | Auto: `DuplicateFinderTests`, `FolderAnalyzerTests`, `FileHasherTests`, `ToolsUiTests` | – |
 | Folder compare and sync | `FolderSync.cs` | Auto: `FolderSyncTests` | Manual: network folder |
 | PDF and image tools | `PdfService.cs`, `ImageService.cs` | Auto: `PdfTests`, `ImageServiceTests` | – |

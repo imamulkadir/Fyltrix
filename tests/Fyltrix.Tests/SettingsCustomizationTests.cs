@@ -308,7 +308,7 @@ public class SettingsCustomizationTests
                 Assert.True(dlg.TrySave());
                 dlg.Close();
                 w.ApplySettings(relist: false);
-                Assert.All(w.ToolbarForTest.Where(b => b.Id != null), b => Assert.Equal(b.Id is "downloads" or "download" ? Visibility.Collapsed : Visibility.Visible, b.Element.Visibility)); // those only while there are downloads, and in a web folder
+                Assert.All(w.ToolbarForTest.Where(b => b.Id != null), b => Assert.Equal(b.Id == "download" ? Visibility.Collapsed : Visibility.Visible, b.Element.Visibility)); // that one only in a web folder
                 Assert.Empty(w.ToolbarExtrasForTest.Children);
             }
             finally { w.Close(); }
@@ -353,7 +353,7 @@ public class SettingsCustomizationTests
             try
             {
                 var dlg = new SettingsPage(w, w.Settings, templates: new List<Core.Templates.FileTemplate>(), host: w.SettingsHostFor());
-                Assert.Equal(new[] { "Appearance", "Navigation", "Sidebar", "Views", "Context menu", "Toolbar", "Shortcuts", "Search", "Advanced", "Updates" },
+                Assert.Equal(new[] { "Appearance", "Navigation", "Sidebar", "Views", "Context menu", "Toolbar", "Shortcuts", "Search", "Downloads", "Advanced", "Updates" },
                     dlg.Tabs.Items.OfType<TabItem>().Select(i => (string)i.Header));
                 Sta.ShowOffscreen(dlg);
                 foreach (var tab in dlg.Tabs.Items.OfType<TabItem>())

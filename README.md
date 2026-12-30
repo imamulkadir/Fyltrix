@@ -114,6 +114,7 @@ Move through your files faster with a familiar, flexible interface.
 - Back, Forward, Up, and address-bar navigation.
 - Quick Access, Favourites, and Recent locations.
 - Open servers that list their files as a web page as folders: browse, play videos without a download, and download files or whole folders, four at a time, with pause and resume ([details](docs/WEB_FOLDERS.md)).
+- Take over downloads from Chrome, Edge and Brave with a browser add-on ([details](docs/BROWSER_ADD_ON.md)).
 - Independent view preferences for individual folders.
 - Details, thumbnail, and icon-based layouts.
 - Remember previously opened tabs and application state.
@@ -528,6 +529,7 @@ Fyltrix is designed around local file management.
 - Automation is optional and disabled by default.
 - LAN sharing requires explicit activation.
 - Update checks communicate with GitHub when enabled or requested.
+- The optional browser add-on gives Fyltrix the address of a download and the cookies of that one site, for that download only; cookies are never saved ([details](docs/BROWSER_ADD_ON.md)).
 - Web folders contact only the servers whose addresses you open, without cookies or sign-in. Unfinished downloads go on at the next start.
 - Recent history and other application preferences can be controlled through Settings.
 

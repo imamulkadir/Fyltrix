@@ -210,6 +210,11 @@ public sealed class AppSettings
     public SearchScope SearchScope { get; set; } = SearchScope.Subfolders;
     /// <summary>File names in the user's own folders are remembered, so that searching them is instant (see Core/Search/NameIndex).</summary>
     public bool SearchIndex { get; set; } = true;
+    /// <summary>The browser add-on: clicks on links to files of these types come to Fyltrix instead of playing in the browser, unless
+    /// this key is held (<see cref="Browser.BrowserOptions"/>).</summary>
+    public bool BrowserClicks { get; set; } = true;
+    public string BrowserClickTypes { get; set; } = Browser.BrowserOptions.DefaultTypes;
+    public string BrowserHoldKey { get; set; } = "Alt";
     /// <summary>Folders to remember besides the user's own and the favourites, and those of them that are left out.</summary>
     public List<string> SearchIndexAdded { get; set; } = new();
     public List<string> SearchIndexRemoved { get; set; } = new();
