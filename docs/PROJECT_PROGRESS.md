@@ -1,5 +1,15 @@
 # Installation and update infrastructure progress
 
+## Release 0.1.20 published (2026-12-30)
+
+Status: **Published by the owner as Latest at 17:41 UTC.** Tag `v0.1.20` at `b45c53e`. 0.1.19 was never published; its contents are in 0.1.20.
+
+- **Runs:** the manual run 52798040600 was green, 1,034 of 1,034 application tests. The tag run 52800845609 failed at first on one test and was green when the owner ran it again, 1,034 of 1,034.
+- **Checked before signing:** checksums and provenance of ZIP and Setup for this tag and commit, ZIP contents, version and notes.
+- **Checked after publication:** six files; manifest and signature are byte for byte the signed ones; the package digests match the manifest; the public check offers 0.1.20 to 0.1.17 and 0.1.18, and reports 0.1.20 as up to date.
+- **Open, first for the next version:** the test that failed (`NativePdfCompareTests.Both_panes...`, linked scrolling not ready after 30 seconds). Likely reason, not proven: a new Compare window waits until Windows has released the scroll link of one closed before. It can delay linked scrolling in the application and fail a release run again.
+- **Open for the owner:** the first update with the new button, from the installed 0.1.18 to 0.1.20.
+
 ## Release 0.1.20: two more tests that depended on luck (2026-12-30)
 
 Status: **Complete locally; owner review pending.** Based on `7409567`. Only tests changed; the version stays 0.1.20 and is not tagged yet.
