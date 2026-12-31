@@ -19,6 +19,7 @@ Comments beside the PDFs you compare, and a better name box when renaming.
 - Swapping the two PDFs keeps their page, zoom, search and chosen comment.
 - What is active while comparing is green in every theme.
 - The right-click menu of text boxes also has Undo and Delete.
+- The Fyltrix icon looks as large as others in the taskbar: a larger, better balanced F, and a thin green edge that shows on a dark taskbar.
 
 ### Fixed
 

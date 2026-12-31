@@ -40,7 +40,7 @@ public class RebrandingTests
         Assert.Equal("FileLens file sharing", ShareFirewall.LegacyRuleName); // only ever renamed, never created
         using var icon = assembly.GetManifestResourceStream("Assets/Fyltrix.ico")!;
         Assert.DoesNotContain("Assets/FileLens.ico", assembly.GetManifestResourceNames());
-        Assert.Equal("C779030A4C8352B3677335D04DEC0E74E6A5F558B626E4DEC91F6436A5E9771D", Convert.ToHexString(SHA256.HashData(icon)));
+        Assert.Equal("233B89531A004E45B0C02F202A635FAF135593E3055AF3F2A27F7368245CDDDE", Convert.ToHexString(SHA256.HashData(icon)));
         using var html = new StreamReader(assembly.GetManifestResourceStream("Viewer/viewer.html")!);
         Assert.Contains("<title>Fyltrix viewer</title>", html.ReadToEnd());
     }

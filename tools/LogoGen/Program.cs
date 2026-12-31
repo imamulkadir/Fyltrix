@@ -5,7 +5,8 @@ using System.Windows.Media;
 using System.Windows.Media.Imaging;
 
 // The Fyltrix logo: an F whose top is a folder with its tab, and whose middle bar is a branch that ends in a point.
-// White and green on a very dark rounded square, drawn on a 64 x 64 grid.
+// White and green on a very dark rounded square with a thin lighter edge, drawn on a 64 x 64 grid.
+// The edge is what makes the square visible on a dark taskbar: without it only the F was seen, and the icon looked small.
 // One definition drives every output, so the SVGs, PNGs and .ico always match.
 
 var outDir = args.Length > 0 ? args[0] : RepoAssets();
@@ -18,26 +19,42 @@ sta.Join();
 static void Generate(string outDir)
 {
 
-const string Dark = "#0C1210", White = "#F2FAF5", Green = "#3FE08A";
-var place = new Matrix(1, 0, 0, 1, -1.7, -1.5); // the F in the middle of the square
+const string Dark = "#0C1210", Edge = "#2F8F5B", White = "#F2FAF5", Green = "#3FE08A";
+const double FLeft = 16.5, FTop = 13, Scale = 1.16;
+// The F fills about two thirds of the width and four fifths of the height. It stands a little right of the middle: its weight is on the left.
+var place = new Matrix(Scale, 0, 0, Scale, 33.6 - 33.75 * Scale, 32.3 - 34.5 * Scale);
+// Small sizes: the stem and the top begin on a whole pixel, or they blur. In doubt a little to the right, because of the F's weight.
+Matrix PlaceFor(int size)
+{
+    if (size > 48) return place;
+    double pixel = 64.0 / size, x = FLeft * Scale + place.OffsetX, y = FTop * Scale + place.OffsetY;
+    return new Matrix(Scale, 0, 0, Scale, place.OffsetX + Math.Round(x / pixel + 0.15) * pixel - x, place.OffsetY + Math.Round(y / pixel) * pixel - y);
+}
 Shape Square() => new("M14,0 H50 A14,14 0 0 1 64,14 V50 A14,14 0 0 1 50,64 H14 A14,14 0 0 1 0,50 V14 A14,14 0 0 1 14,0 Z", Fill: Dark, OnGrid: true);
-Shape Branch(double width) => new("M22,48 A9,8 0 0 1 31,40 H43", Stroke: Green, StrokeWidth: width);
-var folder = new Shape("M16.5,18 A5,5 0 0 1 21.5,13 H28.5 A4,4 0 0 1 31.4,14.25 L34,17 H46 A5,5 0 0 1 51,22 V23 A4,4 0 0 1 47,27 H29.5 A2,2 0 0 0 27.5,29 V49.5 A5.5,5.5 0 0 1 16.5,49.5 Z", Fill: White);
-var point = new Shape("M36,40 A7.5,7.5 0 1 0 51,40 A7.5,7.5 0 1 0 36,40 Z", Fill: Green);
+// Inside the square. One pixel up to 24 px; at 32 px as wide as one pixel after Windows has made 24 of them, which it does for the taskbar.
+Shape EdgeFor(int size)
+{
+    double w = size <= 24 ? 64.0 / size : size <= 48 ? 64.0 / 24 : 1.75, h = w / 2, r = 14 - h;
+    string P(double v) => F(v, "0.###");
+    return new($"M14,{P(h)} H50 A{P(r)},{P(r)} 0 0 1 {P(64 - h)},14 V50 A{P(r)},{P(r)} 0 0 1 50,{P(64 - h)} H14 A{P(r)},{P(r)} 0 0 1 {P(h)},50 V14 A{P(r)},{P(r)} 0 0 1 14,{P(h)} Z", Stroke: Edge, StrokeWidth: w, OnGrid: true);
+}
+Shape Branch(double to) => new($"M22,46.5 A9,9 0 0 1 31,37.5 H{F(to)}", Stroke: Green, StrokeWidth: 9.5);
+var folder = new Shape("M16.5,18 A5,5 0 0 1 21.5,13 H28.5 A4,4 0 0 1 31.4,14.25 L34,17 H46 A5,5 0 0 1 51,22 V23 A4,4 0 0 1 47,27 H29.5 A2,2 0 0 0 27.5,29 V50.5 A5.5,5.5 0 0 1 16.5,50.5 Z", Fill: White);
+var point = new Shape("M34.6,37.5 A6.9,6.9 0 1 0 48.4,37.5 A6.9,6.9 0 1 0 34.6,37.5 Z", Fill: Green);
 
-var shapes = new List<Shape> { Square(), Branch(9.5), folder, point };
-// 24 px and below: the point would only blur, so the branch is a plain, slightly thicker bar
+// 24 px and below: the point would only blur, so the branch is a plain bar
 const int SmallUpTo = 24;
-var smallShapes = new List<Shape> { Square(), Branch(10.5), folder };
+List<Shape> ShapesFor(int size) => size <= SmallUpTo ? [Square(), EdgeFor(size), Branch(42.5), folder] : [Square(), EdgeFor(size), Branch(41), folder, point];
 
-File.WriteAllText(Path.Combine(outDir, "Fyltrix.svg"), Svg(shapes, place));
-File.WriteAllText(Path.Combine(outDir, "Fyltrix-small.svg"), Svg(smallShapes, place));
+File.WriteAllText(Path.Combine(outDir, "Fyltrix.svg"), Svg(ShapesFor(256), place));
+File.WriteAllText(Path.Combine(outDir, "Fyltrix-small.svg"), Svg(ShapesFor(24), PlaceFor(24)));
 
 // ---- PNGs and ICO ----
-var icoSizes = new[] { 16, 20, 24, 32, 40, 48, 64, 96, 128, 256 };
+// 30 and 36: the taskbar at 125 and 150 %
+var icoSizes = new[] { 16, 20, 24, 30, 32, 36, 40, 48, 64, 96, 128, 256 };
 var pngSizes = new[] { 16, 24, 32, 48, 64, 128, 256, 512, 1024 };
 var images = new Dictionary<int, BitmapSource>();
-foreach (var size in icoSizes.Concat(pngSizes).Distinct()) images[size] = Render(size <= SmallUpTo ? smallShapes : shapes, size, place);
+foreach (var size in icoSizes.Concat(pngSizes).Distinct()) images[size] = Render(ShapesFor(size), size, PlaceFor(size));
 foreach (var size in pngSizes)
 {
     using var fs = File.Create(Path.Combine(outDir, $"Fyltrix-{size}.png"));
@@ -57,7 +74,7 @@ static string RepoAssets()
     throw new DirectoryNotFoundException("Run this from the Fyltrix repository, or pass the output folder.");
 }
 
-static string F(double v) => v.ToString("0.##", CultureInfo.InvariantCulture);
+static string F(double v, string format = "0.##") => v.ToString(format, CultureInfo.InvariantCulture);
 
 static string Svg(List<Shape> shapes, Matrix place)
 {
@@ -66,8 +83,8 @@ static string Svg(List<Shape> shapes, Matrix place)
     svg.AppendLine("  <title>Fyltrix</title>");
     foreach (var s in shapes)
     {
-        var paint = s.Fill != null ? $"fill=\"{s.Fill}\"" : $"fill=\"none\" stroke=\"{s.Stroke}\" stroke-width=\"{F(s.StrokeWidth)}\" stroke-linecap=\"round\"";
-        var move = s.OnGrid ? "" : $" transform=\"translate({F(place.OffsetX)} {F(place.OffsetY)})\"";
+        var paint = s.Fill != null ? $"fill=\"{s.Fill}\"" : $"fill=\"none\" stroke=\"{s.Stroke}\" stroke-width=\"{F(s.StrokeWidth, "0.###")}\" stroke-linecap=\"round\"";
+        var move = s.OnGrid ? "" : $" transform=\"translate({F(place.OffsetX)} {F(place.OffsetY)}) scale({F(place.M11)})\"";
         svg.AppendLine($"  <path d=\"{s.Data}\" {paint}{move}/>");
     }
     svg.AppendLine("</svg>");

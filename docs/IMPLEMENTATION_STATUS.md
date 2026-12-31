@@ -4,6 +4,17 @@ Keep this file current. An agent resuming after context compaction should read i
 
 ## Current state (read first)
 
+### Release 0.1.21: the icon looks as large as others in the taskbar (2026-12-31)
+
+Status: **Complete locally; owner review pending.** Based on `eb7f174`, for 0.1.21, which is not tagged yet. Asked for by the owner with a taskbar screenshot; investigation first, then approved.
+
+- **Cause:** the artwork, not a cache or a wrong file: the owner's pin and Start menu shortcut already use the current logo. The square (`#0C1210`) can hardly be told from a dark taskbar (`#232323`), so only the F was seen: 14 x 16 of 24 x 24 pixels, while VS Code, Git and WhatsApp show 24 x 24. The F's branch sat at 64 % of its height, so only a stub of the stem was left below it.
+- **Now** (`tools/LogoGen`, one definition for all files): a thin edge in a darker shade of the brand green (`#2F8F5B`) shows the whole square; the F is 16 % larger, its branch higher and shorter, the stem longer below it, and it stands a little further right because its weight is on the left. Same symbol and colours otherwise.
+- **Small sizes:** stem and top begin on whole pixels. 30 and 36 pixels are new, for the taskbar at 125 and 150 %. At 100 % Windows most likely shrinks the 32-pixel image to 24 (closest match in the screenshot), so its edge is one pixel wide after that.
+- **Identity, launcher, installer, updater and shortcuts are unchanged.** The installed Fyltrix points its own pins and shortcuts to the new logo at its first start after the update (`ShortcutLogo`, since 0.1.16).
+- **Tests:** a new one checks edge, size, place and balance of the F in all 12 sizes, and fails on the old icon. The fingerprint of the approved logo in `RebrandingTests` is the new one. Passed: 63 related app tests, updater 136, packaging 39, installer 10, release 14. The full app set was not repeated for this change of pictures; the Release run on GitHub does that.
+- **Not verified:** the real taskbar, Alt+Tab, and 125 and 150 % scaling. The comparison pictures put the new icon into the owner's screenshot.
+
 ### Release 0.1.21: comments in narrow PDF windows (2026-12-31)
 
 Status: **Complete locally; owner review pending.** Based on `f2bcaab`. The version stays 0.1.21; it is not tagged.
