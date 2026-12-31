@@ -1,5 +1,16 @@
 # Installation and update infrastructure progress
 
+## Release 0.1.21 published (2026-12-31)
+
+Status: **Published by the owner as Latest at 07:41 UTC.** Tag `v0.1.21` at `622c3fa`.
+
+- **Contents:** the redesigned PDF Compare with its comments sidebar, the name box when renaming, the lost-selection fix, comments in narrow and slow PDF windows, and the larger F in the icon. Notes: `CHANGELOG.md`, 0.1.21.
+- **Runs:** the first manual run 52853422486 on `f2bcaab` was red (two tests, a real fault in narrow PDF windows). After the fixes the manual run 52921421510 and the tag run 52923131115, both on `622c3fa`, were green at the first try: 1,110 application, 136 updater, 39 packaging, 10 installer and 14 release tests.
+- **Checked before signing:** checksums and provenance of ZIP and Setup for this tag and commit, ZIP contents, version, the new icon in launcher, application and Setup, and the notes. Signed once.
+- **Checked after publication:** six files; manifest and signature are byte for byte the signed ones; both packages, downloaded publicly, match the manifest; the public check offers 0.1.21 to 0.1.18 and 0.1.20, and reports 0.1.21 as up to date.
+- **The owner's installed copy** is 0.1.20, with 0.1.18 as the previous version, so that update worked.
+- **Open for the owner:** the update to 0.1.21 from inside the application, and the icon of the taskbar pin afterwards. Not checked by anyone: 125 and 150 % scaling, the light theme and a screen reader in Compare.
+
 ## Release 0.1.21: the original logo, only bigger (2026-12-31)
 
 Status: **Complete locally; owner review pending.** Based on `510a227`, for 0.1.21, which is not tagged yet.
