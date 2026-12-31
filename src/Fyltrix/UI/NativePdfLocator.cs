@@ -268,7 +268,9 @@ internal static class NativePdfLocator
     }
 
     /// <param name="page">The page whose position is needed; 0 for any.</param>
-    private static Layout? FindLayout(IntPtr webView, IReadOnlyList<PdfPageGeometry> pages, int page)
+    private static Layout? FindLayout(IntPtr webView, IReadOnlyList<PdfPageGeometry> pages, int page) => NativePdfAccess.Ask(() => LookForLayout(webView, pages, page));
+
+    private static Layout? LookForLayout(IntPtr webView, IReadOnlyList<PdfPageGeometry> pages, int page)
     {
         var root = AutomationElement.FromHandle(webView);
         var documents = root.FindAll(TreeScope.Subtree, new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.Document));

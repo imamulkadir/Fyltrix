@@ -118,6 +118,95 @@ public class NativePdfCompareTests
         });
     }
 
+    /// <summary>While a viewer replaces its document, a question about what is in it can hang for half a minute. It is asked again.</summary>
+    [Fact]
+    public void A_question_the_viewer_never_answers_holds_up_nothing()
+    {
+        using var temp = new TempDir();
+        Pdf(temp["left.pdf"], "Left", 3);
+        Pdf(temp["right.pdf"], "Right", 8);
+        Sta.Run(() =>
+        {
+            var owner = new Window(); Sta.ShowOffscreen(owner);
+            CompareWindow? window = null; using var never = new ManualResetEventSlim(); int asked = 0, hanging = 0;
+            try
+            {
+                NativePdfAccess.AnswerWithin = TimeSpan.FromSeconds(1);
+                NativePdfAccess.BeforeLookingForTest = () => { if (Interlocked.Increment(ref asked) <= 2) { Interlocked.Increment(ref hanging); never.Wait(); } };
+                window = new CompareWindow(owner, temp["left.pdf"], temp["right.pdf"]) { Width = 1000, Height = 700 };
+                Sta.ShowOffscreen(window);
+                Sta.WaitUntil(() => window.SyncScrollCheck.IsEnabled, "scroll link", 20000);
+                Assert.Equal(2, hanging);                                // both still hang, and nobody waits for them
+            }
+            finally
+            {
+                NativePdfAccess.BeforeLookingForTest = null; NativePdfAccess.AnswerWithin = TimeSpan.FromSeconds(3); never.Set();
+                window?.Close(); owner.Close();
+            }
+        });
+    }
+
+    /// <summary>The viewer very rarely loads a PDF and never shows its pages. It is loaded once more, but not when it may ask for a password.</summary>
+    [Fact]
+    public void A_pdf_without_pages_is_loaded_once_more_but_never_one_with_a_password()
+    {
+        using var temp = new TempDir();
+        Pdf(temp["stuck.pdf"], "Stuck", 3); Pdf(temp["other.pdf"], "Other", 3);
+        File.WriteAllText(temp["locked.pdf"], File.ReadAllText(temp["stuck.pdf"]).Replace("/Root 1 0 R", "/Root 1 0 R /Encrypt 9 0 R"));
+        Assert.True(PdfLoadWatch.MayAskForPassword(temp["locked.pdf"])); Assert.False(PdfLoadWatch.MayAskForPassword(temp["stuck.pdf"]));
+        File.WriteAllBytes(temp["long.pdf"], new byte[(1 << 20) - 3].Concat("/Encrypt"u8.ToArray()).ToArray());
+        Assert.True(PdfLoadWatch.MayAskForPassword(temp["long.pdf"])); // across the border of two pieces
+        Sta.Run(() =>
+        {
+            var pane = new PreviewPane(showHeader: false, showPopOut: false); var window = new Window { Width = 700, Height = 700, Content = pane }; int loaded = 0;
+            pane.NativePdfLoaded += (_, _) => loaded++;
+            try
+            {
+                PdfLoadWatch.Every = TimeSpan.FromMilliseconds(100);
+                Sta.ShowOffscreen(window);
+                // a healthy one: the viewer itself is asked
+                pane.Show(temp["other.pdf"], delayMs: 0); Ready(pane, temp["other.pdf"]); Sta.DoEvents(3000);
+                Assert.Equal((1, 0), (loaded, pane.PdfLoad.Reloads));
+                // no pages at first, and pages after loading it again
+                PdfLoadWatch.HasPagesForTest = p => p.PdfLoad.Reloads > 0;
+                pane.Show(temp["stuck.pdf"], delayMs: 0);
+                Sta.WaitUntil(() => loaded == 3, "loaded again", 20000); Sta.DoEvents(1500);
+                Assert.Equal((3, 1), (loaded, pane.PdfLoad.Reloads));
+                // never any pages: once is enough
+                PdfLoadWatch.HasPagesForTest = _ => false;
+                pane.Show(temp["other.pdf"], delayMs: 0);
+                Sta.WaitUntil(() => loaded == 5, "loaded again", 20000); Sta.DoEvents(1500);
+                Assert.Equal((5, 2), (loaded, pane.PdfLoad.Reloads));
+                pane.Show(temp["locked.pdf"], delayMs: 0);
+                Sta.WaitUntil(() => loaded == 6, "locked", 20000); Sta.DoEvents(1500);
+                Assert.Equal((6, 2), (loaded, pane.PdfLoad.Reloads));
+            }
+            finally { PdfLoadWatch.HasPagesForTest = null; PdfLoadWatch.Every = TimeSpan.FromSeconds(2); pane.DisposeWeb(); window.Close(); }
+        });
+    }
+
+    /// <summary>A short page that fits into the viewer needs no scroll bar, like a viewer that is still empty.</summary>
+    [Theory]
+    [InlineData(612, 792, 500, 1000)] [InlineData(792, 300, 900, 800)] [InlineData(200, 100, 700, 700)] [InlineData(612, 792, 1300, 700)]
+    public void A_pdf_that_fits_into_the_viewer_counts_as_shown(int pageWidth, int pageHeight, int width, int height)
+    {
+        using var temp = new TempDir();
+        Pdf(temp["one.pdf"], "One", 1);
+        File.WriteAllText(temp["one.pdf"], File.ReadAllText(temp["one.pdf"]).Replace("[0 0 612 792]", $"[0 0 {pageWidth:000} {pageHeight:000}]"));
+        Sta.Run(() =>
+        {
+            var pane = new PreviewPane(showHeader: false, showPopOut: false); var window = new Window { Width = width, Height = height, Content = pane };
+            try
+            {
+                Sta.ShowOffscreen(window); window.MaxHeight = window.MaxWidth = double.PositiveInfinity;
+                pane.Show(temp["one.pdf"], delayMs: 0); Ready(pane, temp["one.pdf"]);
+                var page = new PdfPageOutline(pane); bool? pages = null;
+                Sta.WaitUntil(() => { var asked = page.HasPagesAsync(); Sta.WaitUntil(() => asked.IsCompleted, "asked", 20000); pages = asked.Result; return pages == true; }, "pages shown", 7000); // sooner than it would be loaded again
+            }
+            finally { pane.DisposeWeb(); window.Close(); }
+        });
+    }
+
     /// <summary>Signing accessibility events on and off could take Windows seconds, also for windows of other apps; the next
     /// comparison's scroll link waited for that.</summary>
     [Fact]

@@ -90,6 +90,8 @@ public sealed class PreviewPane : Grid, ILookChanged
     internal WebView2 Web => _web;
     internal bool IsReady => _ready;
     internal event EventHandler? NativePdfLoaded;
+    private PdfLoadWatch? _pdfLoad;
+    internal PdfLoadWatch PdfLoad => _pdfLoad ??= new PdfLoadWatch(this);
     internal bool HasNativePdfInput => _hostInputEnabled && _currentKind == PreviewKind.Pdf;
     /// <summary>The native PDF viewer is showing <see cref="CurrentPath"/> (so its page layout can be read).</summary>
     internal bool ShowsNativePdf => _ready && !_failed && _currentKind == PreviewKind.Pdf && _currentPath != null && _web.Visibility == Visibility.Visible;
@@ -486,7 +488,10 @@ public sealed class PreviewPane : Grid, ILookChanged
                     LogEngine("preview page failed to load: " + e.WebErrorStatus, KindName(_currentKind));
                 if (ReportsScroll && e.IsSuccess) OnScrollPageLoaded(core);
                 if (e.IsSuccess && _currentKind == PreviewKind.Pdf && _currentPath != null && SameUrl(core.Source, PreviewUrls.FileUrl(_currentPath)))
+                {
+                    PdfLoad.Loaded(_currentPath);
                     NativePdfLoaded?.Invoke(this, EventArgs.Empty);
+                }
             };
             core.ContainsFullScreenElementChanged += (_, _) => FullScreenChanged?.Invoke(this, core.ContainsFullScreenElement);
             core.ProcessFailed += (_, e) => OnProcessFailed(engine, e);

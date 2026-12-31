@@ -359,6 +359,54 @@ public class CompareCommentListTests
         }
     });
 
+    /// <summary>The viewer fits a page to its width, but rounds the zoom down: some pixels stay empty beside it, and in a narrow window that is
+    /// more than rounding of the page's own size. Opened at many narrow widths, because each leaves another rest.</summary>
+    [Fact]
+    public void In_narrow_viewers_of_any_width_a_comment_is_outlined_at_its_size()
+    {
+        using var t = new TempDir();
+        PdfCommentsListTests.ManyComments(t, 6, "left.pdf"); PdfCommentsListTests.ManyComments(t, 15, "right.pdf");
+        Sta.Run(() =>
+        {
+            var owner = new Window(); Sta.ShowOffscreen(owner);
+            var wrong = new List<string>(); int looked = 0;
+            try
+            {
+                for (int width = 900; width <= 1040; width += 14)
+                {
+                    var w = new CompareWindow(owner, t["left.pdf"], t["right.pdf"]) { Width = width, Height = 750 };
+                    try
+                    {
+                        Sta.ShowOffscreen(w);
+                        Sta.WaitUntil(() => w.LeftComments.LoadTask.IsCompleted && w.RightComments.LoadTask.IsCompleted && w.LeftPane.ShowsNativePdf && w.RightPane.ShowsNativePdf, "opened", 30000);
+                        Sta.DoEvents(400);
+                        foreach (var (shown, comments, web) in new[] { (w.LeftCommentsFlyout, w.LeftComments, w.LeftPane.Web), (w.RightCommentsFlyout, w.RightComments, w.RightPane.Web) })
+                        {
+                            var c = comments.Comments[0]; var page = shown.Highlight.Page;
+                            // straight to the layout, without the slower ways that could hide it
+                            var laid = page.PlaceByLayoutAsync(c.Rect!.Value, c.Page, comments.PageGeometry, "#30a14e", bring: true, number: 100000);
+                            Sta.WaitUntil(() => laid.IsCompleted, "laid", 20000);
+                            if (!laid.Result) { wrong.Add($"{width}: {page.LastAnswer}"); continue; }
+                            var at = page.WhereAsync(); Sta.WaitUntil(() => at.IsCompleted, "frame", 20000);
+                            Task<double> told; var asking = System.Diagnostics.Stopwatch.StartNew();
+                            // what it says before it has fitted the page belongs to another size
+                            bool Fits() => told.Result > 0 && told.Result * comments.PageGeometry.Max(p => p.DisplayWidth) <= web.ActualWidth;
+                            do { told = NativePdfLocator.ScaleAsync(web.Handle, comments.PageGeometry); Sta.WaitUntil(() => told.IsCompleted, "scale", 20000); if (!Fits()) Sta.DoEvents(100); } while (!Fits() && asking.ElapsedMilliseconds < (looked == 0 ? 5000 : 300));
+                            double scale = (at.Result!.Value.Width - 2 * PdfPageOutline.Pad) / c.Rect!.Value.Width;
+                            if (!Fits()) continue;
+                            looked++;
+                            if (Math.Abs(scale - told.Result) > told.Result * .012) wrong.Add($"{width}: scale {scale}, the viewer says {told.Result}");
+                        }
+                    }
+                    finally { w.Close(); }
+                }
+            }
+            finally { owner.Close(); }
+            Assert.True(wrong.Count == 0, string.Join("; ", wrong));
+            Assert.True(looked > 0, "nothing to compare with");
+        });
+    }
+
     /// <summary>For viewers that don't let the outline into their page.</summary>
     [Fact]
     public void Without_the_page_the_outline_is_above_the_viewer_and_at_the_comment_again_after_scrolling() => CompareSidebarTests.With((w, t) =>

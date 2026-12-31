@@ -249,7 +249,7 @@ public sealed partial class FolderView
         }
         List.ScrollIntoView(item);
         List.UpdateLayout();
-        if (List.ItemContainerGenerator.ContainerFromIndex(target) is ListViewItem c) c.Focus();
+        if (List.ItemContainerGenerator.ContainerFromIndex(target) is ListViewItem c) FocusRow(c);
     }
 
     /// <summary>Takes up to n steps, stopping at the first or last row.</summary>

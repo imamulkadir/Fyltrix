@@ -75,6 +75,7 @@ public class TabManagementTests
     });
 
     [Fact]
+    [Trait("Desktop", "Real")] // see tools/Test-OnOwnDesktop.ps1
     public void A_pressed_tab_holds_the_mouse_at_once_and_lets_it_go() => WithTabs((t, w) =>
     {
         // a quick drag is off the tab before the next mouse event arrives

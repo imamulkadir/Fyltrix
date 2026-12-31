@@ -1,3 +1,5 @@
+using System.Windows.Controls;
+using System.Windows.Input;
 using Fyltrix.Core;
 using Fyltrix.Core.Tools;
 using Fyltrix.UI;
@@ -81,6 +83,40 @@ public sealed class LargeFolderTests
         view.SortBy(SortColumn.Size, true); view.SelectPaths(new[] { view.Items[1].FullPath }); var meanwhile = view.SelectedItems.Single().Name;
         Sta.WaitUntil(() => !view.IsSorting, "sorted"); Assert.Equal(meanwhile, view.SelectedItems.Single().Name); // chosen while it sorted
     });
+
+    /// <summary>When the keyboard was used last, WPF's list selects the row the keyboard goes to, alone. Fyltrix moves the keyboard after sorting,
+    /// refreshing and grouping, and with the arrow keys in the thumbnails: what is selected has to stay.</summary>
+    [Theory]
+    [InlineData(0)]
+    [InlineData(96)]
+    public void After_using_the_keyboard_a_selection_survives_sorting_refreshing_and_grouping(int tiles)
+    {
+        using var t = new TempDir();
+        for (int i = 0; i < 12; i++) t.File($"data/f{i:00}.txt", new string('x', i % 5));
+        Sta.Run(() =>
+        {
+            var w = MainWindowUiTests.OpenWindow(t, t["data"], s => s.ViewTileSize = tiles);
+            try
+            {
+                var view = w.View!; bool grouped = false; view.GroupByDateFor = _ => grouped;
+                string[] some = { "f03.txt", "f04.txt", "f08.txt" };
+                void KeyboardWasLast() => typeof(InputManager).GetProperty(nameof(InputManager.MostRecentInputDevice))!.GetSetMethod(true)!.Invoke(InputManager.Current, new object[] { Keyboard.PrimaryDevice });
+                void Same(string after)
+                {
+                    KeyboardWasLast(); Sta.DoEvents(200);
+                    Assert.True(some.SequenceEqual(view.SelectedItems.Select(i => i.Name).Order()), $"after {after}: {string.Join(", ", view.SelectedItems.Select(i => i.Name))}");
+                }
+                view.SelectPaths(new[] { view.Items[0].FullPath });
+                Sta.WaitUntil(() => view.List.IsKeyboardFocusWithin && Keyboard.FocusedElement is ListViewItem, "a row has the keyboard");
+                KeyboardWasLast(); view.SelectPaths(some.Select(n => t["data/" + n])); Same("selecting");
+                foreach (var ascending in new[] { false, true }) { view.SortBy(SortColumn.Size, ascending); Sta.WaitUntil(() => !view.IsSorting, "sorted"); Same("sorting"); }
+                for (int i = 0; i < 2; i++) { var refresh = view.Refresh(); KeyboardWasLast(); Sta.WaitUntil(() => refresh.IsCompleted, "refreshed"); Same("refreshing"); }
+                foreach (var on in new[] { true, false }) { grouped = on; view.RefreshGrouping(); KeyboardWasLast(); Sta.WaitUntil(() => !view.IsSorting, "grouped"); Same("grouping"); }
+                Assert.IsType<ListViewItem>(Keyboard.FocusedElement);     // and the keyboard is still in the list
+            }
+            finally { w.SetView(0); w.Close(); }
+        });
+    }
 
     [Fact]
     public void Another_order_or_groups_chosen_while_the_folder_is_read_are_used() => WithLarge((t, _, view) =>

@@ -28,6 +28,9 @@ Comments beside the PDFs you compare, and a better name box when renaming.
 - Comparing two PDFs: linked scrolling is ready much sooner when you open a comparison right after closing another.
 - Choosing a comment right after a PDF was opened finds it more reliably.
 - Comments are also found in a PDF that has an empty page.
+- Comments are also marked in narrow windows, and when you choose one while the PDF is still opening.
+- Several selected files stay selected after sorting, refreshing, grouping or renaming, also when you used the keyboard last.
+- A PDF that rarely stayed empty is loaded again by itself.
 
 ## [0.1.20] - 2026-12-30
 

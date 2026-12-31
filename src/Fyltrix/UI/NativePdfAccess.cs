@@ -74,6 +74,21 @@ internal sealed class NativePdfAccess : IDisposable
     /// <summary>Runs accessibility reads and scrolling away from the UI thread, each on its own: one that hangs holds up no other.</summary>
     internal static Task<T> OnWorker<T>(Func<T> work) => Task.Run(work);
 
+    internal static TimeSpan AnswerWithin = TimeSpan.FromSeconds(3); // tests shorten it
+    /// <summary>Tests: runs before every look for the documents.</summary>
+    internal static Action? BeforeLookingForTest;
+
+    /// <summary>Asks a viewer what is in it. That takes some milliseconds, but while the viewer is replacing its document the question can hang
+    /// for half a minute, and asking anew is answered at once. So nobody waits longer than a few seconds for one question.</summary>
+    /// <returns>null: nothing found, or no answer in time. All callers ask again.</returns>
+    internal static T? Ask<T>(Func<T?> question) where T : class
+    {
+        var answer = Task.Factory.StartNew(() => { BeforeLookingForTest?.Invoke(); return question(); }, CancellationToken.None, TaskCreationOptions.LongRunning, TaskScheduler.Default);
+        try { if (answer.Wait(AnswerWithin)) return answer.Result; }
+        catch (AggregateException ex) { System.Runtime.ExceptionServices.ExceptionDispatchInfo.Throw(ex.InnerException!); }
+        return null;
+    }
+
     /// <summary>After a comment reveal scrolled one side natively: align the other side under the usual sync rules
     /// (the reveal is an explicit navigation, like Go to page).</summary>
     internal void AlignPeerAfterReveal(int side)
@@ -222,14 +237,15 @@ internal sealed class NativePdfAccess : IDisposable
 
     private (AutomationElement? Document, ScrollPattern? Pattern) FindDocument(int side)
     {
-        if (_roots[side] == null) return (null, null);
-        var candidates = _roots[side]!.FindAll(TreeScope.Subtree,
-            new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.Document));
-        foreach (AutomationElement candidate in candidates)
-            if (candidate.TryGetCurrentPattern(ScrollPattern.Pattern, out var value) &&
-                ((ScrollPattern)value).Current.VerticallyScrollable)
-                return (candidate, (ScrollPattern)value);
-        return (null, null);
+        if (_roots[side] is not { } root) return (null, null);
+        var found = Ask(() =>
+        {
+            foreach (AutomationElement candidate in root.FindAll(TreeScope.Subtree, new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.Document)))
+                if (candidate.TryGetCurrentPattern(ScrollPattern.Pattern, out var value) && ((ScrollPattern)value).Current.VerticallyScrollable)
+                    return Tuple.Create(candidate, (ScrollPattern)value);
+            return null;
+        });
+        return (found?.Item1, found?.Item2);
     }
 
     private void Discover()

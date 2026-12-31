@@ -9,6 +9,7 @@ namespace Fyltrix.Tests;
 /// (DWM-cloaked, never activated) owner on the secondary monitor and reports where the popup landed. Passes trivially on a
 /// single-monitor machine.
 /// </summary>
+[Trait("Desktop", "Real")] // see tools/Test-OnOwnDesktop.ps1
 public class MonitorPlacementTests
 {
     private static JsonElement Probe(string scenario, bool maximized)
@@ -76,9 +77,14 @@ public class MonitorPlacementTests
         if (r.TryGetProperty("skipped", out _)) return;
         int[] monitor = Box(r, "monitorWork"), visible = Box(r, "visible"), popup = Box(r, "popup");
         string info = $"{kind} {Show(popup)}, app {Show(visible)}, monitor {Show(monitor)}";
-        Assert.True(Inside(monitor, popup) || kind == "compare" && popup[0] >= monitor[0] - 60 && popup[2] <= monitor[2] + 60, "not on the app's monitor: " + info);
-        Assert.InRange((popup[0] + popup[2]) / 2 - (visible[0] + visible[2]) / 2, -4, 4);
-        Assert.InRange((popup[1] + popup[3]) / 2 - (visible[1] + visible[3]) / 2, -4, 4);
+        Assert.True(Inside(monitor, popup), "not on the app's monitor: " + info);
+        for (int axis = 0; axis < 2; axis++)
+        {
+            // centred on the app; a large window that would leave the monitor there is moved only as far as needed to stay on it
+            int size = popup[axis + 2] - popup[axis], centred = (visible[axis] + visible[axis + 2] - size) / 2;
+            int expected = Math.Clamp(centred, monitor[axis], Math.Max(monitor[axis], monitor[axis + 2] - size));
+            Assert.True(Math.Abs(popup[axis] - expected) <= 4, $"{(axis == 0 ? "left" : "top")} should be {expected}: {info}");
+        }
     }
 
     /// <summary>Clicking the app outside the palette, Esc and running a command all close the palette and leave the app active.

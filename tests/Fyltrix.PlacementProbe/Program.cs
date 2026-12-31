@@ -111,13 +111,18 @@ internal static class Program
             _ => throw new ArgumentException("unknown scenario " + scenario),
         };
         p.SourceInitialized += (_, _) => Cloak(new WindowInteropHelper(p).Handle);
+        void Measure()
+        {
+            var h = new WindowInteropHelper(p).Handle;
+            result["popup"] = WindowRect(h).ToArray();
+            result["popupDpi"] = GetDpiForWindow(h);
+        }
+        bool closing = false;
+        p.Closing += (_, _) => { closing = true; Measure(); }; // the palette rightly closes when another program comes to the front: its place until then counts
         p.ShowActivated = false;
         p.Show();
         DoEvents(800);
-        var h = new WindowInteropHelper(p).Handle;
-        result["popup"] = WindowRect(h).ToArray();
-        result["popupDpi"] = GetDpiForWindow(h);
-        p.Close();
+        if (!closing) { Measure(); p.Close(); }
         owner.Close();
     }
 

@@ -89,8 +89,26 @@ public class PdfCommentSyncTests
         Assert.Fail($"The {side} PDF did not reach {percent}% (actual {Wait(Percent(handle))}).");
     }
 
+    [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential)] private struct LastInput { public int Size; public uint Time; }
+    [System.Runtime.InteropServices.DllImport("user32.dll")] private static extern bool GetLastInputInfo(ref LastInput info);
+    private static uint UsersLastInput() { var info=new LastInput { Size=8 }; return GetLastInputInfo(ref info)?info.Time:0; }
+
+    /// <summary>A hidden PDF can have the keyboard for a moment. A key somebody types in another program then scrolls it, and the
+    /// positions are no longer this test's. Such a run says nothing and is done again. Without any input in between a failure counts at once, and so does everything that isn't about
+    /// positions, for example a viewer that isn't connected in time.</summary>
     [Fact]
+    [Trait("Desktop", "Real")] // see tools/Test-OnOwnDesktop.ps1
     public void Native_pdfs_synchronize_both_directions_without_feedback_and_can_be_disabled()
+    {
+        for (int run=1;;run++)
+        {
+            uint before=UsersLastInput();
+            try { Synchronize(); return; }
+            catch (Xunit.Sdk.XunitException problem) when (run<4 && UsersLastInput()!=before) { _output.WriteLine($"Run {run}: somebody used the computer meanwhile; once more. {problem.Message}"); }
+        }
+    }
+
+    private void Synchronize()
     {
         using var temp=new TempDir();
         NativePdfCompareTests.Pdf(temp["left.pdf"],"Left",3);

@@ -830,8 +830,18 @@ public sealed partial class FolderView : Grid, ILookChanged
         Dispatcher.BeginInvoke(new Action(() =>
         {
             if (IsRenaming || !MayTakeKeyboard()) return; // started meanwhile: the name box has the keyboard
-            if (List.ItemContainerGenerator.ContainerFromItem(item) is ListViewItem c) c.Focus();
+            if (List.ItemContainerGenerator.ContainerFromItem(item) is ListViewItem c) FocusRow(c);
         }), DispatcherPriority.Loaded);
+    }
+
+    /// <summary>The keyboard goes to this row, and what is selected stays. When the keyboard was used last, WPF's list otherwise selects the row
+    /// alone: many selected files became one after sorting, refreshing or renaming.</summary>
+    private void FocusRow(ListViewItem row)
+    {
+        // the only one selected: nothing to lose, and WPF notes it as the start for Shift with the arrow keys
+        _list.KeepSelection = !(List.SelectedItems.Count == 1 && ReferenceEquals(List.SelectedItem, row.DataContext));
+        try { row.Focus(); }
+        finally { _list.KeepSelection = false; }
     }
 
     public void FocusList()
@@ -841,7 +851,7 @@ public sealed partial class FolderView : Grid, ILookChanged
         else if (Items.Count > 0) Dispatcher.BeginInvoke(new Action(() =>
         {
             if (!MayTakeKeyboard()) return;
-            if (List.ItemContainerGenerator.ContainerFromIndex(0) is ListViewItem c) c.Focus(); else List.Focus();
+            if (List.ItemContainerGenerator.ContainerFromIndex(0) is ListViewItem c) FocusRow(c); else List.Focus();
         }), DispatcherPriority.Loaded);
         else if (MayTakeKeyboard()) List.Focus();
     }
@@ -858,7 +868,18 @@ public sealed partial class FolderView : Grid, ILookChanged
     /// every item already selected: 12 s for 10,000.</summary>
     private sealed class FileList : ListView
     {
-        public FileList() => SetResourceReference(StyleProperty, typeof(ListView)); // the theme's style is found by exact type
+        /// <summary>While Fyltrix itself moves the keyboard to a row (<see cref="FocusRow"/>).</summary>
+        internal bool KeepSelection;
+
+        // WPF's list lets the selection follow in a class handler. One for this type runs before it, and what is handled it leaves alone;
+        // for everyone above the list the event goes on as usual.
+        static FileList() => EventManager.RegisterClassHandler(typeof(FileList), Keyboard.GotKeyboardFocusEvent, new KeyboardFocusChangedEventHandler((sender, e) => { if (((FileList)sender).KeepSelection) e.Handled = true; }));
+
+        public FileList()
+        {
+            SetResourceReference(StyleProperty, typeof(ListView)); // the theme's style is found by exact type
+            AddHandler(Keyboard.GotKeyboardFocusEvent, new KeyboardFocusChangedEventHandler((_, e) => { if (KeepSelection) e.Handled = false; }), handledEventsToo: true);
+        }
         internal void Select(List<FileItem> items)
         {
             if (Items.Filter is { } shown) items = items.Where(i => shown(i)).ToList(); // one hidden item would make WPF refuse them all

@@ -1,5 +1,26 @@
 # Installation and update infrastructure progress
 
+## Release 0.1.21: comments in narrow PDF windows (2026-12-31)
+
+Status: **Complete locally; owner review pending.** Based on `f2bcaab`. The version stays 0.1.21; it is not tagged.
+
+- **Red run:** the manual run 52853422486 on `f2bcaab` failed: 1,098 of 1,100 app tests; `Choosing_quickly_always...` and `A_click_on_a_comment_in_the_PDF...` found no box around the comment ("no layout 326 1261").
+- **Cause, a fault in Fyltrix:** `PdfPageOutline` took the room around the pages for a fixed 14 and 10 pixels. It grows and shrinks with the zoom, and is that size only at 100 %. In narrow viewers the page height and width then didn't agree, and Fyltrix drew no box and didn't understand clicks. Opened at 11 window widths from 900 to 1,040 pixels, the old code failed at every one. It wasn't seen before because the checks were made in wide windows, and because the older way through Windows' accessibility interface often helped out.
+- **Fix:** the room scales with the zoom (5.25 points above and below, 3.75 at the sides), checked against the size the viewer tells from 50 to 133 %. The few pixels that stay empty when the viewer rounds its zoom down are allowed for. In wide windows below 100 % the box is slightly more exact, too. A viewer that hasn't laid out its pages yet is waited for.
+- **New test:** opens Compare at those 11 widths and compares the box with the size the viewer tells; it fails on the old code.
+- **Tests:** the related groups three times each, all passed (204 results).
+- **Full set on this state:** app 1,094 of 1,101; updater 136, packaging 39, installer 10, release 14, all passed. Failed: the Compare window 50 pixels off centre (known on this PC); two 30-second waits for the PDF viewer (`Both_panes_use_original...`, `Preview_shows_a_Comments_button...`; passed 4 of 4 repeats on this and the old code); the thumbnail grid (known); `Rename_routes_share... (palette, 160, grouped)`, not repeated yet; and the two `LargeFolderTests` again.
+- **Every failing test was followed to its cause (2026-12-31, second part).** No check was removed; two are stricter.
+- **Fault, fixed: a selection of many files became one** after sorting, refreshing, grouping or renaming, when the keyboard was used last (the two `LargeFolderTests`; most likely also the thumbnail grid and `Rename_routes_share...`). WPF's list lets the selection follow the keyboard, and Fyltrix moves the keyboard to a row after these. `FolderView.FocusRow` keeps the selection now. New test in Details and thumbnails; it fails on the old code.
+- **Fault, fixed: a comment chosen while the PDF viewer was still starting got no box** on a busy computer. Fyltrix gave up after 0.7 seconds; now it waits up to ten while the viewer is starting.
+- **Fault, fixed: a PDF that never shows its pages.** Very rarely (once in about 800 quick reloads, with five programs at the same time) the viewer reports a PDF as loaded and lays out no pages; nothing but loading it again helps. `PdfLoadWatch` loads it once more after about eight seconds, not when the file is encrypted (it may be asking for the password).
+- **Questions to a viewer** that hang while it replaces its document are given up after three seconds and asked again.
+- **Tests that measured something else:** the Compare window "50 pixels off centre" was right: it is moved just as far as needed to stay on the screen, and the test now checks that very place. The palette is measured before it closes itself. Hidden test windows could get the keyboard, so keys typed in other programs ended up in tests: `tools/Test-OnOwnDesktop.ps1` runs the tests on an invisible desktop of their own. 13 tests need the real one (`Trait Desktop=Real`): window placement, holding the mouse, linked scrolling. The last is run again if its positions are wrong *and* somebody used the computer meanwhile.
+- **Full set on the final code:** app 1,109 of 1,109, updater 136, packaging 39, installer 10, release 14: all passed, in parallel parts with windows limited to 1,040 x 784; no run was repeated.
+- **Not proven:** the recovery on a viewer that is really stuck. It is tested with a simulated one; in about 2,000 more reloads it didn't happen again.
+- **Then:** the owner commits, runs the Release workflow again and tags only after it is green.
+- **Not checked:** other screen scaling than 100 % with a box on a real screen.
+
 ## Release 0.1.21 prepared (2026-12-31)
 
 Status: **Prepared locally. The owner commits, runs the Release workflow, tags, uploads and publishes** ([RELEASING.md](RELEASING.md)). Based on `83d0c06`.

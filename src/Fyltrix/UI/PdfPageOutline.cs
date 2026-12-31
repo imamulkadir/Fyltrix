@@ -44,18 +44,19 @@ internal sealed class PdfPageOutline(PreviewPane pane)
     }
 
     /// <summary>
-    /// The size of the pages, from what the viewer's page area measures now: height of all pages with 14 pixels each for shadow and gap
-    /// (7 above and 7 below), width of the widest with 10 for the shadow. Both must give the same size, or nothing is said. A page narrower
-    /// than the viewer says nothing about its width that way; then the scale has to be the one the viewer told before (<see cref="_scale"/>).
+    /// The size of the pages, from what the viewer's page area measures now. Around every page is room for shadow and gap, which grows and
+    /// shrinks with the zoom like the page itself: in points 5.25 above and below and 3.75 on each side (at 100 %: 7 and 5 pixels). Measured
+    /// from 50 to 133 % against the size the viewer tells. Height of all pages and width of the widest must give the same size, or nothing is
+    /// said. When the viewer fits a page to its width it rounds the zoom down, so the page area is then a little wider than the page: it has
+    /// to fill the viewer nearly, which two pages beside each other or turned ones don't when taken for single ones. Smaller pages say
+    /// nothing about their width; then the scale has to be the one the viewer told before (<see cref="_scale"/>).
     /// Needed because the viewer goes on telling the accessibility interface where its pages were before it was resized, until it is scrolled.
     /// </summary>
     private string Model(double all, int count, double widest) => FormattableString.Invariant($$"""
         const model = () => {
-          for (const s of [1, 1 / devicePixelRatio]) {
-            const g = 14 * s, k = (e.offsetHeight - g * {{count}}) / {{all:R}}, w = (e.offsetWidth - 10 * s) / {{widest:R}};
-            if (k > 0 && (Math.abs(k - w) < k * .004 || k < w && Math.abs(k * devicePixelRatio - {{_scale:R}}) < k * devicePixelRatio * .01)) return { k, g, t: 7 * s };
-          }
-          return null;
+          const k = e.offsetHeight / {{all + 10.5 * count:R}}, w = e.offsetWidth / {{widest + 7.5:R}}, full = document.scrollingElement.clientWidth;
+          const fitted = Math.abs(e.offsetWidth - full) <= 1 && k < w && k > w * .94;
+          return k > 0 && (Math.abs(k - w) < k * .004 || fitted || k < w && Math.abs(k * devicePixelRatio - {{_scale:R}}) < k * devicePixelRatio * .01) ? { k, g: 10.5 * k, t: 5.25 * k } : null;
         };
         """);
     /// <summary>Screen pixels per point, as the viewer told it; 0 before.</summary>
@@ -66,19 +67,24 @@ internal sealed class PdfPageOutline(PreviewPane pane)
     private async Task<bool> LayoutIsKnownAsync(IReadOnlyList<Core.Pdf.PdfPageGeometry> pages)
     {
         string? before = null; bool asked = false;
-        for (int i = 0; i < 25; i++)
+        for (int i = 0; ; i++)
         {
+            if (UnavailableForTest || !HasViewer) return false;
             var answer = await RunAsync($$"""
                 (() => {
                   const d = document.scrollingElement, e = document.querySelector('embed');
                   if (!d || !e || !(e.offsetHeight > 0)) return 'loading';
                   {{Model(pages.Sum(p => p.DisplayHeight), pages.Count, pages.Max(p => p.DisplayWidth))}}
+                  if (!model() && {{NotLaidOut}}) return 'loading';
                   return model() ? 'known' : ['no layout', e.offsetWidth, e.offsetHeight, devicePixelRatio].join(' ');
                 })()
                 """);
             LastAnswer = answer ?? "no answer";
             if (answer == "known") return true;
-            if (answer == null && i >= 6) return false;
+            // a viewer that is just starting or reading a large PDF gets up to ten seconds; one that never let us in isn't waited for again
+            if (answer == null && i >= (_neverIn ? 6 : _starting ? 100 : 25)) { _neverIn = _session == null; return false; }
+            if (answer != null) _neverIn = false;
+            if (answer != null && i >= (answer == "loading" ? 100 : 25)) return false;
             if (answer != null && answer != "loading" && answer == before)
             {
                 if (asked) return false;
@@ -89,8 +95,17 @@ internal sealed class PdfPageOutline(PreviewPane pane)
             before = answer;
             await Task.Delay(100);
         }
-        return false;
     }
+
+    /// <summary>Has the viewer laid out the pages? Before, its page area is as high as the viewer, with room for a scroll bar that isn't there.
+    /// null: it doesn't say.</summary>
+    internal async Task<bool?> HasPagesAsync() => await RunAsync($$"""
+        (() => { const d = document.scrollingElement, e = document.querySelector('embed'); return !d || !e ? 'unknown' : {{NotLaidOut}} ? 'none' : 'pages'; })()
+        """) switch { "pages" => true, "none" => false, _ => null };
+    private const string NotLaidOut = "(d.scrollHeight <= innerHeight && e.offsetWidth < d.clientWidth - 5)";
+
+    private bool _neverIn, _starting;
+    private bool HasViewer { get { try { return pane.Web.CoreWebView2 != null; } catch (Exception ex) when (Expected(ex)) { return false; } } }
 
     /// <summary>Which page is at a point of the viewer (pixels from its upper left corner), and where on that page, in points from its upper
     /// left corner. Worked out from the viewer's own measures alone, so it can be asked at any moment.</summary>
@@ -151,8 +166,7 @@ internal sealed class PdfPageOutline(PreviewPane pane)
               const box = e.getBoundingClientRect(), pw = {{N(spot.PageWidth)}}, before = {{N(spot.Before)}}, all = {{N(spot.All)}};
               const pageW = m ? pw * m.k : {{N(p.Width)}} / r, k0 = pageW / pw;
               const pageX = m ? (e.offsetWidth - pageW) / 2 : {{N(p.X - v.X)}} / r - box.left, pageY = m ? before * m.k + m.g * {{spot.Index}} + m.t : {{N(p.Y - v.Y)}} / r - box.top;
-              // the pages grow when zooming, the gaps between them don't
-              const gaps = e.offsetHeight - all * k0, gap = pageY - before * k0, off = pageX - (e.offsetWidth - pageW) / 2;
+              const high = e.offsetHeight, off = pageX - (e.offsetWidth - pageW) / 2;
               if (!sure && !m && (Math.abs(off) > 3 || e.offsetWidth > pageW * 1.5)) return 'elsewhere: off ' + off + ', page ' + pageW + ' at ' + pageX + ', all ' + e.offsetWidth + ', view ' + d.clientWidth + ', scrolled ' + d.scrollLeft;
               const x = {{N((c.X - p.X) / p.Width)}}, y = {{N((c.Y - p.Y) / p.Width)}}, w = {{N(c.Width / p.Width)}}, h = {{N(c.Height / p.Width)}};
               const f = document.createElement('div'); f.id = 'fyltrix-comment'; f.dataset.number = {{number}};
@@ -160,9 +174,9 @@ internal sealed class PdfPageOutline(PreviewPane pane)
               f.style.cssText = 'position:absolute;box-sizing:border-box;pointer-events:none;z-index:2147483647;border:2px solid #fff;box-shadow:0 0 0 2.5px {{colour}},0 0 0 6px {{colour}}45';
               const dashes = document.createElement('div'); dashes.style.cssText = 'position:absolute;inset:-2px;border:2px dashed #111'; f.appendChild(dashes);
               const lay = () => {
-                const k = (e.offsetHeight - gaps) / all, W = pw * k, b = e.getBoundingClientRect();
+                const z = e.offsetHeight / high, k = k0 * z, W = pageW * z, b = e.getBoundingClientRect(); // zooming: pages and gaps grow alike
                 f.style.display = e.offsetWidth < W - 2 || e.offsetHeight < all * k * .9 ? 'none' : ''; // no longer one page below the other
-                const X = b.left + d.scrollLeft + (e.offsetWidth - W) / 2 + off + x * W, Y = b.top + d.scrollTop + before * k + gap + y * W;
+                const X = b.left + d.scrollLeft + (e.offsetWidth - W) / 2 + off * z + x * W, Y = b.top + d.scrollTop + pageY * z + y * W;
                 Object.assign(f.style, { left: X - {{Pad}} + 'px', top: Y - {{Pad}} + 'px', width: Math.max(8, w * W + {{2 * Pad}}) + 'px', height: Math.max(8, h * W + {{2 * Pad}}) + 'px' });
               };
               lay(); document.documentElement.appendChild(f); new ResizeObserver(lay).observe(e);
@@ -252,7 +266,7 @@ internal sealed class PdfPageOutline(PreviewPane pane)
     /// <summary>The document inside this viewer that holds the pages. All viewers of Fyltrix share one browser, and the same PDF can be open in
     /// several, for example in the preview of the main window and in Compare: the address alone doesn't tell them apart. So it has to be
     /// inside the page of this very viewer.</summary>
-    private static async Task<string?> AttachAsync(Microsoft.Web.WebView2.Core.CoreWebView2 core)
+    private async Task<string?> AttachAsync(Microsoft.Web.WebView2.Core.CoreWebView2 core)
     {
         using var mine = JsonDocument.Parse(await core.CallDevToolsProtocolMethodAsync("Target.getTargetInfo", "{}"));
         string? own = mine.RootElement.GetProperty("targetInfo").GetProperty("targetId").GetString();
@@ -275,6 +289,7 @@ internal sealed class PdfPageOutline(PreviewPane pane)
             using var attached = JsonDocument.Parse(await core.CallDevToolsProtocolMethodAsync("Target.attachToTarget", JsonSerializer.Serialize(new { targetId = Of(target, "targetId"), flatten = true })));
             return attached.RootElement.GetProperty("sessionId").GetString();
         }
+        _starting = parents.Values.Contains(own); // the viewer is there, its pages aren't yet
         return null;
     }
 }
