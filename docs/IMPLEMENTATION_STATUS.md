@@ -4,6 +4,17 @@ Keep this file current. An agent resuming after context compaction should read i
 
 ## Current state (read first)
 
+### Release 0.1.21: the original logo, only bigger (2026-12-31)
+
+Status: **Complete locally; owner review pending.** Based on `510a227`, for 0.1.21, which is not tagged yet.
+
+- **Decided by the owner after several rounds of drafts:** the original logo stays as it is; it only had to be bigger. The green edge and the changed proportions of the entry below are gone, and the flat drafts were not used.
+- **Now:** exactly the drawing of 0.1.15 to 0.1.20 (white F with the folder tab, green branch with its point, dark rounded square), with only the F scaled up: by 32 % up to 48 pixels (taskbar, title bars, lists), by 16 % above. In the taskbar the F is about 21 of 24 pixels tall; it was 16. The square already filled all 24.
+- **Sizes in the file:** 30 and 36 are new, for the taskbar at 125 and 150 %. Up to 48 the stem and the top begin on whole pixels.
+- **Unchanged:** identity, launcher, installer, updater. Pins of the installed copy get the new picture at the first start after the update.
+- **Tests:** a new one checks the size and place of the F, and that there is no border, at all 12 sizes. Passed: 71 related app tests, packaging 39, installer 10. The full app set was not repeated; the Release run on GitHub does that.
+- **Not verified:** Alt+Tab, 125 and 150 % scaling, the installed update.
+
 ### Release 0.1.21: the icon looks as large as others in the taskbar (2026-12-31)
 
 Status: **Complete locally; owner review pending.** Based on `eb7f174`, for 0.1.21, which is not tagged yet. Asked for by the owner with a taskbar screenshot; investigation first, then approved.

@@ -293,13 +293,13 @@ public class PlacesTests
             c.CopyPixels(px, n * 4, 0);
             (int R, int G, int B, int A) At(double x, double y) { int i = ((int)(y / 64 * n) * n + (int)(x / 64 * n)) * 4; return (px[i + 2], px[i + 1], px[i], px[i + 3]); }
             Assert.Equal(0, At(0, 0).A);                                        // round corners
-            Assert.True(At(52, 54) is { A: 255, R: < 40, G: < 40, B: < 40 }, $"{n} px: square {At(52, 54)}");
-            Assert.True(At(20, 30) is { R: > 200, G: > 200, B: > 200 }, $"{n} px: stem {At(20, 30)}");
-            Assert.True(At(38, 35) is { R: < 120, G: > 180, B: < 180 }, $"{n} px: branch {At(38, 35)}");
+            Assert.True(At(54, 54) is { A: 255, R: < 40, G: < 40, B: < 40 }, $"{n} px: square {At(54, 54)}");
+            Assert.True(At(18, 36) is { R: > 200, G: > 200, B: > 200 }, $"{n} px: stem {At(18, 36)}");
+            Assert.True(At(38, 40) is { R: < 120, G: > 180, B: < 180 }, $"{n} px: branch {At(38, 40)}");
         }
     }
 
-    /// <summary>The square is nearly as dark as a dark taskbar. Its edge has to show how large the icon is, and the F has to fill it.</summary>
+    /// <summary>The square can hardly be told from a dark taskbar: only the F is seen there, so it has to be about as tall as the icons beside it.</summary>
     [Fact]
     public void App_icon_looks_as_large_as_it_is_on_a_dark_taskbar()
     {
@@ -308,26 +308,15 @@ public class PlacesTests
         {
             var c = new FormatConvertedBitmap(f, PixelFormats.Bgra32, null, 0);
             int n = c.PixelWidth; var px = new byte[n * n * 4]; c.CopyPixels(px, n * 4, 0);
-            (int R, int G, int B, int A) At(int x, int y) { int i = (y * n + x) * 4; return (px[i + 2], px[i + 1], px[i], px[i + 3]); }
-            const int taskbar = 0x23;
-            foreach (var (x, y) in new[] { (0, n / 2), (n - 1, n / 2), (n / 2, 0), (n / 2, n - 1) }) Assert.True(At(x, y) is { A: > 250 } edge && edge.G - taskbar > 60, $"{n} px: edge {At(x, y)}");
-            // the F: white or bright green
-            int left = n, right = -1, top = n, bottom = -1, lowestGreen = -1; double weightX = 0, count = 0;
+            int G(int x, int y) => px[(y * n + x) * 4 + 1]; // white and green are bright in green, the square isn't
+            foreach (var (x, y) in new[] { (0, n / 2), (n - 1, n / 2), (n / 2, 0), (n / 2, n - 1) }) Assert.True(G(x, y) < 40, $"{n} px: the F reaches the edge, or there is a border");
+            int left = n, right = -1, top = n, bottom = -1;
             for (int y = 0; y < n; y++)
                 for (int x = 0; x < n; x++)
-                {
-                    var p = At(x, y);
-                    if (x >= n * .1 && x < n * .9 && y >= n * .1 && y < n * .9) { int bright = Math.Max(0, p.G - 24); weightX += (x + .5) * bright; count += bright; } // half-tones, too; without the edge
-                    if (p.G < 175 || p.A < 250) continue;
-                    left = Math.Min(left, x); right = Math.Max(right, x); top = Math.Min(top, y); bottom = Math.Max(bottom, y);
-                    if (p.R < 120) lowestGreen = y;
-                }
+                    if (G(x, y) > 120) { left = Math.Min(left, x); right = Math.Max(right, x); top = Math.Min(top, y); bottom = Math.Max(bottom, y); }
             double wide = (right - left + 1.0) / n, high = (bottom - top + 1.0) / n;
-            Assert.InRange(wide, .56, .68); Assert.InRange(high, .70, .84);           // was 54 % and 66 %
-            Assert.InRange((top + bottom + 1) / 2.0 / n, .46, .55);                    // in the middle
-            Assert.True(weightX / count / n is > .43 and < .54, $"{n} px: weight at {weightX / count / n:P1}");
-            Assert.True(left >= n / 10.0 && right < n - n / 10.0 && top >= n / 20.0 && bottom < n - n / 20.0, $"{n} px: touches the edge");
-            Assert.True((bottom - lowestGreen) / (double)(bottom - top + 1) > .2, $"{n} px: the stem is short below the branch"); // was a stub
+            Assert.True(n <= 48 ? wide is >= .62 and <= .78 && high is >= .8 and <= .92 : wide is >= .6 and <= .66 && high is >= .74 and <= .8, $"{n} px: {wide:P0} x {high:P0}"); // was 54 % x 66 %
+            Assert.True(Math.Abs((left + right + 1) / 2.0 / n - .5) < .045 && Math.Abs((top + bottom + 1) / 2.0 / n - .5) < .045, $"{n} px: not in the middle, {left},{top} to {right},{bottom}");
         }
     }
 
