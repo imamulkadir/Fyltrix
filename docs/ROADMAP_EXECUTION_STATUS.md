@@ -2,7 +2,7 @@
 
 Tracks the stages in the [roadmap](FYLTRIX_AGENT_IMPLEMENTATION_ROADMAP.md). The roadmap defines the scope; this file only records progress. A stage may start only when the owner approves **that** stage.
 
-**Current position (2026-12-30):** Stages 0 to 1C are complete, committed by the owner and released in 0.1.15. A few manual checks are open, see below. 2A, two folders side by side, is complete, committed and checked on the owner's screen; it is released in 0.1.17. 2B, advanced tabs, is complete. 2C, custom shortcuts, is complete. Of 3A, deleting and undoing in the background is complete. 3C, one button for updates, is complete. 4B, very large folders, is complete. 4A, instant search, is complete. 6, default file manager, is complete. All of these are released in 0.1.18. 5A and 5B come in the release after it; of 5A, web folders were built first, with a download manager and a browser add-on; they are released in 0.1.20 (the tag v0.1.19 failed and stays unused). For 6 the owner decided: folders from other programs open in Fyltrix; Win+E stays with File Explorer. **No later stage is authorized.**
+**Current position (2026-12-31):** Stages 0 to 1C are complete, committed by the owner and released in 0.1.15. A few manual checks are open, see below. 2A, two folders side by side, is complete, committed and checked on the owner's screen; it is released in 0.1.17. 2B, advanced tabs, is complete. 2C, custom shortcuts, is complete. Of 3A, deleting and undoing in the background is complete. 3C, one button for updates, is complete. 4B, very large folders, is complete. 4A, instant search, is complete. 6, default file manager, is complete. All of these are released in 0.1.18. Of 5A, only web folders were built, with a download manager and a browser add-on; they are released in 0.1.20 (the tag v0.1.19 failed and stays unused). For 6 the owner decided: folders from other programs open in Fyltrix; Win+E stays with File Explorer. FTP, SFTP and cloud storage (5B) are not going to be done, by the owner's decision of 2026-12-31. With that no stage of the roadmap is left to start.
 
 | Stage | Title | Status | Date | Source |
 |---|---|---|---|---|
@@ -20,8 +20,8 @@ Tracks the stages in the [roadmap](FYLTRIX_AGENT_IMPLEMENTATION_ROADMAP.md). The
 | 3C | Unified updates | Complete. An update of the installed copy is open (from 0.1.18 on) | 2026-12-30 | `8fee4f5` |
 | 4A | Indexed search | Complete | 2026-12-30 | `fed4522` |
 | 4B | Performance optimization | Very large folders complete | 2026-12-30 | `dd4f429` |
-| 5A | FTP / SFTP | Web folders come first by the owner's choice (not in the roadmap): complete locally. SFTP and FTP: approved, not started; open questions are the outside libraries, passwords and what may be changed on a server | 2026-12-30 | [WEB_FOLDERS.md](WEB_FOLDERS.md) |
-| 5B | Cloud storage | Put off by the owner on 2026-12-30: planned for later | – | – |
+| 5A | FTP / SFTP | Not going to be done: the owner decided against it on 2026-12-31. Web folders, made first by the owner's choice (not in the roadmap), are complete and stay | 2026-12-31 | [WEB_FOLDERS.md](WEB_FOLDERS.md) |
+| 5B | Cloud storage | Not going to be done: the owner decided against it on 2026-12-31 | 2026-12-31 | – |
 | 6 | Default file manager | Complete for folders, checked on the owner's desktop. Win+E left out by the owner: Windows 11 25H2 ignores the entry | 2026-12-30 | `99fabd5` |
 
 ## Outside the roadmap: the owner's work order of 2026-12-29
@@ -36,6 +36,12 @@ Six steps, each approved on its own. All are complete and released in 0.1.16. De
 | D | Settings with cards, text size | 14 of 14 |
 | E | Grouped file menu | 33 of 33 |
 | F | Logo of shortcuts and pins | Shortcuts checked after the owner's update to 0.1.17 |
+
+## Wishes of the owner for later
+
+- **Open terminal: Command Prompt or PowerShell** (2026-12-31, not started). The user should be able to choose. Today `Shell.OpenTerminal` starts Windows Terminal with its default profile, or PowerShell when that isn't installed. It is used by the toolbar button (hidden until switched on), the right-click menu and the command palette.
+- **Added toolbar buttons: an icon of their own** (2026-12-31, not started). Buttons added under Settings > Toolbar > More buttons all show the same plus sign, except the two for sharing (`MainWindow.Customize.cs`); palette commands (`PaletteEntry`) carry no icon yet.
+- **No toolbar button twice** (2026-12-31, not started). The same command can't be added a second time under More buttons, though without a word about why; but a command that already is one of the toolbar's own buttons, such as Open terminal here, can be added again (`SettingsPage.cs` compares only the added ones). Duplicates that users already have need a decision.
 
 ## Open manual checks
 
