@@ -1,5 +1,16 @@
 # Installation and update infrastructure progress
 
+## Order of the favourites: dragging and sort by name (2027-01-01)
+
+Status: **Complete locally; owner review pending.** Based on `1ec4d0c`. The fifth of the owner's nine wishes for the version after 0.1.21; the owner chose sorting once over keeping the list sorted.
+
+- **Dragging** (`MainWindow.FavouriteOrder.cs`): a favourite is dragged up or down in the sidebar, also when it is collapsed to icons. The others make room, as tabs do; the order changes and is saved when it is let go. Esc, or letting go beside the sidebar, puts it back. Near the edge a long sidebar scrolls.
+- **Sort by name** in the right-click menu of a favourite puts the list in the order File Explorer uses (Folder 2 before Folder 10). Nothing sorts it again later: the order stays, also after a restart, until the user changes it, and a new favourite goes to the end. Grey when the list is in order already. There is no undo for it.
+- **Move up and Move down** stay, also as the way without a mouse.
+- **Only Favourites** can be dragged; Quick access, Recent and the drives keep their order.
+- **Tests:** passed: 85 related app tests, two of them on the normal desktop. New: dragging with and without the collapsed sidebar, a small movement is still a click, giving up in four ways, scrolling, holding the mouse, sorting once.
+- **Not verified:** dragging by hand with a real mouse.
+
 ## Drives below This PC in six looks, Compact rows by default (2027-01-01)
 
 Status: **Complete locally; owner review pending.** Based on `5ac04cf`. The third and fourth of the owner's nine wishes for the version after 0.1.21, and three requests made meanwhile.

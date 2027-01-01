@@ -148,6 +148,7 @@ public sealed partial class MainWindow
 
         bool rail = Settings.SidebarCollapsed;
         var keyboard = RowWithKeyboard is { } had && _sidebar.Children.Contains(had) ? RowKey(had.Tag) : null;
+        DropFavourite(keep: false); // its row is about to go
         _sidebar.Children.Clear();
         _sidebarDriveRows.Clear();
         _selectedSidebarRow = null;
@@ -373,7 +374,8 @@ public sealed partial class MainWindow
     {
         row.Press = () => { if (FolderTab() is { } view) { view.Navigate(path); view.FocusList(); } }; // from Settings: back to the folder tab
         row.Menu = () => SidebarMenu(place, path);
-        row.MouseLeftButtonUp += (_, _) => row.Press();
+        row.MouseLeftButtonUp += (_, _) => { if (!DropFavourite(keep: true)) row.Press(); };
+        if (place.FavouriteIndex >= 0) DragsFavourite(row);
         row.MouseUp += (_, e) => { if (e.ChangedButton == MouseButton.Middle) AddTab(path, activate: true); };
         row.MouseRightButtonUp += (_, e) =>
         {
@@ -436,8 +438,9 @@ public sealed partial class MainWindow
         if (place.FavouriteIndex is >= 0 and var index)
         {
             m.Items.Add(new Separator());
-            m.Items.Add(Theme.MenuItem("Move up", "\uE70E", () => MoveFavourite(index, -1), enabled: index > 0).Id("favourite-up"));
-            m.Items.Add(Theme.MenuItem("Move down", "\uE70D", () => MoveFavourite(index, +1), enabled: index < Settings.Favourites.Count - 1).Id("favourite-down"));
+            m.Items.Add(Theme.MenuItem("Move up", "\uE70E", () => MoveFavourite(index, index - 1), enabled: index > 0).Id("favourite-up"));
+            m.Items.Add(Theme.MenuItem("Move down", "\uE70D", () => MoveFavourite(index, index + 1), enabled: index < Settings.Favourites.Count - 1).Id("favourite-down"));
+            m.Items.Add(Theme.MenuItem("Sort by name", "\uE8CB", SortFavourites, enabled: !FavouritesByName().SequenceEqual(Settings.Favourites)).Id("favourites-sort"));
             m.Items.Add(Theme.MenuItem("Remove from Favourites", LocationIcons.FavouriteOutline, () => RemoveFavourite(path)).Id("favourite-remove"));
             m.Items.Add(Theme.MenuItem("Clear all Favourites…", LocationIcons.Clear, () => ClearFavourites()).Id("favourites-clear"));
         }
@@ -488,7 +491,9 @@ public sealed partial class MainWindow
         bool selected = ReferenceEquals(row, _selectedSidebarRow);
         bool menu = _menuRowKey != null && RowKey(row.Tag) == _menuRowKey;
         row.Background = selected ? Theme.Brush("Sel") : menu ? new SolidColorBrush(Theme.Brush("Accent").Color) { Opacity = .22 } : row.IsMouseOver ? Theme.Brush("Hover") : Brushes.Transparent;
-        row.BorderBrush = menu ? Theme.Brush("Accent") : Brushes.Transparent;
+        bool moving = _pressedFavourite is { Moving: true } pressed && ReferenceEquals(pressed.Row, row);
+        if (moving && !selected) row.Background = Theme.Brush("Bg3"); // the others pass below it
+        row.BorderBrush = menu || moving ? Theme.Brush("Accent") : Brushes.Transparent;
         if (row.Tag is SidebarPlace { Dot: null } place && SidebarIcon(row) is TextBlock icon)
             icon.Foreground = Theme.Brush(selected && Settings.SidebarIcons == SidebarIconStyle.ThemeColour ? "Fg1" : SidebarIconBrush(place));
         if (row.Tag is SidebarPlace { Drive.FullPath: { } drive } && _sidebarDriveRows.TryGetValue(drive, out var ui) && ReferenceEquals(ui.Row, row)) ui.Usage?.Show(ui.Drive, selected);

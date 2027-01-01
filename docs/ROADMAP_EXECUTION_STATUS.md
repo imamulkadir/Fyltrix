@@ -47,7 +47,7 @@ Six steps, each approved on its own. All are complete and released in 0.1.16. De
 - **Drives below This PC**: complete locally (2027-01-01), with six looks to choose from under Settings > Appearance.
 - **A folder opened inside File Explorer stays there**: complete locally (2027-01-01), see [DEFAULT_FILE_MANAGER.md](DEFAULT_FILE_MANAGER.md). Folders on the desktop open in Fyltrix (owner's choice).
 - **Folder icons of our own** (2027-01-01, not started): a set made for Fyltrix, for favourite folders and for other folders, too. Today every favourite has the same star, and folders in the file list have the icon of Windows. To be asked first: whether the user picks an icon per folder, Fyltrix chooses by the folder's name or content, or both; and whether the file list changes as well or only the sidebar.
-- **Order of the favourites** (2027-01-01, not started). Move up and Move down exist in the right-click menu of a favourite, one step at a time. Wanted: an easier way, such as dragging, and sorting by name. To be asked first: sort once, or keep sorted.
+- **Order of the favourites**: complete locally (2027-01-01), by dragging and with Sort by name, which sorts once (owner's choice).
 
 ## Open manual checks
 

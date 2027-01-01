@@ -724,15 +724,6 @@ public sealed partial class MainWindow : Window, IFolderHost, ILookChanged
         SetStatus($"Added '{FolderView.NameOf(path)}' to Favourites.");
     }
 
-    private void MoveFavourite(int index, int delta)
-    {
-        int j = index + delta;
-        if (index < 0 || j < 0 || j >= Settings.Favourites.Count) return;
-        (Settings.Favourites[index], Settings.Favourites[j]) = (Settings.Favourites[j], Settings.Favourites[index]);
-        Settings.Save();
-        RebuildSidebar();
-    }
-
     // =====================================================================================
     // IFolderHost
     // =====================================================================================
@@ -1666,6 +1657,7 @@ public sealed partial class MainWindow : Window, IFolderHost, ILookChanged
 
         if (SettingsTab is { IsVisible: true, ReadsKeys: true }) return; // a shortcut is being chosen there
         if (key == Key.Escape && _pressedTab is { Moving: true }) { DropTab(keep: false); e.Handled = true; return; }
+        if (key == Key.Escape && DropFavourite(keep: false)) { e.Handled = true; return; }
         if (ctrl && !alt && key == Key.Tab) { CycleTab(shift ? -1 : 1); e.Handled = true; return; }
         if (ctrl && !shift && !alt && key >= Key.D1 && key <= Key.D9) { int i = key - Key.D1; if (i < _tabs.Count) ActivateTab(_tabs[i]); e.Handled = true; return; }
 

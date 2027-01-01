@@ -9,6 +9,7 @@ The release workflow uses that exact section as the GitHub release notes.
 ### Added
 
 - Six looks for the drives in the sidebar, under Settings > Appearance: Fine line, Simple, Ring, Filled row, Cards and Details (as before).
+- Drag favourites in the sidebar to put them in order, or right-click one and choose Sort by name. The list stays in that order.
 
 ### Changed
 

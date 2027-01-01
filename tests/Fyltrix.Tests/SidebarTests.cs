@@ -102,6 +102,86 @@ public class SidebarTests
         });
     }
 
+    private static void WithFavourites(Action<TempDir, MainWindow> check, bool collapsed = false, int height = 800)
+    {
+        using var t = Data(); foreach (var n in new[] { "Folder 10", "Folder 2", "alpha" }) t.Dir(n);
+        Sta.Run(() =>
+        {
+            var w = Open(t, t["Work"], s => { s.Favourites = new() { t["Work"], t["Folder 10"], t["Plans"], t["alpha"], t["Folder 2"] }; s.SidebarCollapsed = collapsed; s.WindowHeight = height; });
+            try { w.UpdateLayout(); check(t, w); }
+            finally { MainWindow.KeyModifiersForTest = null; w.Close(); }
+        });
+    }
+    private static string[] Favourites(MainWindow w) => w.Settings.Favourites.Select(Path.GetFileName).ToArray()!;
+    private static string[] Saved() => AppSettings.Load().Favourites.Select(Path.GetFileName).ToArray()!;
+    private static void LetGo(Border row) { Click(row); Sta.DoEvents(50); }
+
+    /// <summary>A favourite is dragged to another place: the others make room, and the new order is kept. It isn't a click, too.</summary>
+    [Theory] [InlineData(false)] [InlineData(true)]
+    public void Favourites_are_put_in_order_by_dragging(bool collapsed) => WithFavourites((t, w) =>
+    {
+        double h = Row(w, "Plans").ActualHeight + Row(w, "Plans").Margin.Top + Row(w, "Plans").Margin.Bottom;
+        w.DragFavouriteForTest(1, 20, 2); Assert.All(w.FavouriteShifts, s => Assert.Equal(0, s));                  // too little to be a drag
+        LetGo(Row(w, "Folder 10")); Assert.Equal(t["Folder 10"], w.View!.CurrentPath);                              // so it is a click
+        w.UpdateLayout(); w.DragFavouriteForTest(0, 20, 10, h * 2 + 2);
+        Assert.Equal(new[] { h * 2 + 2, -h, -h, 0, 0 }, w.FavouriteShifts); Assert.Equal("Work", Favourites(w)[0]); // only shown until it is let go
+        if (!collapsed) Sta.Render(w.SidebarPanelForTest, "favourite-dragged", 2);
+        LetGo(Row(w, "Work")); string[] now = ["Folder 10", "Plans", "Work", "alpha", "Folder 2"];
+        Assert.Equal(now, Favourites(w)); Assert.Equal(now, Saved()); Assert.Equal(t["Folder 10"], w.View!.CurrentPath); Assert.All(w.FavouriteShifts, s => Assert.Equal(0, s));
+        if (!collapsed) Assert.Equal(now, w.SidebarRows("Favourites").Select(r => r.Text));
+        w.UpdateLayout(); w.DragFavouriteForTest(4, 20, -5000); LetGo(Row(w, "Folder 2")); Assert.Equal("Folder 2", Favourites(w)[0]); // no further than the first
+        w.UpdateLayout(); w.DragFavouriteForTest(0, 20, 5000); LetGo(Row(w, "Folder 2")); Assert.Equal(now, Saved());                 // or the last
+    }, collapsed);
+
+    /// <summary>A pressed favourite holds the mouse, also when it is moved quickly, and lets it go; when its row is made anew, too.</summary>
+    [Fact] [Trait("Desktop", "Real")] // see tools/Test-OnOwnDesktop.ps1
+    public void A_pressed_favourite_holds_the_mouse_and_lets_it_go() => WithFavourites((t, w) =>
+    {
+        void Down(Border row) => row.RaiseEvent(new MouseButtonEventArgs(Mouse.PrimaryDevice, 0, MouseButton.Left) { RoutedEvent = UIElement.MouseLeftButtonDownEvent });
+        var row = Row(w, "Plans"); Down(row); Assert.Same(row, Mouse.Captured);
+        Click(row); Assert.Null(Mouse.Captured); Assert.Equal(t["Plans"], w.View!.CurrentPath);
+        Down(Row(w, "Plans")); w.RebuildSidebarForTest(); Assert.Null(Mouse.Captured);
+        row = Row(w, "Plans"); Down(row); w.DragFavouriteForTest(2, 20, 60); Mouse.Capture(null); Assert.All(w.FavouriteShifts, s => Assert.Equal(0, s)); // taken away, for example by a dialog
+        Assert.Equal("Plans", Favourites(w)[2]);
+    });
+
+    /// <summary>In a low window, favourites out of sight come in at the edge.</summary>
+    [Fact]
+    public void A_dragged_favourite_scrolls_a_long_sidebar() => WithFavourites((t, w) =>
+    {
+        var scroll = VisualTree.FindDescendant<ScrollViewer>(w.SidebarPanelForTest)!; Assert.True(scroll.ScrollableHeight > 30); Assert.Equal(0, scroll.VerticalOffset);
+        w.DragFavouriteForTest(0, 20, 400, 400, 400); w.UpdateLayout(); double down = scroll.VerticalOffset; Assert.True(down > 0);
+        w.DragFavouriteForTest(0, 20, -400, -400); w.UpdateLayout(); Assert.True(scroll.VerticalOffset < down);
+        LetGo(Row(w, "Work")); Assert.Equal("Work", Favourites(w)[0]);
+    }, height: 420);
+
+    /// <summary>Esc, letting go beside the sidebar, or rows that are made anew meanwhile: nothing changes.</summary>
+    [Fact]
+    public void A_dragged_favourite_goes_back_when_given_up() => WithFavourites((t, w) =>
+    {
+        var before = Favourites(w);
+        w.DragFavouriteForTest(0, 20, 60); Assert.Contains(w.FavouriteShifts, s => s != 0);
+        MainWindow.KeyModifiersForTest = ModifierKeys.None;
+        w.RaiseEvent(new KeyEventArgs(Keyboard.PrimaryDevice, PresentationSource.FromVisual(w)!, 0, Key.Escape) { RoutedEvent = Keyboard.PreviewKeyDownEvent });
+        Assert.All(w.FavouriteShifts, s => Assert.Equal(0, s)); Assert.Equal(before, Favourites(w));
+        w.DragFavouriteForTest(0, 600, 60); Assert.All(w.FavouriteShifts, s => Assert.Equal(0, s)); LetGo(Row(w, "Work")); Assert.Equal(before, Favourites(w)); Assert.Equal(t["Work"], w.View!.CurrentPath);
+        w.DragFavouriteForTest(0, 20, 60); w.RebuildSidebarForTest(); Assert.All(w.FavouriteShifts, s => Assert.Equal(0, s)); Assert.Equal(before, Favourites(w));
+        w.DragFavouriteForTest(0, 20, 60); Row(w, "Work").RaiseEvent(new MouseEventArgs(Mouse.PrimaryDevice, 0) { RoutedEvent = UIElement.LostMouseCaptureEvent }); Assert.Equal(before, Favourites(w)); Assert.All(w.FavouriteShifts, s => Assert.Equal(0, s));
+    });
+
+    /// <summary>Sorted once, as File Explorer orders names. It stays that way, a new favourite goes to the end, and dragging still works.</summary>
+    [Fact]
+    public void Favourites_are_sorted_by_name_once() => WithFavourites((t, w) =>
+    {
+        MenuItem Entry(string name) => w.SidebarMenuForTest("Plans").Items.OfType<MenuItem>().Single(i => i.Header as string == name);
+        Assert.True(Entry("Sort by name").IsEnabled); MainWindowUiTests.Click(Entry("Sort by name"));
+        string[] sorted = ["alpha", "Folder 2", "Folder 10", "Plans", "Work"];
+        Assert.Equal(sorted, Favourites(w)); Assert.Equal(sorted, Saved()); Assert.Equal(sorted, w.SidebarRows("Favourites").Select(r => r.Text)); Assert.False(Entry("Sort by name").IsEnabled);
+        w.Settings.Favourites.Add(t.Dir("aaa")); w.RebuildSidebarForTest(); Assert.Equal("aaa", w.SidebarRows("Favourites")[^1].Text); Assert.True(Entry("Sort by name").IsEnabled);
+        MainWindowUiTests.Click(Entry("Move up")); Assert.Equal(["alpha", "Folder 2", "Plans", "Folder 10", "Work", "aaa"], Saved());
+        MainWindowUiTests.Click(Entry("Move down")); w.UpdateLayout(); w.DragFavouriteForTest(5, 20, -5000); LetGo(Row(w, "aaa")); Assert.Equal(["aaa", .. sorted], Saved());
+    });
+
     private static string[] Drives(MainWindow w) => w.SidebarRows("This PC").Select(r => r.Text).Skip(1).ToArray();
 
     /// <summary>As in Windows: This PC opens with a click, its arrow shows and hides the drives below it.</summary>

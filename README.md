@@ -123,7 +123,7 @@ Move through your files faster with a familiar, flexible interface.
 - Remember window geometry and sidebar/preview pane sizes; resize panes to fit your workspace.
 - Open native Properties, Open with, a terminal, or the current location in Windows File Explorer.
 - Collapse the sidebar to a bar of icons to give files more room; the open folder stays marked.
-- Reorder Favourites, manage Recent entries, and show or hide sidebar sections and Quick Access places.
+- Drag Favourites into the order you like or sort them by name, manage Recent entries, and show or hide sidebar sections and Quick Access places.
 - Group Details and thumbnail views by modification date; Downloads uses date groups by default.
 - Choose 48, 96, 160, or 256-pixel thumbnails, with per-folder sorting and view memory.
 - Thumbnail views use sharp vector placeholders, prioritize visible items over prefetch, and reuse larger cached images when reducing icon size. Obsolete requests are cancelled when tiles, views or tabs change; file changes invalidate their cached entries. List/Details rows load compact image thumbnails asynchronously; PDFs and videos show the icon of the program that opens them, and other files and folders their file-type icons.
