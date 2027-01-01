@@ -19,7 +19,7 @@ _A modern, powerful, and highly customizable Windows file manager that goes beyo
 [![Platform](https://img.shields.io/badge/Platform-Windows_10_%7C_11-0078D4?logo=windows)](https://github.com/imamulkadir/Fyltrix)
 [![.NET](https://img.shields.io/badge/.NET-10-512BD4?logo=dotnet)](https://dotnet.microsoft.com/)
 
-**[Download Latest Release](https://github.com/imamulkadir/Fyltrix/releases/latest)** · **[Features](#features)** · **[Build from Source](#build-from-source)** · **[Report a Bug](https://github.com/imamulkadir/Fyltrix/issues)**
+**[Download Latest Release](https://github.com/imamulkadir/Fyltrix/releases/latest)** · **[Tour in Pictures](#a-tour-in-pictures)** · **[Features](#features)** · **[Shortcuts](#keyboard-shortcuts)** · **[Build from Source](#build-from-source)** · **[Report a Bug](https://github.com/imamulkadir/Fyltrix/issues)**
 
 </div>
 
@@ -28,7 +28,6 @@ _A modern, powerful, and highly customizable Windows file manager that goes beyo
 ## Meet Fyltrix
 
 <img src="docs/screenshots/Fyltrix-Thumbnail-1920x1080.png" alt="Fyltrix: Your Files. Your Rules." style="border:4px solid white; border-radius:10px;"/>
-<media
 
 Windows File Explorer gets the job done. **Fyltrix is built for everything beyond that.**
 
@@ -51,53 +50,178 @@ Whether you're a developer, power user, content creator, or simply someone who w
 
 ---
 
-## Screenshots
+## A Tour in Pictures
 
-These are real Fyltrix windows with sample files.
+Real Fyltrix 0.1.22 windows with sample files. Jump to what interests you:
 
-### Main Interface
+**[Main window](#main-window)** · **[Two folders side by side](#two-folders-side-by-side)** · **[Tabs and windows](#tabs-and-windows)** · **[Views](#views)** · **[Previews](#previews)** · **[Compare](#compare)** · **[Right-click menu](#your-own-right-click-menu)** · **[Shortcuts](#your-own-shortcuts)** · **[Appearance](#appearance)** · **[Toolbar and sidebar](#toolbar-and-sidebar)** · **[Search and commands](#search-and-commands)** · **[Archives](#archives)** · **[Tools](#tools)** · **[Automation](#automation-rules)** · **[Sharing](#sharing-on-your-network)** · **[Default file manager](#default-file-manager)**
 
-Tabs, a compact toolbar, Favourites, tags, and a detailed file list. Show two folders side by side in a tab with Ctrl+Shift+D. Drag tabs to reorder them, pin the ones you use every day, and reopen a closed one with Ctrl+Shift+T. Drag a tab out of the row to give it a window of its own. Choose your own keyboard shortcuts in Settings.
+### Main Window
 
-![Fyltrix main window showing three folder tabs and the demo workspace in Details view](docs/screenshots/main-window.png)
+Tabs, a clickable address bar, a compact toolbar, favourites, color tags, and your drives with the space left on them.
 
-### Customizable File Views
+![The Fyltrix main window: three folder tabs, the sidebar with favourites, tags and drives, and a file list with folder icons and tags](docs/screenshots/main-window.png)
 
-Switch from Details to large icons, with thumbnails of your pictures.
+### Two Folders Side by Side
 
-![Fyltrix showing a folder of pictures as large thumbnails](docs/screenshots/file-views.png)
+Press `Ctrl + Shift + D` to see two folders in one tab. Drag files across, and press `F6` to go to the other side. Each side has its own folder, view, and history.
 
-### Rich File Previews
+![Two folders side by side in one tab: pictures on one side, a travel folder on the other](docs/screenshots/dual-pane.png)
 
-Read Markdown with headings, checklists, tables, and highlighted code beside the file list.
+### Tabs and Windows
 
-![Fyltrix preview pane rendering the selected Welcome.md document](docs/screenshots/preview.png)
+- Drag tabs to reorder them, pin the ones you use every day, and reopen a closed one with `Ctrl + Shift + T`.
+- Drag a tab out of the row to give it a window of its own. The window follows the mouse and stays where you let go.
+- Drag a tab onto the tabs of another Fyltrix window to move it there.
+- Your tabs come back the next time you start Fyltrix, if you like.
 
-### Themes and Colors
+### Views
 
-Blue, green, or amber, each in light and dark. Changes show right away.
+Details, or icons in four sizes with thumbnails of your pictures. Each folder can remember its own view and sorting. Hold `Ctrl` and turn the mouse wheel to change the size.
 
-![The Fyltrix window in four looks: light blue, dark green, dark amber, and light green](docs/screenshots/themes.png)
+![A folder of pictures with large icons](docs/screenshots/file-views.png)
 
-### Advanced Search
+### Previews
 
-Combine name, extension, size, date, text-content, and tag filters.
+Press `Ctrl + P` for the preview pane beside the file list, or `Space` for a larger Quick View window.
 
-![Fyltrix advanced search dialog with example name and extension filters](docs/screenshots/advanced-search.png)
+![The preview pane showing a Markdown file with a table, a checklist and highlighted code](docs/screenshots/preview.png)
 
-### File Management Tools
+PDF files with their comments, code, tables, JSON, pictures, archives, Office documents, audio, video, and [many more](#rich-file-previews):
 
-Batch rename shows each proposed filename before applying changes.
+![Six previews: a PDF, a code file, a table, a JSON file, a picture and an archive](docs/screenshots/previews.png)
 
-![Fyltrix batch rename tool previewing numbered document filenames without applying them](docs/screenshots/file-tools.png)
+### Compare
 
-### Personalization and Settings
+Select two files and press `Ctrl + D`.
 
-Settings opens in a tab. Search all settings, choose toolbar buttons and labels, and apply changes when you are ready.
+**PDF files**, with the comments of both in a sidebar. Click a comment to go to its place on the page.
 
-![The Fyltrix Settings tab with the Toolbar category: buttons and labels to choose from](docs/screenshots/settings.png)
+![Two versions of a PDF side by side, with their comments in a sidebar](docs/screenshots/compare-pdf.png)
 
-_Taken from version 0.1.15._
+**Text and code**, with every change marked. Show only the changes, or ignore spaces.
+
+![Two versions of a code file with the changed lines and words marked](docs/screenshots/compare-text.png)
+
+**Pictures**, and also Word documents, spreadsheets, audio, and video.
+
+![Two pictures side by side, each with its own zoom](docs/screenshots/compare-images.png)
+
+**Folders.** See what is new, changed, or missing, then bring both sides up to date. Nothing is copied before you have seen the plan.
+
+![Two folders compared: which files are newer, missing or the same, and what would be copied](docs/screenshots/compare-folders.png)
+
+### Your Own Right-Click Menu
+
+Cut, Copy, Rename, and Delete are icons at the top. Less used commands are in submenus, such as **Open in** with File Explorer, Command Prompt, PowerShell, and your code editors.
+
+![The right-click menu of a folder with the Open in submenu](docs/screenshots/context-menu.png)
+
+Choose which commands are in the menu, which code editors it offers, and add **actions of your own** that start any program with the selected files.
+
+![Settings, Context menu: a checkbox for each command](docs/screenshots/settings-context-menu.png)
+
+### Your Own Shortcuts
+
+Give any command the keys you like. The shortcuts you know from Windows, such as `Ctrl + C` and `F2`, always stay as they are. See [all default shortcuts](#keyboard-shortcuts).
+
+![Settings, Shortcuts: commands with their keys](docs/screenshots/settings-shortcuts.png)
+
+### Appearance
+
+**Theme and color.** Light, dark, or the same as Windows, each in blue, green, or amber.
+
+![The Fyltrix window in six looks: dark and light, each in blue, green and amber](docs/screenshots/themes.png)
+
+**Folder icons.** Folders named Music, Invoices, or Travel get a fitting icon by themselves. Choose one of five styles, or the icons of Windows.
+
+![The same folders in five icon styles and with the icons of Windows](docs/screenshots/folder-icons.png)
+
+Right-click a folder and choose **Folder icon** to pick another one:
+
+<img src="docs/screenshots/folder-icon-menu.png" alt="The Folder icon submenu with all icons to choose from" width="260" />
+
+**Drives in the sidebar.** Six looks:
+
+![Six looks for the drives: Details, Simple, Filled row, Cards, Ring and Large ring](docs/screenshots/drive-looks.png)
+
+**Sizes.** Compact, medium, or large rows and bars, and small, normal, or large text.
+
+![The window with compact, medium and large rows](docs/screenshots/row-sizes.png)
+
+**All of it on one page**, with a small picture of each choice. You see the result right away.
+
+![Settings, Appearance: theme, color and sizes as cards](docs/screenshots/settings-appearance.png)
+
+![Settings, Appearance, further down: folder icons and drives as cards](docs/screenshots/settings-appearance-more.png)
+
+### Toolbar and Sidebar
+
+Choose the buttons on the toolbar, and add any other command as a button.
+
+![Settings, Toolbar: the buttons to show, and more commands to add](docs/screenshots/settings-toolbar.png)
+
+Choose the sidebar's icons, places, and sections, or fold it to a narrow bar of icons. Drag your favourites into the order you like, or sort them by name.
+
+![Settings, Sidebar: three kinds of icons, full width or icons only, and the sections to show](docs/screenshots/settings-sidebar.png)
+
+### Search and Commands
+
+Type in the search box to find files by name. **Advanced search** (`Ctrl + Shift + F`) also looks for type, size, date, tag, and text inside files, and saves your filters.
+
+<img src="docs/screenshots/advanced-search.png" alt="Advanced search with fields for name, type, size, dates, text and tag" width="560" />
+
+The **command palette** (`Ctrl + Shift + P`) finds every command, and your folders, too.
+
+<img src="docs/screenshots/command-palette.png" alt="The command palette with the commands found for the typed word" width="640" />
+
+### Archives
+
+Open ZIP, 7z, RAR, and TAR files like folders. Preview what is inside, or drag it out.
+
+![Inside a ZIP file, shown like a folder](docs/screenshots/archive.png)
+
+### Tools
+
+**Batch rename** shows every new name before anything changes.
+
+![Batch rename with a pattern, and the old and new name of each file](docs/screenshots/batch-rename.png)
+
+**Find duplicate files** by their contents, not only by name.
+
+![Duplicate files in groups, with the copies to delete already marked](docs/screenshots/duplicates.png)
+
+**Folder sizes** show what takes up the space.
+
+![Folder sizes as a list and as a map of colored areas](docs/screenshots/folder-sizes.png)
+
+**Edit pictures:** crop, resize, rotate, and save in another format.
+
+![A picture with the tools to rotate, flip, crop, resize and save it](docs/screenshots/image-tools.png)
+
+**Edit PDF files:** reorder, rotate, remove, split, and merge pages. The original stays as it is.
+
+![The pages of a PDF with the buttons to move, rotate, remove, extract and split them](docs/screenshots/pdf-tools.png)
+
+There is also file conversion for pictures, audio, and video, checksums, templates for new files, and a [download manager](docs/WEB_FOLDERS.md) with an optional [browser add-on](docs/BROWSER_ADD_ON.md).
+
+### Automation Rules
+
+Let Fyltrix move, rename, convert, or unpack new files for you. A dry run shows what a rule would do. Automation is off until you turn it on.
+
+![Three automation rules: sort invoices, pictures to WebP, unpack downloads](docs/screenshots/automation.png)
+
+### Sharing on Your Network
+
+Share a file or folder with a link or QR code that ends by itself. Without your choice, only this PC can open it.
+
+<img src="docs/screenshots/sharing.png" alt="A shared file with its link, QR code and the time left" width="480" />
+
+### Default File Manager
+
+If you like, folders from the desktop and other programs open in Fyltrix, and "Show in folder" in your browser selects the file. File Explorer stays available. See [details and limits](docs/DEFAULT_FILE_MANAGER.md).
+
+![Settings, Navigation: tabs at the start, and Fyltrix as the default file manager](docs/screenshots/settings-navigation.png)
 
 ---
 
@@ -107,7 +231,9 @@ _Taken from version 0.1.15._
 
 Move through your files faster with a familiar, flexible interface.
 
-- Multi-tab browsing: create, duplicate, switch, and close tabs; close other tabs from the tab menu.
+- Multi-tab browsing: create, duplicate, pin, switch, reopen, and close tabs; close other tabs from the tab menu. Closing the last tab closes Fyltrix.
+- Two folders side by side in one tab (`Ctrl + Shift + D`); `F6` goes to the other side.
+- Drag a tab out for a window of its own, or onto the tabs of another Fyltrix window to move it there.
 - Right-aligned tab close buttons, middle-click closing, long-name tooltips, and an overflow tab list.
 - Switch tabs by hovering them during a file drag. Drag tabs to reorder them.
 - Windows 11-style integrated title bar.
@@ -307,11 +433,12 @@ Make Fyltrix work the way you prefer.
 
 - Light, Dark, and System themes, each in blue, green, or amber.
 - Compact (the default), medium, and large sizes for rows and bars; small, normal, and large text.
-- Six looks for the drives in the sidebar, such as bars, filled rows, cards, and rings.
-- Folder icons by name, in five styles or as in Windows; pick another one with a right-click.
+- Six looks for the drives in the sidebar: Details, Simple, Filled row, Cards, Ring, and Large ring.
+- Folder icons by name, in five styles (Flat, Two-tone, Outline, Badge, Tile) or as in Windows; pick another one with a right-click.
 - Choices are shown as cards with a small picture of the result.
 - Customizable toolbar buttons and labels.
-- Configurable context menu actions.
+- Your own keyboard shortcuts for any command; the shortcuts of Windows stay fixed.
+- Configurable context menu actions, and actions of your own that start any program.
 - Per-folder view preferences.
 - Quick Access and sidebar customization.
 - IDE configurations.
@@ -458,6 +585,9 @@ Installer/release-layout packaging is a separate workflow; NativeAOT additionall
 | ------------------------------------ | --------------------------------------------- |
 | `Ctrl + T`                           | New tab                                       |
 | `Ctrl + W`                           | Close tab                                     |
+| `Ctrl + Shift + T`                   | Reopen closed tab                             |
+| `Ctrl + Shift + D`                   | Two folders side by side                      |
+| `F6`                                 | Go to the other side                          |
 | `Ctrl + Tab` / `Ctrl + Shift + Tab`  | Next / previous tab                           |
 | `Ctrl + 1` through `Ctrl + 9`        | Corresponding tab                             |
 | `Alt + Left`                         | Back                                          |
@@ -487,6 +617,8 @@ Installer/release-layout packaging is a separate workflow; NativeAOT additionall
 | `Ctrl + Shift + 1` / `2` / `3` / `4` | Thumbnail sizes: 256 / 160 / 96 / 48 px       |
 | `Ctrl + Shift + 6`                   | Details view                                  |
 | `Ctrl + mouse wheel`                 | Thumbnail size                                |
+
+You can choose other keys, and give keys to many more commands, in **Settings → Shortcuts**. Shortcuts that Windows and File Explorer also use are fixed.
 
 Shortcuts are context-sensitive and may be handled by focused text fields or embedded viewers.
 

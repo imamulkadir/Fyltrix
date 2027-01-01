@@ -27,6 +27,7 @@ internal static class Program
         if (args.Length >= 3 && args[0].StartsWith("scale-", StringComparison.Ordinal)) return ScaleBench.Run(args);
         if (args.Length >= 3 && args[0] == "bench") return Bench.Run(args[1], args[2], System.Diagnostics.Process.GetCurrentProcess().StartTime);
         if (args.Length >= 4 && args[0] == "render") return RenderTheme(Enum.Parse<Core.ThemeMode>(args[1]), args[2], args[3]);
+        if (args.Length == 5 && args[0] == "title") return ReadmeShots.Title(args[1], args[2], args[3], args[4]);
         if (args.Length == 4 && args[0] == "readme") return ReadmeShots.Run(args[1], args[2], args[3], Cloak, DoEvents);
         if (args.Length >= 4 && args[0] == "icons") return FirstIcons(args[3]);
         var result = new Dictionary<string, object?>();

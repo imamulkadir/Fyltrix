@@ -1,5 +1,15 @@
 # Installation and update infrastructure progress
 
+## Release 0.1.22 prepared, README with pictures of every feature (2027-01-01)
+
+Status: **Prepared locally; owner review, commit, push and release run pending.** Based on `2fa5c12`.
+
+- **Version and notes:** 0.1.22 in the project file, notes in `CHANGELOG.md`. The release check passes.
+- **README:** a tour with pictures of every part: main window, two folders side by side, tabs and windows, views, previews, comparing PDFs, text, pictures and folders, the right-click menu and its settings, own shortcuts, everything under Appearance, toolbar and sidebar, search and commands, archives, tools, automation, sharing, default file manager. The list of features stays; the shortcut table has the missing keys.
+- **Pictures:** 32 new ones of 0.1.22 replace the seven of 0.1.15. `Fyltrix.PlacementProbe readme` now makes its own sample files and takes all of them in one go, without the owner's files, settings or desktop. See [screenshots](screenshots/README.md). The title picture shows the window of 0.1.22 and the present logo; `Fyltrix.PlacementProbe title` makes it from `preview.png`.
+- **Tests:** the full set passed on the first run on the final application code: 1,167 application, 142 updater, 39 packaging, 10 installer and 14 release tests. Afterwards only the tool that takes the pictures, the pictures and documents changed.
+- **Not verified:** the real size of Setup (built only on GitHub), and the update from 0.1.21 to 0.1.22 with the removal of old versions.
+
 ## Show in folder also selects files in Downloads, Desktop and Documents (2027-01-01)
 
 Status: **Complete locally; owner review pending.** Based on `c0c4357`. Reported by the owner with a test build: the folder opened in Fyltrix, but the file wasn't selected.

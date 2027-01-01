@@ -6,34 +6,36 @@ The release workflow uses that exact section as the GitHub release notes.
 
 ## [Unreleased]
 
+## [0.1.22] - 2027-01-01
+
+New looks for drives and folders, windows you can split and join by dragging tabs, and a much smaller Fyltrix.
+
 ### Added
 
-- Six looks for the drives in the sidebar, under Settings > Appearance: Details (as before), Simple, Filled row, Cards, Ring and Large ring.
-- Folder icons of Fyltrix' own, in the file list and for favourites: Music, Pictures, Invoices and others get their icon by their name. Right-click a folder and choose Folder icon to pick another one.
-- Five styles for them under Settings > Appearance: Flat, Two-tone, Outline, Badge and Tile. Windows icons are still there, too.
+- Folder icons of Fyltrix' own: Music, Pictures, Invoices and others get their icon by their name. Right-click a folder and choose Folder icon to pick another one.
+- Five styles for the folder icons under Settings > Appearance: Flat, Two-tone, Outline, Badge and Tile. Windows icons are still there, too.
+- Six looks for the drives in the sidebar, also under Appearance: Details (as before), Simple, Filled row, Cards, Ring and Large ring.
 - Drag a tab onto the tabs of another Fyltrix window to move it there. With the last tab, its old window closes.
 - Command Prompt and PowerShell in the right-click menu, under Open in, for the open folder and for a folder you right-click.
 - Drag favourites in the sidebar to put them in order, or right-click one and choose Sort by name. The list stays in that order.
 
 ### Changed
 
-- Fyltrix needs a quarter less space: 159 MB instead of 216 MB, with everything still in it. The download is smaller, too.
-- Old versions of Fyltrix no longer pile up: only the current one and the one before it are kept.
-- When you drag a tab out, its new window follows the mouse and stays where you let go. No more waiting pointer.
-- This PC in the sidebar can be opened with a click. Its arrow shows or hides the drives below it, as in Windows.
-- Buttons you add to the toolbar have their own icons instead of a plus sign.
-- No toolbar button is there twice: extra ones are removed, and Settings offers only commands without a button.
+- When you drag a tab out, its new window follows the mouse and stays where you let go.
+- This PC in the sidebar opens with a click. Its arrow shows or hides the drives below it, as in Windows.
 - Right-clicking a place in the sidebar marks it while its menu is open.
 - Closing the last tab closes Fyltrix.
 - Compact is the default size for rows and bars. The other two are now called Medium (was Default) and Large (was Comfortable). If you already use Fyltrix, your size stays as it is.
+- Buttons you add to the toolbar have their own icons, and none is there twice.
+- Fyltrix needs a quarter less space: 159 MB instead of 216 MB, with everything still in it. The download is smaller, too.
+- Old versions no longer pile up after updates: only the current one and the one before it are kept.
 
 ### Fixed
 
+- "Show in folder" in browsers and other programs selects the file in Fyltrix, not only its folder.
+- With Fyltrix as the default file manager, folders you double-click inside File Explorer stay in File Explorer. Right-click > Open in Fyltrix still opens them in Fyltrix.
 - The address is no longer cut off while you type in it.
 - A click anywhere outside the address or search box now leaves it.
-
-- With Fyltrix as the default file manager, folders you double-click inside File Explorer stay in File Explorer. Right-click > Open in Fyltrix still opens them in Fyltrix.
-- "Show in folder" in browsers and other programs selects the file in Fyltrix, not only its folder.
 
 ## [0.1.21] - 2026-12-31
 
