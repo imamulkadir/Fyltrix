@@ -1,5 +1,15 @@
 # Installation and update infrastructure progress
 
+## Release 0.1.23 published (2027-01-01)
+
+Status: **Published as latest on 2027-01-01, 16:12 UTC.** Tag `v0.1.23` at `5618ac2`.
+
+- **GitHub runs:** the manual run and the run of the tag were green at the first try: 1,169 application, 142 updater, 39 packaging, 10 installer and 14 release tests.
+- **Draft:** four files, checksums and digests agree, provenance of both packages confirmed for the tag, notes as in the changelog. Signed once on the owner's PC; the owner uploaded the two signed files and published.
+- **Public release, read without an account:** all six files are the ones checked and signed, byte for byte, and the signature is valid. Setup 53.5 MB (65.3 MB in 0.1.21), ZIP 73.1 MB (92.2 MB).
+- **A real update:** the owner's installed copy runs 0.1.23. In its folder are only `app-0.1.21` and `app-0.1.23`; the four older versions were removed.
+- **README:** "Edit PDF files" sounded as if text in a PDF could be changed. It now says that it is about pages, and where to find it.
+
 ## Release 0.1.23 instead of 0.1.22: a rare freeze, and tests that failed by chance (2027-01-01)
 
 Status: **Prepared locally; owner review, commit, push and release run pending.** Based on `ff11a63`.

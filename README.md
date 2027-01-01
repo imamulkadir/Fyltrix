@@ -199,7 +199,7 @@ Open ZIP, 7z, RAR, and TAR files like folders. Preview what is inside, or drag i
 
 ![A picture with the tools to rotate, flip, crop, resize and save it](docs/screenshots/image-tools.png)
 
-**Edit PDF files:** reorder, rotate, remove, split, and merge pages. The original stays as it is.
+**PDF pages:** reorder, rotate, remove, split, and merge the pages of PDF files. Right-click a PDF and choose **Tools → PDF tools…**; with several PDFs selected, choose **Merge**. The result is a new file, and the original stays as it is. The text inside a PDF can't be edited.
 
 ![The pages of a PDF with the buttons to move, rotate, remove, extract and split them](docs/screenshots/pdf-tools.png)
 
