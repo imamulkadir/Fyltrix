@@ -64,8 +64,9 @@ public sealed class App : Application
         MovedTab? moved = null;
         if (trial == null && args is [MovedTab.Argument, var movedFile] && (moved = MovedTab.Read(movedFile)) == null) return;
         // A folder opened by Windows or another program: an open window takes it.
-        if (trial == null && FolderApp.IsRequest(args, out var asked))
+        if (trial == null && FolderApp.IsRequest(args, out var asked, out bool chosen))
         {
+            if (!chosen && ExplorerWindow.Keeps(asked)) return; // double-clicked inside File Explorer
             if (Fyltrix.UI.MainWindow.GiveToOpenWindow(asked)) return;
             args = new[] { asked };
         }

@@ -1,5 +1,17 @@
 # Installation and update infrastructure progress
 
+## Folders inside File Explorer stay there (2027-01-01)
+
+Status: **Complete locally; owner review pending.** Based on `b168d10`. The first of the owner's nine wishes for the version after 0.1.21; the owner chose that folders on the desktop go on opening in Fyltrix.
+
+- **Before:** with Fyltrix as the default file manager, a double-click on a folder inside a File Explorer window opened Fyltrix, because Windows runs the same command everywhere and passes on only the folder.
+- **Now** (`ExplorerWindow.cs`): Fyltrix, started this way, looks whether a File Explorer window is in front and exactly this folder is selected in its visible tab. Then that window goes there, with its Back button working, and Fyltrix ends. Otherwise Fyltrix opens the folder as before.
+- **The menu entry "Open in Fyltrix"** has a command of its own (`Fyltrix.Here`) and always opens Fyltrix. Copies that were the default before get it at their next start; the uninstaller removes it.
+- **Not chosen:** hiding the default entry would leave File Explorer completely alone and cost no time, but folders on the desktop would open in File Explorer, too.
+- **Tried in File Explorer windows opened for it (owner's approval), by calling the check directly:** a folder, names with `#`, `%` and `&`, a shortcut to a folder, two folders together, and a drive stay; nothing or another folder selected goes to Fyltrix. The check takes about 0.15 seconds, the start of Fyltrix before it about 0.16.
+- **Tests:** passed: 67 related app tests, packaging 39, installer 10. New: what stays and what doesn't, entries of an older version, the second command.
+- **Not verified:** a real double-click through Windows, which needs an installed or portable copy with this change; a window with several tabs; File Explorer set to open each folder in its own window (not followed).
+
 ## Release 0.1.21 published (2026-12-31)
 
 Status: **Published by the owner as Latest at 07:41 UTC.** Tag `v0.1.21` at `622c3fa`.

@@ -10,6 +10,9 @@ internal sealed class FolderApp
 {
     /// <summary>Fyltrix's own command for folders. The uninstaller (Fyltrix.iss) knows these names, too.</summary>
     internal const string Verb = "Fyltrix.Open", Argument = "--open";
+    /// <summary>The entry "Open in Fyltrix" of the right-click menu. Apart from <see cref="Verb"/>, because a double-click inside File Explorer
+    /// stays there (<see cref="ExplorerWindow"/>), and this one never does. The folder comes first: a version without it opens that.</summary>
+    internal const string MenuVerb = "Fyltrix.Here", MenuArgument = "--in-fyltrix";
     private const string Before = "Fyltrix.Before";
     private static readonly string[] Kinds = { "Directory", "Drive" };
 
@@ -24,6 +27,7 @@ internal sealed class FolderApp
     internal FolderApp(string program, string classes, bool tellWindows) => (Program, _user, _classes, _tellWindows) = (program, Registry.CurrentUser, classes, tellWindows);
 
     private string FolderCommand => $"\"{Program}\" {Argument} \"%1\"";
+    private string MenuCommand => $"\"{Program}\" \"%1\" {MenuArgument}";
 
     /// <summary>Folders open in this copy of Fyltrix.</summary>
     internal bool OpensFolders => Kinds.All(k => Value($@"{k}\shell", "") == Verb && Value($@"{k}\shell\{Verb}\command", "") == FolderCommand);
@@ -42,18 +46,20 @@ internal sealed class FolderApp
     {
         foreach (var kind in Kinds)
         {
-            string shell = $@"{kind}\shell", verb = $@"{shell}\{Verb}";
+            string shell = $@"{kind}\shell", verb = $@"{shell}\{Verb}", menu = $@"{shell}\{MenuVerb}";
             if (on)
             {
                 var before = Value(shell, "");
                 using (var key = Create(verb))
                 {
-                    key.SetValue("", "Open in Fyltrix");
-                    key.SetValue("Icon", $"\"{Program}\",0");
+                    key.SetValue("", "Open (as with a double-click)");
+                    key.DeleteValue("Icon", false); // until 0.1.21 this was the menu's entry
                     if (before == null) key.DeleteValue(Before, false);
                     else if (before != Verb) key.SetValue(Before, before);
                 }
                 using (var command = Create($@"{verb}\command")) command.SetValue("", FolderCommand);
+                using (var key = Create(menu)) { key.SetValue("", "Open in Fyltrix"); key.SetValue("Icon", $"\"{Program}\",0"); }
+                using (var command = Create($@"{menu}\command")) command.SetValue("", MenuCommand);
                 using (var key = Create(shell)) key.SetValue("", Verb); // last: from here on it is used
             }
             else
@@ -65,6 +71,7 @@ internal sealed class FolderApp
                         else key.DeleteValue("", false);
                     }
                 _user.DeleteSubKeyTree($@"{_classes}\{verb}", false);
+                _user.DeleteSubKeyTree($@"{_classes}\{menu}", false);
                 RemoveEmpty(shell);
             }
         }
@@ -72,9 +79,10 @@ internal sealed class FolderApp
     }
 
     /// <summary>A portable copy was moved: the entries follow, or folders would no longer open. Only when the program they name is
-    /// gone; a choice for another copy stays.</summary>
+    /// gone; a choice for another copy stays. Entries of a version before this one are brought up to date.</summary>
     internal bool Repair()
     {
+        if (OpensFolders && Kinds.Any(k => Value($@"{k}\shell\{MenuVerb}\command", "") != MenuCommand)) { SetFolders(true); return true; }
         if (OtherCopy is not { } other || File.Exists(other)) return false;
         SetFolders(true);
         return true;
@@ -83,10 +91,15 @@ internal sealed class FolderApp
     internal static string? ProgramOf(string? command) =>
         command is ['"', ..] && command.IndexOf('"', 1) is > 1 and var end ? command[1..end] : null;
 
-    /// <summary>The folder after <see cref="Argument"/>. Windows writes a drive as "C:\", which arrives as C:" because of the backslash.</summary>
-    internal static bool IsRequest(string[] args, [System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out string? folder)
+    /// <summary>The folder Windows asks for. It writes a drive as "C:\", which arrives as C:" because of the backslash.</summary>
+    /// <param name="chosen">"Open in Fyltrix" in the menu: nobody else is asked.</param>
+    internal static bool IsRequest(string[] args, [System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out string? folder, out bool chosen)
     {
-        folder = args.Length == 2 && args[0] == Argument ? args[1].Trim().TrimEnd('"') : null;
+        // "C:\" --in-fyltrix arrives as one argument, for the same reason
+        if (args is [var joined] && joined.EndsWith("\" " + MenuArgument, StringComparison.Ordinal)) args = [joined[..^(MenuArgument.Length + 1)], MenuArgument];
+        chosen = args is [_, MenuArgument];
+        folder = chosen ? args[0] : args is [Argument, _] ? args[1] : null;
+        folder = folder?.Trim().TrimEnd('"');
         if (folder is { Length: 2 } && folder[1] == ':') folder += "\\";
         if (string.IsNullOrEmpty(folder)) folder = null;
         return folder != null;

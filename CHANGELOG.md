@@ -6,6 +6,10 @@ The release workflow uses that exact section as the GitHub release notes.
 
 ## [Unreleased]
 
+### Fixed
+
+- With Fyltrix as the default file manager, folders you double-click inside File Explorer stay in File Explorer. Right-click > Open in Fyltrix still opens them in Fyltrix.
+
 ## [0.1.21] - 2026-12-31
 
 Comments beside the PDFs you compare, and a better name box when renaming.

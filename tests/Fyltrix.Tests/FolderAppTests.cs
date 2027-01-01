@@ -43,6 +43,7 @@ public sealed class FolderAppTests
         foreach (var kind in new[] { "Directory", "Drive" })
         {
             Assert.Equal("Fyltrix.Open", p.Get($@"{kind}\shell")); Assert.Equal("\"C:\\Program Files\\Fyltrix\\Fyltrix.exe\" --open \"%1\"", p.Get($@"{kind}\shell\Fyltrix.Open\command"));
+            Assert.Equal("Open in Fyltrix", p.Get($@"{kind}\shell\Fyltrix.Here")); Assert.Equal("\"C:\\Program Files\\Fyltrix\\Fyltrix.exe\" \"%1\" --in-fyltrix", p.Get($@"{kind}\shell\Fyltrix.Here\command"));
         }
         app.SetFolders(true); // twice must not forget what was there first
         app.SetFolders(false);
@@ -68,12 +69,45 @@ public sealed class FolderAppTests
         app.SetFolders(false); Assert.Empty(p.All()); Assert.False(app.Repair()); Assert.Empty(p.All());
     }
 
+    /// <summary>Somebody who chose it in 0.1.21 or before gets the separate menu entry at the next start, and off still puts everything back.</summary>
+    [Fact]
+    public void Entries_of_an_older_version_are_brought_up_to_date()
+    {
+        using var p = new Place(); var app = p.App(@"C:\f\Fyltrix.exe"); p.Set(@"Directory\shell", "", "openinother"); var before = p.All();
+        app.SetFolders(true); var now = p.All();
+        foreach (var kind in new[] { "Directory", "Drive" })
+        {
+            using (var k = Registry.CurrentUser.OpenSubKey($@"{p.Classes}\{kind}\shell", true)!) k.DeleteSubKeyTree("Fyltrix.Here");
+            p.Set($@"{kind}\shell\Fyltrix.Open", "", "Open in Fyltrix"); p.Set($@"{kind}\shell\Fyltrix.Open", "Icon", "x");
+        }
+        Assert.True(app.OpensFolders); Assert.True(app.Repair()); Assert.Equal(now, p.All()); Assert.False(app.Repair());
+        app.SetFolders(false); Assert.Equal(before, p.All());
+    }
+
+    /// <summary>Only the folder that is selected in the File Explorer window in front stays there.</summary>
+    [Fact]
+    public void A_double_click_inside_File_Explorer_stays_there()
+    {
+        var went = new List<string>(); var another = new List<string>();
+        ExplorerWindow.Tab Tab(nint window, bool shown, string name, params string[] selected) => new(window, shown, selected, f => went.Add(name + ">" + f));
+        bool Keeps(string folder, params ExplorerWindow.Tab[] tabs) { went.Clear(); another.Clear(); return ExplorerWindow.Keeps(folder, 7, tabs, another.Add); }
+        Assert.True(Keeps(@"D:\a\b", Tab(7, true, "x", @"D:\a\b"))); Assert.Equal(new[] { @"x>D:\a\b" }, went); Assert.Empty(another);
+        Assert.True(Keeps(@"C:\", Tab(7, true, "x", @"c:"))); Assert.True(Keeps(@"D:\A\B\", Tab(7, true, "x", @"D:\a\b")));
+        Assert.False(Keeps(@"D:\a\b")); Assert.False(Keeps(@"D:\a\b", Tab(7, true, "x"))); Assert.False(Keeps(@"D:\a\b", Tab(7, true, "x", @"D:\a"))); // another program asked
+        Assert.False(Keeps(@"D:\a\b", Tab(8, true, "x", @"D:\a\b"))); Assert.False(Keeps(@"D:\a\b", Tab(7, false, "x", @"D:\a\b"))); Assert.Empty(went); // another window, a tab behind
+        Assert.True(Keeps(@"D:\a\b", Tab(7, false, "behind", @"D:\a\b"), Tab(7, true, "shown", @"D:\a\b"))); Assert.Equal(new[] { @"shown>D:\a\b" }, went);
+        var both = Tab(7, true, "x", @"D:\a\b", @"D:\a\c"); // opened together: a window each
+        Assert.True(Keeps(@"D:\a\b", both)); Assert.Equal(new[] { @"D:\a\b" }, another); Assert.Empty(went);
+        var late = new CancellationToken(true); Assert.False(ExplorerWindow.Keeps(@"D:\a\b", 7, [Tab(7, true, "x", @"D:\a\b")], another.Add, late)); Assert.Empty(went);
+    }
+
     [Theory]
+    [InlineData(new[] { @"D:\a b", "--in-fyltrix" }, true, @"D:\a b")] [InlineData(new[] { "C:\" --in-fyltrix" }, true, @"C:\")] [InlineData(new[] { "--in-fyltrix" }, false, null)]
     [InlineData(new[] { "--open" }, false, null)] [InlineData(new[] { "--open", "" }, false, null)] [InlineData(new[] { "--open", "C:\"" }, true, @"C:\")]
     [InlineData(new[] { "--open", @"D:\a b" }, true, @"D:\a b")] [InlineData(new[] { "--open", @"\\srv\share" }, true, @"\\srv\share")] [InlineData(new[] { @"D:\a" }, false, null)] [InlineData(new string[0], false, null)]
     public void What_Windows_passes_is_understood(string[] args, bool request, string? folder)
     {
-        Assert.Equal(request, FolderApp.IsRequest(args, out var got)); if (request) Assert.Equal(folder, got);
+        Assert.Equal(request, FolderApp.IsRequest(args, out var got, out bool chosen)); if (request) { Assert.Equal(folder, got); Assert.Equal(args[^1].EndsWith("--in-fyltrix"), chosen); }
     }
 
     [Fact]
@@ -138,6 +172,6 @@ public sealed class FolderAppTests
     {
         var repo = AppContext.BaseDirectory; while (repo != null && !File.Exists(Path.Combine(repo, "packaging", "installer", "Fyltrix.iss"))) repo = Path.GetDirectoryName(repo.TrimEnd('\\'));
         var script = File.ReadAllText(Path.Combine(repo!, "packaging", "installer", "Fyltrix.iss"));
-        foreach (var name in new[] { FolderApp.Verb, "'Fyltrix.Before'", "GiveFoldersBack('Directory')", "GiveFoldersBack('Drive')" }) Assert.Contains(name, script);
+        foreach (var name in new[] { FolderApp.Verb, FolderApp.MenuVerb, "'Fyltrix.Before'", "GiveFoldersBack('Directory')", "GiveFoldersBack('Drive')" }) Assert.Contains(name, script);
     }
 }

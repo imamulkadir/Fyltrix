@@ -367,6 +367,7 @@ begin
     else RegDeleteValue(HKCU, Shell, '');
   end;
   RegDeleteKeyIncludingSubkeys(HKCU, Verb);
+  RegDeleteKeyIncludingSubkeys(HKCU, Shell + '\Fyltrix.Here');
   RegDeleteKeyIfEmpty(HKCU, Shell);
   RegDeleteKeyIfEmpty(HKCU, 'Software\Classes\' + Kind);
 end;
