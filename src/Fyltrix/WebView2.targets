@@ -1,0 +1,12 @@
+<Project>
+  <!-- The WebView2 package chooses a variant that needs the 25 MB library for all of Windows, for its CompositionControl only. Fyltrix uses the
+       ordinary control, which is the same in the package's variant without that library. Used by every project that runs Fyltrix' code. -->
+  <Target Name="WebView2WithoutWindowsLibrary" BeforeTargets="ResolveAssemblyReferences">
+    <ItemGroup>
+      <_WebView2Control Include="@(Reference)" Condition="'%(Filename)' == 'Microsoft.Web.WebView2.Wpf'" />
+      <Reference Remove="@(_WebView2Control)" />
+      <Reference Include="@(_WebView2Control->Replace('net5.0-windows10.0.17763.0', 'netcoreapp3.0'))" />
+      <Reference Remove="@(Reference)" Condition="'%(Filename)' == 'Microsoft.Web.WebView2.WinForms'" />
+    </ItemGroup>
+  </Target>
+</Project>

@@ -4,6 +4,22 @@ Keep this file current. An agent resuming after context compaction should read i
 
 ## Current state (read first)
 
+### A quarter smaller (2027-01-01)
+
+Status: **Complete locally; owner review pending.** Based on `7fd55e7`. The owner asked why the build gets so much larger, and to make it smaller without losing quality or features.
+
+- **What was found:** the download has hardly grown (ZIP 88.0 MB in 0.1.5, 88.2 in 0.1.14, 92.2 in 0.1.21; the one step came with .NET 10 in 0.1.15). What grows is the installed folder: updates never remove old versions, and each is 217 MB. The owner's has five, more than 1 GB. That is **not** changed here.
+- **One version: 216 MB before, 159 MB now**; packed as a ZIP 88.4 MB before, 69.7 MB now. It starts as fast as before (about 1.3 seconds).
+- **The library for all of Windows** (`Microsoft.Windows.SDK.NET.dll` and its helper, 25 MB) was there for drawing PDF pages in Compare and the PDF tools only. `WindowsPdf.cs` now calls the same Windows PDF engine directly. The projects therefore no longer name a Windows 10 version in their target, and use the variant of the WebView2 control without that library (`WebView2.targets`).
+- **Translations** of Microsoft's own messages into 13 languages (18 MB) are left out; Fyltrix is in English. On a Windows in another language, an error text that comes from .NET itself is now English.
+- **Parts for developing and debugging** (14 MB: form designers, debugger libraries, spare garbage collectors, the Ribbon, notes of libraries) are left out, also from .NET's own list of files.
+- **The installer** gets smaller with it: about 54 MB instead of 65.3 MB. 10 MB of that is the smaller program, 1 MB the strongest packing of Inno Setup (`lzma2/ultra64`). Estimated by packing the files the same way, checked against the real installer of 0.1.21; Inno Setup is not on this computer, so the real size comes with the release run.
+- **Compared with the old code:** 48 drawn pages (12 pages at 4 sizes) are the same byte for byte, also with a password; the same errors for a wrong password, damaged, empty and missing files. Speed the same (24 drawings in 1,279 against 1,238 ms), no memory leak in 400 documents.
+- **Checked in the published program itself**, on a desktop of its own with a test profile: start, previews of a web page, PDF, Markdown, CSV and picture, drawing a PDF page, saving WebP, the tray icon, the host for Windows' previews, an archive, Settings.
+- **Tests:** the full set passed at the first run: 1,160 application, 136 updater, 39 packaging, 10 installer and 14 release tests.
+- **Looked at and left:** Windows Forms (20 MB, in the installer 5.5; the tray icon and Windows' own previews need it), SkiaSharp (12 MB, in the installer 3.4; saving WebP), precompiling (38 MB larger for 0.1 s).
+- **Not verified:** a real update from 0.1.21 to a version without these files, and other Windows versions.
+
 ### A tab joins another window (2027-01-01)
 
 Status: **Complete locally; owner review pending.** Based on `41676c7`. Asked for by the owner while trying the local build, to be in 0.1.22: tabs could be dragged out into a window of their own, but not back.

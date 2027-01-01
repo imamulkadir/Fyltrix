@@ -17,6 +17,7 @@ The release workflow uses that exact section as the GitHub release notes.
 
 ### Changed
 
+- Fyltrix needs a quarter less space: 159 MB instead of 216 MB, with everything still in it. The download is smaller, too.
 - This PC in the sidebar can be opened with a click. Its arrow shows or hides the drives below it, as in Windows.
 - Buttons you add to the toolbar have their own icons instead of a plus sign.
 - No toolbar button is there twice: extra ones are removed, and Settings offers only commands without a button.

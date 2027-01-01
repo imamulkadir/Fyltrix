@@ -4,7 +4,7 @@
        which the test host can't be, so window positions and DPI on a second monitor are exactly what Fyltrix gets. -->
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
-    <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
+    <TargetFramework>net10.0-windows</TargetFramework>
     <UseWPF>true</UseWPF>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
@@ -19,5 +19,7 @@
     <ProjectReference Include="..\..\src\Fyltrix\Fyltrix.csproj" />
     <ProjectReference Include="..\..\src\Fyltrix.Updates\Fyltrix.Updates.csproj" />
   </ItemGroup>
+
+  <Import Project="..\..\src\Fyltrix\WebView2.targets" />
 
 </Project>

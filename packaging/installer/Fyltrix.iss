@@ -60,7 +60,8 @@ SetupIconFile=..\..\src\Fyltrix\Assets\Fyltrix.ico
 UninstallDisplayIcon={app}\Fyltrix.exe
 UninstallDisplayName={#DisplayName}
 UninstallLogMode=append
-Compression=lzma2/normal
+; The strongest packing: about 1 MB less to download. It only takes longer to build, and 64 MB of memory to install.
+Compression=lzma2/ultra64
 SolidCompression=yes
 WizardStyle=modern
 CloseApplications=no

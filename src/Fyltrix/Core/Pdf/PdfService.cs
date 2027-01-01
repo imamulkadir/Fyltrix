@@ -556,79 +556,50 @@ public static class PdfService
     /// <summary>Renders one page (zero-based) to a bitmap <paramref name="width"/> pixels wide. Must not run on the UI thread.</summary>
     public static BitmapSource RenderPage(string path, int page, int width, string? password = null)
     {
-        var doc = password == null ? Cached(path) : Load(path, password);
-        lock (doc)
-        {
-            using var p = doc.GetPage((uint)page);
-            return Render(p, width);
-        }
+        using var own = password == null ? null : WindowsPdf.Load(Path.GetFullPath(path), password);
+        var doc = own ?? Cached(path);
+        lock (doc) return Render(doc, page, width);
     }
 
     /// <summary>Each page's size in DIPs (1/96 inch), for laying the pages out before they are drawn. Must not run on the UI thread.</summary>
     public static IReadOnlyList<(double Width, double Height)> PageSizes(string path)
     {
         var doc = Cached(path);
-        lock (doc)
-        {
-            var sizes = new List<(double, double)>();
-            for (uint i = 0; i < doc.PageCount; i++)
-            {
-                using var p = doc.GetPage(i);
-                sizes.Add((p.Size.Width, p.Size.Height));
-            }
-            return sizes;
-        }
-    }
-
-    private static Windows.Data.Pdf.PdfDocument Load(string path, string? password)
-    {
-        var file = Windows.Storage.StorageFile.GetFileFromPathAsync(Path.GetFullPath(path)).AsTask().GetAwaiter().GetResult();
-        return (password == null
-            ? Windows.Data.Pdf.PdfDocument.LoadFromFileAsync(file)
-            : Windows.Data.Pdf.PdfDocument.LoadFromFileAsync(file, password)).AsTask().GetAwaiter().GetResult();
+        lock (doc) return Enumerable.Range(0, doc.PageCount).Select(doc.PageSize).ToList();
     }
 
     // the last few documents opened without a password (Compare draws two PDFs page by page). They are loaded from a copy
     // in memory, so the files themselves stay free to rename or delete.
-    private static readonly List<(string Key, Windows.Data.Pdf.PdfDocument Doc)> Recent = new();
+    private static readonly List<(string Key, WindowsPdf Doc)> Recent = new();
     private const long MaxCachedBytes = 100L * 1024 * 1024;
 
-    private static Windows.Data.Pdf.PdfDocument Cached(string path)
+    private static WindowsPdf Cached(string path)
     {
         var full = Path.GetFullPath(path);
         var info = new FileInfo(full);
-        if (info.Length > MaxCachedBytes) return Load(full, null);
+        if (info.Length > MaxCachedBytes) return WindowsPdf.Load(full, null);
         var key = full + "|" + info.LastWriteTimeUtc.Ticks + "|" + info.Length;
         lock (Recent)
         {
             int i = Recent.FindIndex(r => string.Equals(r.Key, key, StringComparison.OrdinalIgnoreCase));
             if (i >= 0) return Recent[i].Doc;
         }
-        var bytes = File.ReadAllBytes(full);
-        var ras = new Windows.Storage.Streams.InMemoryRandomAccessStream();
-        var writer = new Windows.Storage.Streams.DataWriter(ras);
-        writer.WriteBytes(bytes);
-        writer.StoreAsync().AsTask().GetAwaiter().GetResult();
-        writer.DetachStream();
-        ras.Seek(0);
-        var doc = Windows.Data.Pdf.PdfDocument.LoadFromStreamAsync(ras).AsTask().GetAwaiter().GetResult();
+        var doc = WindowsPdf.Load(File.ReadAllBytes(full));
         lock (Recent)
         {
             Recent.Insert(0, (key, doc));
-            if (Recent.Count > 4) Recent.RemoveAt(Recent.Count - 1);
+            if (Recent.Count > 4) Recent.RemoveAt(Recent.Count - 1); // somebody may still be drawing from it: it goes when nobody is
         }
         return doc;
     }
 
-    private static BitmapSource Render(Windows.Data.Pdf.PdfPage p, int width)
+    private static BitmapSource Render(WindowsPdf doc, int page, int width)
     {
-        using var stream = new Windows.Storage.Streams.InMemoryRandomAccessStream();
-        p.RenderToStreamAsync(stream, new Windows.Data.Pdf.PdfPageRenderOptions { DestinationWidth = (uint)Math.Max(16, width) }).AsTask().GetAwaiter().GetResult();
-        using var net = stream.AsStreamForRead();
+        using var picture = doc.Render(page, Math.Max(16, width));
         var bmp = new BitmapImage();
         bmp.BeginInit();
         bmp.CacheOption = BitmapCacheOption.OnLoad;
-        bmp.StreamSource = net;
+        bmp.StreamSource = picture;
         bmp.EndInit();
         bmp.Freeze();
         // the renderer applies the display scale to DestinationWidth; return exactly the width asked for

@@ -58,7 +58,7 @@ Run the update, packaging and application test projects, then build two isolated
 python .\tests\installer\verify_apply.py `
     --old-release 'D:\Packages\0.1.0' --new-release 'D:\Packages\0.1.1' `
     --installer 'D:\Sandbox installer\Fyltrix-Sandbox-Setup-win-x64.exe' `
-    --probe '.\tests\Fyltrix.PlacementProbe\bin\Release\net10.0-windows10.0.19041.0\Fyltrix.PlacementProbe.dll' `
+    --probe '.\tests\Fyltrix.PlacementProbe\bin\Release\net10.0-windows\Fyltrix.PlacementProbe.dll' `
     --work-root 'D:\Fresh apply evidence'
 ```
 

@@ -2,9 +2,10 @@
 
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
-    <!-- Windows 10 SDK projection: used for the built-in PDF renderer (Windows.Data.Pdf). -->
-    <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
-    <SupportedOSPlatformVersion>10.0.17763.0</SupportedOSPlatformVersion>
+    <!-- No Windows 10 version here: that would add a 25 MB library for all of Windows. Its PDF engine is called directly (WindowsPdf). -->
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <!-- Fyltrix is in English; without this, Microsoft's own messages come along in 13 more languages (18 MB). -->
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
     <RootNamespace>Fyltrix</RootNamespace>
     <AssemblyName>Fyltrix</AssemblyName>
     <StartupObject>Fyltrix.App</StartupObject>
@@ -13,6 +14,8 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <LangVersion>latest</LangVersion>
+    <!-- WindowsPdf calls Windows' PDF engine directly. -->
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <Platforms>x64</Platforms>
     <RuntimeIdentifiers>win-x64</RuntimeIdentifiers>
     <ApplicationManifest>app.manifest</ApplicationManifest>
@@ -53,6 +56,29 @@
     <!-- MIT. QR codes for local share links. -->
     <PackageReference Include="QRCoder" Version="1.6.0" />
   </ItemGroup>
+
+  <Import Project="WebView2.targets" />
+
+  <!-- Parts of .NET for developing and debugging programs, which Fyltrix never uses: designers, debugger libraries, other garbage collectors,
+       the Ribbon. They are left out before the list of files is written, so .NET doesn't look for them either. -->
+  <Target Name="LeaveOutUnusedParts" AfterTargets="ResolveRuntimePackAssets">
+    <ItemGroup>
+      <UnusedPart Include="System.Windows.Forms.Design;System.Windows.Forms.Design.Editors;System.Design;System.Drawing.Design;System.Windows.Controls.Ribbon;Microsoft.VisualBasic.Forms" />
+      <UnusedPart Include="Microsoft.DiaSymReader.Native.amd64;mscordaccore;mscordbi;createdump;clrgc;clrgcexp" />
+      <_PartOfDotNet Include="@(RuntimePackAsset->'%(Filename)')" File="%(RuntimePackAsset.Identity)" />
+      <UnusedPart Include="@(_PartOfDotNet)" Condition="$([System.String]::Copy('%(Identity)').StartsWith('mscordaccore_'))" />
+      <_Kept Include="@(_PartOfDotNet)" Exclude="@(UnusedPart)" />
+      <_LeftOut Include="@(_PartOfDotNet)" Exclude="@(_Kept)" />
+      <RuntimePackAsset Remove="@(_LeftOut->'%(File)')" />
+      <ReferenceCopyLocalPaths Remove="@(_LeftOut->'%(File)')" />
+    </ItemGroup>
+  </Target>
+  <!-- Notes for programmers, not read by anything. -->
+  <Target Name="LeaveOutLibraryNotes" AfterTargets="ComputeResolvedFilesToPublishList">
+    <ItemGroup>
+      <ResolvedFileToPublish Remove="@(ResolvedFileToPublish)" Condition="'%(Extension)' == '.xml'" />
+    </ItemGroup>
+  </Target>
 
   <ItemGroup>
     <InternalsVisibleTo Include="Fyltrix.Tests" />
