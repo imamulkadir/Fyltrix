@@ -1,6 +1,6 @@
 # README screenshots
 
-Taken on 2027-01-01 from a Release build of the code for 0.1.22.
+Taken on 2027-01-01 from a Release build of the code for 0.1.22, which was published as 0.1.23.
 
 They show the real windows of Fyltrix, with sample files made only for this. `Fyltrix.PlacementProbe readme` makes the samples (`ReadmeSamples.cs`), opens the
 windows invisibly and without activating them (`ReadmeShots.cs`), with settings, preview engine and thumbnails in a separate folder. WPF draws the windows into the

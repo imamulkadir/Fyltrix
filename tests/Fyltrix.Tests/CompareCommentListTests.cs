@@ -389,9 +389,10 @@ public class CompareCommentListTests
                             if (!laid.Result) { wrong.Add($"{width}: {page.LastAnswer}"); continue; }
                             var at = page.WhereAsync(); Sta.WaitUntil(() => at.IsCompleted, "frame", 20000);
                             Task<double> told; var asking = System.Diagnostics.Stopwatch.StartNew();
-                            // what it says before it has fitted the page belongs to another size
+                            // What it says before it has fitted the page belongs to another size, and it can go on saying that for as long as
+                            // nothing changes. Another height makes it say the present one; the page is fitted to the width and stays as it is.
                             bool Fits() => told.Result > 0 && told.Result * comments.PageGeometry.Max(p => p.DisplayWidth) <= web.ActualWidth;
-                            do { told = NativePdfLocator.ScaleAsync(web.Handle, comments.PageGeometry); Sta.WaitUntil(() => told.IsCompleted, "scale", 20000); if (!Fits()) Sta.DoEvents(100); } while (!Fits() && asking.ElapsedMilliseconds < (looked == 0 ? 5000 : 300));
+                            do { told = NativePdfLocator.ScaleAsync(web.Handle, comments.PageGeometry); Sta.WaitUntil(() => told.IsCompleted, "scale", 20000); if (!Fits()) { w.Height += w.Height > 760 ? -24 : 24; Sta.DoEvents(200); } } while (!Fits() && asking.ElapsedMilliseconds < 5000);
                             double scale = (at.Result!.Value.Width - 2 * PdfPageOutline.Pad) / c.Rect!.Value.Width;
                             if (!Fits()) continue;
                             looked++;
@@ -403,7 +404,7 @@ public class CompareCommentListTests
             }
             finally { owner.Close(); }
             Assert.True(wrong.Count == 0, string.Join("; ", wrong));
-            Assert.True(looked > 0, "nothing to compare with");
+            Assert.True(looked >= 11, $"only {looked} of 22 viewers said their size"); // most of them, not a lucky one
         });
     }
 

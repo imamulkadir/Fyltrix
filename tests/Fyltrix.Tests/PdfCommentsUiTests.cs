@@ -18,9 +18,12 @@ public class PdfCommentsUiTests
         var review = PdfAnnotationTests.ReviewPdf(t, "review.pdf");
         NativePdfCompareTests.Pdf(t["plain.pdf"], "No comments here");
         var text = t.File("note.txt", "hello");
+        // The window shows another folder: a change in the one it shows refreshes the list, and with nothing selected that clears
+        // the preview this test drives directly.
+        var browse = t.Dir("browse"); t.File("browse/readme.txt", "x");
         Sta.Run(() =>
         {
-            var w = MainWindowUiTests.OpenWindow(t, t.Path, s => s.PreviewVisible = true);
+            var w = MainWindowUiTests.OpenWindow(t, browse, s => s.PreviewVisible = true);
             var saved = PdfCommentsFlyout.AutoReadLimit;
             try
             {

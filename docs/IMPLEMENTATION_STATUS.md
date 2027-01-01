@@ -4,6 +4,17 @@ Keep this file current. An agent resuming after context compaction should read i
 
 ## Current state (read first)
 
+### Release 0.1.23 instead of 0.1.22: a rare freeze, and tests that failed by chance (2027-01-01)
+
+Status: **Prepared locally; owner review, commit, push and release run pending.** Based on `ff11a63`.
+
+- **Why not 0.1.22:** the manual run passed, but the run of the tag failed three times, each time with one of 1,167 tests, so there was no draft. `v0.1.22` stays as an unused tag. Looking for the causes also brought up a real fault, the first point below.
+- **Fyltrix could stand still for good (fixed, in every version so far).** In the full set before this release a window test hung; it did so again in 2 of about 110 rounds, and the stacks of the waiting threads showed why. `ThumbnailService.Shrink` copied small pictures with a `WriteableBitmap` on a worker thread. That signs up with WPF's drawing while it holds the picture; a window drawing the same picture at that moment holds the drawing and waits for the picture. Now the pixels are copied without the drawing. The pictures are the same pixel for pixel, a test makes sure that the worker keeps away from the drawing, and 168 rounds went through.
+- **Loading a PDF again (local run):** the test gave a healthy viewer only 0.4 seconds to show its pages, in real use it has 8. Now it has 4.
+- **Comment card in the preview (attempts 1 and 3):** the test showed a PDF in the preview without selecting it in the list. A change in the folder the window shows refreshes the list, and with nothing selected that clears the preview. A change forced at that moment gave the same message as on GitHub. The window now shows another folder, as another test already did; also in the test for finding a comment's place.
+- **Outline in narrow windows (attempt 2):** the outline was placed in all 22 cases. The test compares its size with what the PDF viewer tells, and the viewer can go on telling its zoom from before the page was fitted. Here it was right in 1 of 22 cases, on GitHub in none. Another window height makes it tell the present one. At least 11 of 22 must be compared now, before it was one.
+- **Tests:** the full set passed on the final state: 1,169 application, 142 updater, 39 packaging, 10 installer and 14 release tests.
+
 ### Release 0.1.22 prepared, README with pictures of every feature (2027-01-01)
 
 Status: **Prepared locally; owner review, commit, push and release run pending.** Based on `2fa5c12`.

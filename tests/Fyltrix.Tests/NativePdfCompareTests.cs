@@ -162,11 +162,12 @@ public class NativePdfCompareTests
             pane.NativePdfLoaded += (_, _) => loaded++;
             try
             {
-                PdfLoadWatch.Every = TimeSpan.FromMilliseconds(100);
+                PdfLoadWatch.Every = TimeSpan.FromSeconds(1); // a busy computer needs a moment for the pages
                 Sta.ShowOffscreen(window);
                 // a healthy one: the viewer itself is asked
-                pane.Show(temp["other.pdf"], delayMs: 0); Ready(pane, temp["other.pdf"]); Sta.DoEvents(3000);
+                pane.Show(temp["other.pdf"], delayMs: 0); Ready(pane, temp["other.pdf"]); Sta.DoEvents(5000);
                 Assert.Equal((1, 0), (loaded, pane.PdfLoad.Reloads));
+                PdfLoadWatch.Every = TimeSpan.FromMilliseconds(100);
                 // no pages at first, and pages after loading it again
                 PdfLoadWatch.HasPagesForTest = p => p.PdfLoad.Reloads > 0;
                 pane.Show(temp["stuck.pdf"], delayMs: 0);

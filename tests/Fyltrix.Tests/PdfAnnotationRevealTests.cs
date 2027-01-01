@@ -181,9 +181,12 @@ public class PdfAnnotationRevealTests
         using var t = new TempDir();
         var pdf = GeometryPdf(t);
         var other = t.File("other.txt", "x");
+        // The window shows another folder: a change in the one it shows refreshes the list, and with nothing selected that clears
+        // the preview this test drives directly.
+        var browse = t.Dir("browse"); t.File("browse/readme.txt", "x");
         Sta.Run(() =>
         {
-            var w = MainWindowUiTests.OpenWindow(t, t.Path, s => s.PreviewVisible = true);
+            var w = MainWindowUiTests.OpenWindow(t, browse, s => s.PreviewVisible = true);
             try
             {
                 var flyout = w.PreviewCommentsForTest;

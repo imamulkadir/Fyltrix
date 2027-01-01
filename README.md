@@ -52,7 +52,7 @@ Whether you're a developer, power user, content creator, or simply someone who w
 
 ## A Tour in Pictures
 
-Real Fyltrix 0.1.22 windows with sample files. Jump to what interests you:
+Real Fyltrix windows with sample files. Jump to what interests you:
 
 **[Main window](#main-window)** · **[Two folders side by side](#two-folders-side-by-side)** · **[Tabs and windows](#tabs-and-windows)** · **[Views](#views)** · **[Previews](#previews)** · **[Compare](#compare)** · **[Right-click menu](#your-own-right-click-menu)** · **[Shortcuts](#your-own-shortcuts)** · **[Appearance](#appearance)** · **[Toolbar and sidebar](#toolbar-and-sidebar)** · **[Search and commands](#search-and-commands)** · **[Archives](#archives)** · **[Tools](#tools)** · **[Automation](#automation-rules)** · **[Sharing](#sharing-on-your-network)** · **[Default file manager](#default-file-manager)**
 

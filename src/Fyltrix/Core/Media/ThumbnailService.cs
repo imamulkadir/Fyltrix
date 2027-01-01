@@ -200,13 +200,18 @@ public sealed class ThumbnailService : IDisposable
         return bmp == null ? null : Shrink(bmp, size);
     }
 
-    /// <summary>Providers may hand back more pixels than asked for; keep only what the tile can show.</summary>
-    private static BitmapSource Shrink(BitmapSource bmp, int size)
+    /// <summary>Providers may hand back more pixels than asked for; keep only what the tile can show. Never with a WriteableBitmap: it
+    /// signs up with WPF's drawing while it holds the picture, and a window drawing that picture at this moment holds the drawing and
+    /// waits for the picture. Both then wait forever, and the program stands still.</summary>
+    internal static BitmapSource Shrink(BitmapSource bmp, int size)
     {
         double scale = Math.Min(1.0, (double)size / Math.Max(bmp.PixelWidth, bmp.PixelHeight));
         if (scale >= 0.999) return bmp;
         var scaled = new TransformedBitmap(bmp, new ScaleTransform(scale, scale));
-        var copy = new WriteableBitmap(scaled); // owns its pixels; the big original can be collected
+        int stride = (scaled.PixelWidth * scaled.Format.BitsPerPixel + 31) / 32 * 4;
+        var pixels = new byte[stride * scaled.PixelHeight];
+        scaled.CopyPixels(pixels, stride, 0);
+        var copy = BitmapSource.Create(scaled.PixelWidth, scaled.PixelHeight, scaled.DpiX, scaled.DpiY, scaled.Format, scaled.Palette, pixels, stride); // owns its pixels; the big original can be collected
         copy.Freeze();
         return copy;
     }

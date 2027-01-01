@@ -6,7 +6,7 @@ The release workflow uses that exact section as the GitHub release notes.
 
 ## [Unreleased]
 
-## [0.1.22] - 2027-01-01
+## [0.1.23] - 2027-01-01
 
 New looks for drives and folders, windows you can split and join by dragging tabs, and a much smaller Fyltrix.
 
@@ -32,6 +32,7 @@ New looks for drives and folders, windows you can split and join by dragging tab
 
 ### Fixed
 
+- Fyltrix could freeze in rare cases while it was making the small pictures and icons in a folder.
 - "Show in folder" in browsers and other programs selects the file in Fyltrix, not only its folder.
 - With Fyltrix as the default file manager, folders you double-click inside File Explorer stay in File Explorer. Right-click > Open in Fyltrix still opens them in Fyltrix.
 - The address is no longer cut off while you type in it.
