@@ -129,7 +129,7 @@ public class GitBashTests
                 Assert.Null(Find(new List<FileItem>()));
                 Assert.Null(Find(Items("my repo (ü) & co")));
                 // The existing terminal action is unchanged.
-                Assert.Contains(MainWindowUiTests.AllItems(w.BuildContextMenu(view, new List<FileItem>())), m => CommandId.Of(m) == "open-terminal");
+                Assert.Contains(MainWindowUiTests.AllItems(w.BuildContextMenu(view, new List<FileItem>())), m => CommandId.Of(m) == "open-powershell");
             }
             finally { GitBash.LocateForTest = null; w.StartProcessForTest = null; w.Close(); }
         });

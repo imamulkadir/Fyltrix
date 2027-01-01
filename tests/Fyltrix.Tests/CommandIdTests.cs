@@ -15,7 +15,7 @@ public class CommandIdTests
         bool Is(params string[] all) => all.Contains(h, StringComparer.OrdinalIgnoreCase);
         bool Starts(string p) => h.StartsWith(p, StringComparison.OrdinalIgnoreCase);
         return Is("Open in new tab") ? "newtab" : Is("Open with…", "Open with default app") ? "openwith" : Is("Run as administrator") ? "runas"
-            : Is("Show in File Explorer", "Open in File Explorer", "File Explorer") ? "explorer" : Starts("Open in ") ? "ide" : Is("Open terminal here", "Terminal") ? "terminal"
+            : Is("Show in File Explorer", "Open in File Explorer", "File Explorer") ? "explorer" : Starts("Open in ") ? "ide" : Is("Open Command Prompt here", "Command Prompt", "Open PowerShell here", "PowerShell") ? "terminal"
             : Is("Open Git Bash here", "Git Bash") ? "gitbash" : Is("Open file location") ? "location" : Is("Quick view") ? "quickview" : Starts("Compare ") ? "compare"
             : Is("Copy") ? "copy" : Is("Desktop (create shortcut)", "Send to Desktop (create shortcut)") ? "sendto" : Is("Copy path", "Copy folder path", "Copy archive path") ? "copypath"
             : Is("Delete permanently") ? "deletepermanently" : Starts("Unblock") ? "unblock"

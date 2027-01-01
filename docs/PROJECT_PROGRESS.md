@@ -1,5 +1,18 @@
 # Installation and update infrastructure progress
 
+## Command Prompt and PowerShell in the right-click menu (2027-01-01)
+
+Status: **Complete locally; owner review pending.** Based on `28d8856`. The seventh of the owner's nine wishes for the version after 0.1.21; the owner chose both in the menu over a setting.
+
+- **In the menu** under Open in, each with its program's icon: Command Prompt and PowerShell, for the open folder and also for a folder or drive that is right-clicked. They take the place of Terminal there.
+- **How they start** (`Terminal.cs`): in Windows Terminal when it is installed, otherwise in a window of their own. PowerShell is version 7 when that is installed, otherwise the one of Windows. Programs are started by their full path, so a file named cmd.exe in the folder is never started instead.
+- **Open terminal here** (toolbar button, command palette, shortcut) goes on opening Windows Terminal with its default profile. New in the command palette: Open Command Prompt here, Open PowerShell here; they can be added to the toolbar.
+- **Network folders** (`\\server\share`) offer only PowerShell, because the Command Prompt can't work there.
+- **Semicolons in a folder's name** are escaped now: for Windows Terminal a bare one begins another command. Not tried with Windows Terminal itself.
+- **Settings > Context menu:** the one entry hides both, and who had hidden Open terminal here doesn't see them.
+- **Tests:** passed: 130 related app tests. New: what is started with and without Windows Terminal and PowerShell 7, both entries in both menus.
+- **Not verified:** a real start of the two programs; the tests only look at what would be started.
+
 ## Folder icons of our own in five styles (2027-01-01)
 
 Status: **Complete locally; owner review pending.** Based on `0ac0651`. The sixth of the owner's nine wishes for the version after 0.1.21; the owner wanted all five drafts, in the sidebar and the file list, chosen by the folder's name.

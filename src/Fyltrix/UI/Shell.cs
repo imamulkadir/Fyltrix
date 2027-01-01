@@ -52,25 +52,6 @@ public static class Shell
         catch { }
     }
 
-    public static void OpenTerminal(string folder)
-    {
-        try
-        {
-            // Windows Terminal if available, otherwise PowerShell
-            try
-            {
-                var psi = new ProcessStartInfo("wt.exe") { UseShellExecute = false };
-                psi.ArgumentList.Add("-d");
-                psi.ArgumentList.Add(folder);
-                Process.Start(psi);
-                return;
-            }
-            catch { }
-            Process.Start(new ProcessStartInfo("powershell.exe") { WorkingDirectory = folder, UseShellExecute = true });
-        }
-        catch (Exception ex) { Dialogs.Message(null, ex.Message, ProductBranding.Name, MessageBoxButton.OK, MessageBoxImage.Warning); }
-    }
-
     public static void Properties(string path, Window owner)
     {
         var hwnd = new System.Windows.Interop.WindowInteropHelper(owner).Handle;

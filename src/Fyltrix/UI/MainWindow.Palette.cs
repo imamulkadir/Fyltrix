@@ -208,7 +208,9 @@ public sealed partial class MainWindow
         Cmd("Merge PDFs…", "Tools", () => MergePdfs(files), null, files.Count > 1 && files.All(f => f.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase)));
         Cmd("Compress…", "Archive", () => CompressWithDialog(view!, sel), null, canModify && sel.Count > 0);
         Cmd("Extract to…", "Archive", () => ExtractWithDialog(files[0], null, null), null, files.Count == 1 && ArchiveFormats.IsArchive(files[0]));
-        Cmd("Open terminal here", "Tools", () => Shell.OpenTerminal(view!.CurrentPath), null, canModify);
+        Cmd("Open terminal here", "Tools", () => OpenTerminal(TerminalShell.Default, view!.CurrentPath), null, canModify);
+        Cmd("Open Command Prompt here", "Tools", () => OpenTerminal(TerminalShell.CommandPrompt, view!.CurrentPath), null, canModify && Terminal.CanOpen(TerminalShell.CommandPrompt, view!.CurrentPath));
+        Cmd("Open PowerShell here", "Tools", () => OpenTerminal(TerminalShell.PowerShell, view!.CurrentPath), null, canModify);
         var ideFolder = sel.Count == 1 && sel[0].IsDirectory ? sel[0].FullPath : canModify ? view!.CurrentPath : null;
         if (ideFolder != null && GitBash.CanOpenIn(ideFolder))
             Cmd("Open Git Bash here", "Tools", () => OpenGitBash(ideFolder), null, true, Path.GetFileName(ideFolder.TrimEnd('\\')));

@@ -373,7 +373,7 @@ public sealed partial class MainWindow : Window, IFolderHost, ILookChanged
         Sep();
         Cmd("favourite", "Favourite (star)", LocationIcons.FavouriteOutline, "", "Add this folder to Favourites", () => { if (View != null) ToggleFavourite(View.CurrentPath); }, b => _favButton = b);
         Cmd("explorer", "Open in File Explorer", "\uE838", "", "Open this folder in File Explorer", () => { if (View != null && View.CurrentPath != FolderView.ThisPC) Shell.ShowInExplorer(View.CurrentPath); });
-        Cmd("terminal", "Open a terminal here", "\uE756", "", "Open a terminal here", () => { if (View != null && View.CurrentPath != FolderView.ThisPC) Shell.OpenTerminal(View.CurrentPath); });
+        Cmd("terminal", "Open a terminal here", "\uE756", "", "Open a terminal here", () => { if (View != null && View.CurrentPath != FolderView.ThisPC) OpenTerminal(TerminalShell.Default, View.CurrentPath); });
         Sep();
         // the folder's own right-click menu, reachable even when items fill the whole list
         Button? moreBtn = null;
@@ -901,7 +901,7 @@ public sealed partial class MainWindow : Window, IFolderHost, ILookChanged
             {
                 var here = view.CurrentPath;
                 m.Items.Add(new Separator());
-                m.Items.Add(OpenInMenu(here, terminal: true, explorer: "Open in File Explorer", explorerId: "open-explorer"));
+                m.Items.Add(OpenInMenu(here, explorer: "Open in File Explorer", explorerId: "open-explorer"));
                 m.Items.Add(Theme.MenuItem("Copy folder path", "\uE8C8", () => SetClipboardText(here)).Id("copy-folder-path"));
                 m.Items.Add(Theme.MenuItem("Add folder to Favourites", "\uE734", () => AddFavourite(here)).Id("favourite-add-folder"));
                 m.Items.Add(MenuGroup.Create("Tools", "\uE90F", "group-tools",
@@ -923,7 +923,7 @@ public sealed partial class MainWindow : Window, IFolderHost, ILookChanged
         {
             m.Items.Add(Theme.MenuItem("Open in new tab", "\uE8A7", () => AddTab(first.FullPath, activate: true)).Id("open-new-tab"));
             if (!first.IsVirtual && !view.IsArchive)
-                m.Items.Add(OpenInMenu(first.FullPath, terminal: false, explorer: first.IsDrive ? null : "Show in File Explorer", explorerId: "show-in-explorer"));
+                m.Items.Add(OpenInMenu(first.FullPath, explorer: first.IsDrive ? null : "Show in File Explorer", explorerId: "show-in-explorer"));
         }
         if (sel.Count == 1 && !first.IsDirectory && !first.IsVirtual)
             m.Items.Add(Theme.MenuItem("Open with…", "\uE7AC", () => Shell.OpenWith(first.FullPath, this)).Id("open-with"));
@@ -977,10 +977,11 @@ public sealed partial class MainWindow : Window, IFolderHost, ILookChanged
 
     /// <summary>The programs a folder can be opened in, in the same order wherever this menu is.</summary>
     /// <param name="explorer">The caption outside the submenu; null for a drive.</param>
-    private MenuItem OpenInMenu(string folder, bool terminal, string? explorer, string explorerId) => MenuGroup.Create("Open in", "\uE8A7", "group-open-in",
+    private MenuItem OpenInMenu(string folder, string? explorer, string explorerId) => MenuGroup.Create("Open in", "\uE8A7", "group-open-in",
         IdeItems(folder).Cast<object?>().Concat(new object?[]
         {
-            terminal ? Theme.MenuItem("Terminal", "\uE756", () => Shell.OpenTerminal(folder)).Id("open-terminal").Alone("Open terminal here") : null,
+            Terminal.CanOpen(TerminalShell.CommandPrompt, folder) ? Theme.ImageMenuItem("Command Prompt", ShellInfo.Icon(Terminal.CommandPrompt, false), () => OpenTerminal(TerminalShell.CommandPrompt, folder)).Id("open-command-prompt").Alone("Open Command Prompt here") : null,
+            Theme.ImageMenuItem("PowerShell", ShellInfo.Icon(Terminal.WindowsPowerShell, false), () => OpenTerminal(TerminalShell.PowerShell, folder)).Id("open-powershell").Alone("Open PowerShell here"),
             GitBash.CanOpenIn(folder) ? Theme.MenuItem("Git Bash", "\uEC7A", () => OpenGitBash(folder)).Id("open-git-bash").Alone("Open Git Bash here") : null,
             explorer != null ? Theme.MenuItem("File Explorer", "\uE838", () => Shell.ShowInExplorer(folder)).Id(explorerId).Alone(explorer) : null,
         }).ToArray());
@@ -989,8 +990,19 @@ public sealed partial class MainWindow : Window, IFolderHost, ILookChanged
     internal Func<string, IntPtr, int>? RunAsAdministratorForTest { get; set; }
     internal Task RunAsTask { get; private set; } = Task.CompletedTask;
 
-    /// <summary>Tests: receives the Git Bash process instead of starting it.</summary>
+    /// <summary>Tests: receives the Git Bash or terminal process instead of starting it.</summary>
     internal Action<System.Diagnostics.ProcessStartInfo>? StartProcessForTest { get; set; }
+
+    private void OpenTerminal(TerminalShell shell, string folder)
+    {
+        try
+        {
+            var info = Terminal.StartInfo(shell, folder);
+            if (StartProcessForTest is { } test) test(info);
+            else System.Diagnostics.Process.Start(info)?.Dispose();
+        }
+        catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException or IOException) { Dialogs.Message(this, ex.Message, ProductBranding.Name, MessageBoxButton.OK, MessageBoxImage.Warning); }
+    }
 
     /// <summary>Opens the user's Git Bash in <paramref name="folder"/> (one process per click).</summary>
     private void OpenGitBash(string folder)

@@ -121,7 +121,7 @@ Move through your files faster with a familiar, flexible interface.
 - Drive capacity and usage information under This PC and in the sidebar, kept current after file operations, drive changes and a once-a-minute check.
 - Support for multiple monitors and per-monitor display scaling.
 - Remember window geometry and sidebar/preview pane sizes; resize panes to fit your workspace.
-- Open native Properties, Open with, a terminal, or the current location in Windows File Explorer.
+- Open native Properties, Open with, Command Prompt, PowerShell, or the current location in Windows File Explorer.
 - Collapse the sidebar to a bar of icons to give files more room; the open folder stays marked.
 - Drag Favourites into the order you like or sort them by name, manage Recent entries, and show or hide sidebar sections and Quick Access places.
 - Group Details and thumbnail views by modification date; Downloads uses date groups by default.

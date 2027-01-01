@@ -21,7 +21,7 @@ public static class ContextMenuActions
         new("browser", "Open in browser (web folders)", "open-browser"),
         new("playin", "Play in another player (web folders)", "play-in"),
         new("download", "Download (web folders)", "download"),
-        new("terminal", "Open terminal here", "open-terminal"),
+        new("terminal", "Command Prompt and PowerShell", "open-terminal", "open-command-prompt", "open-powershell"),
         new("gitbash", "Open Git Bash here", "open-git-bash"),
         new("location", "Open file location", "open-location"),
         new("quickview", "Quick view", "quick-view"),

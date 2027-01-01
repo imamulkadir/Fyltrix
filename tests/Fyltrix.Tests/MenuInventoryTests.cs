@@ -16,7 +16,7 @@ public class MenuInventoryTests
     /// (8569589). A command may be added here with a new feature; one that disappears is a mistake.</summary>
     private static readonly string[] Before =
     {
-        "background: copy-folder-path duplicates-here favourite-add-folder folder-sizes new*23 new-folder open-explorer open-terminal properties refresh search-here show-hidden undo!",
+        "background: copy-folder-path duplicates-here favourite-add-folder folder-sizes new*23 new-folder open-command-prompt open-explorer open-powershell properties refresh search-here show-hidden undo!",
         "text file: checksums compress-options compress-quick copy-path custom-actions*1 delete-permanently icon:copy icon:cut icon:delete icon:rename label*8 open open-with properties quick-view send-to-desktop share show-in-explorer tags",
         "downloaded file: checksums compress-options compress-quick copy-path custom-actions*1 delete-permanently icon:copy icon:cut icon:delete icon:rename label*8 open open-with properties quick-view send-to-desktop share show-in-explorer tags unblock",
         "program: checksums compress-options compress-quick copy-path custom-actions*1 delete-permanently icon:copy icon:cut icon:delete icon:rename label*8 open open-with properties quick-view run-as-administrator send-to-desktop share show-in-explorer tags",
@@ -29,14 +29,14 @@ public class MenuInventoryTests
         "two pdfs: batch-rename checksums compare compress-options compress-quick copy-path custom-actions*1 delete-permanently icon:copy icon:cut icon:delete icon:rename label*8 open pdf-merge properties quick-view! send-to-desktop share show-in-explorer tags",
         "two pictures: batch-rename checksums compare compress-options compress-quick convert copy-path custom-actions*1 delete-permanently icon:copy icon:cut icon:delete icon:rename images-to-pdf label*8 open properties quick-view! send-to-desktop share show-in-explorer tags",
         "three files: batch-rename checksums compress-options compress-quick copy-path custom-actions*1 delete-permanently icon:copy icon:cut icon:delete icon:rename images-to-pdf label*8 open properties quick-view! send-to-desktop share show-in-explorer tags",
-        "folder: compress-options compress-quick copy-path delete-permanently duplicates-in favourite-add folder-icon*20 folder-sizes icon:copy icon:cut icon:delete icon:rename label*8 open open-new-tab properties send-to-desktop share show-in-explorer tags",
+        "folder: compress-options compress-quick copy-path delete-permanently duplicates-in favourite-add folder-icon*20 folder-sizes icon:copy icon:cut icon:delete icon:rename label*8 open open-command-prompt open-new-tab open-powershell properties send-to-desktop share show-in-explorer tags",
         "two folders: batch-rename compare-folders compress-options compress-quick copy-path delete-permanently duplicates-in favourite-add folder-icon*20 icon:copy icon:cut icon:delete icon:rename label*8 open properties send-to-desktop share show-in-explorer tags",
         "file and folder: batch-rename checksums compress-options compress-quick copy-path delete-permanently icon:copy icon:cut icon:delete icon:rename label*8 open properties quick-view! send-to-desktop share show-in-explorer tags",
         "in a zip, background: archive-close copy-archive-path extract-all-here extract-all-to refresh",
         "in a zip, file: copy copy-path extract-to extract-to-folder open quick-view",
         "in a zip, folder: copy copy-path extract-to extract-to-folder open open-new-tab",
         "this pc, background: new! new-folder! refresh show-hidden undo!",
-        "drive: copy-path favourite-add open open-new-tab properties",
+        "drive: copy-path favourite-add open open-command-prompt open-new-tab open-powershell properties",
         "search result: checksums copy-path custom-actions*1 delete-permanently icon:copy icon:cut icon:delete icon:rename label*8 open open-location open-with properties quick-view send-to-desktop share show-in-explorer tags",
     };
 

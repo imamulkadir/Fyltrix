@@ -11,6 +11,7 @@ The release workflow uses that exact section as the GitHub release notes.
 - Six looks for the drives in the sidebar, under Settings > Appearance: Fine line, Simple, Ring, Filled row, Cards and Details (as before).
 - Folder icons of Fyltrix' own, in the file list and for favourites: Music, Pictures, Invoices and others get their icon by their name. Right-click a folder and choose Folder icon to pick another one.
 - Five styles for them under Settings > Appearance: Flat, Two-tone, Outline, Badge and Tile. Windows icons are still there, too.
+- Command Prompt and PowerShell in the right-click menu, under Open in, for the open folder and for a folder you right-click.
 - Drag favourites in the sidebar to put them in order, or right-click one and choose Sort by name. The list stays in that order.
 
 ### Changed
