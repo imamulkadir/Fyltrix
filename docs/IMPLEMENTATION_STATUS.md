@@ -4,6 +4,15 @@ Keep this file current. An agent resuming after context compaction should read i
 
 ## Current state (read first)
 
+### Toolbar: an icon for each added button, and no button twice (2027-01-01)
+
+Status: **Complete locally; owner review pending.** Based on `61ce81c`. The eighth and ninth of the owner's nine wishes for the version after 0.1.21, which are all built now; the owner chose that doubles are removed automatically.
+
+- **Icons** (`CommandIcons.cs`): each of the commands that can be added has its own, different from all others in the toolbar. Command Prompt, PowerShell, IDEs, file types and custom actions show their program's or file's icon. They were all a plus sign before. Saved searches share one icon, and so do custom actions without a full program path.
+- **No button twice** (`ToolbarCommands.cs`): doubles are taken out when the settings are read, also those an older copy writes meanwhile. The toolbar's own button stays; if that was hidden, it is shown in place of the added one, so no command is lost. Back, Forward, Up and Refresh count, too.
+- **Settings > Toolbar > More buttons** offers only commands that have no button yet; one that is removed is offered again. "Copy again" entries of the clipboard are no longer offered, because they change all the time.
+- **Tests:** the full set passed at the first run: 1,155 application, 136 updater, 39 packaging, 10 installer and 14 release tests. New: an icon for every command and none twice, icons in the toolbar and in the … menu, doubles taken out, what Settings offers.
+
 ### Command Prompt and PowerShell in the right-click menu (2027-01-01)
 
 Status: **Complete locally; owner review pending.** Based on `28d8856`. The seventh of the owner's nine wishes for the version after 0.1.21; the owner chose both in the menu over a setting.

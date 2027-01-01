@@ -381,13 +381,21 @@ public sealed partial class SettingsPage : Grid, ITabContent
             ToolbarChecks = buttonChecks.ToDictionary(c => c.Id, c => c.Box);
 
             bar.Children.Add(Spaced(Dialogs.Heading("More buttons")));
-            bar.Children.Add(Dialogs.Note("Add any command (the same ones as the command palette, Ctrl+Shift+P) as a button at the end of the toolbar."));
+            bar.Children.Add(Dialogs.Note("Add any command (the same ones as the command palette, Ctrl+Shift+P) as a button at the end of the toolbar. Commands that have a button already aren't offered again."));
             foreach (var t in s.ToolbarExtras) extras.Items.Add(t);
             var choose = new ComboBox { Width = 320, IsEditable = false };
-            foreach (var c in host.ToolbarCommands) choose.Items.Add(c);
+            // what has been added is no longer offered, and comes back when it is removed
+            void Offer()
+            {
+                var chosen = choose.SelectedItem;
+                var added = extras.Items.OfType<string>().Select(CommandId.ForSaved).ToHashSet(StringComparer.OrdinalIgnoreCase);
+                choose.Items.Clear();
+                foreach (var c in host.ToolbarCommands) if (!added.Contains(c)) choose.Items.Add(c);
+                choose.SelectedItem = chosen;
+            }
             var add = Dialogs.Button("Add");
             add.Margin = new Thickness(8, 0, 0, 0);
-            add.Click += (_, _) => { if (choose.SelectedItem is string c && !extras.Items.Contains(c)) extras.Items.Add(c); };
+            add.Click += (_, _) => { if (choose.SelectedItem is string c) extras.Items.Add(c); };
             var addRow = new WrapPanel { Margin = new Thickness(0, 4, 0, 6) };
             addRow.Children.Add(choose);
             addRow.Children.Add(add);
@@ -421,7 +429,8 @@ public sealed partial class SettingsPage : Grid, ITabContent
                 extras.Items.Clear();
                 foreach (var title in s.ToolbarExtras) extras.Items.Add(title);
             }, keptOnReset: true);
-            ((System.Collections.Specialized.INotifyCollectionChanged)extras.Items).CollectionChanged += (_, _) => OnChanged();
+            ((System.Collections.Specialized.INotifyCollectionChanged)extras.Items).CollectionChanged += (_, _) => { Offer(); OnChanged(); };
+            Offer();
             ToolbarCommandChoice = choose;
             var restoreBar = Dialogs.Button("Restore default toolbar");
             restoreBar.HorizontalAlignment = HorizontalAlignment.Left;

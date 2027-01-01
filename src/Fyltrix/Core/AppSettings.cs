@@ -412,7 +412,7 @@ public sealed class AppSettings
     }
 
     /// <summary>From here on, a difference is a change made in this copy.</summary>
-    private AppSettings AsLoaded() { _before = Serialize(); return this; }
+    private AppSettings AsLoaded() { ToolbarCommands.RemoveDoubles(this); _before = Serialize(); return this; }
 
     // The trial must fail rather than silently falling back to defaults; normal loading remains unchanged.
     internal static AppSettings LoadForUpdateTrial()
@@ -473,7 +473,12 @@ public sealed class AppSettings
     /// <summary>The settings in this text the way they are written now, or null when it is damaged.</summary>
     private static JsonObject? Parse(string text)
     {
-        try { return JsonSerializer.Deserialize<AppSettings>(text, Options) is { } s ? JsonNode.Parse(s.Serialize())!.AsObject() : null; }
+        try
+        {
+            if (JsonSerializer.Deserialize<AppSettings>(text, Options) is not { } s) return null;
+            ToolbarCommands.RemoveDoubles(s); // as when it is loaded
+            return JsonNode.Parse(s.Serialize())!.AsObject();
+        }
         catch (Exception ex) when (ex is JsonException or ArgumentException or InvalidOperationException or NotSupportedException) { return null; }
     }
 

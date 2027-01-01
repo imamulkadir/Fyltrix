@@ -251,7 +251,7 @@ public class OtherCopiesTests
         other.Theme = ThemeMode.System;
         other.Colour = ThemeColour.Green;
         other.ShowHidden = true;
-        other.ToolbarExtras = new() { "Refresh" };
+        other.ToolbarExtras = new() { "Close tab" };
         other.Ides.Add(new IdeEntry { Id = "custom-1", Name = "Theirs", Program = "notepad.exe", IsCustom = true });
         other.Save();
         Sta.WaitUntil(() => w.Settings.Colour == ThemeColour.Green, "the other copy's colour");
@@ -262,7 +262,7 @@ public class OtherCopiesTests
         Assert.True(page.TrySave()); // writes the whole page: only the theme is a change
         var saved = AppSettings.Load();
         Assert.Equal((ThemeMode.Light, ThemeColour.Green, true), (saved.Theme, saved.Colour, saved.ShowHidden));
-        Assert.Equal(new[] { "Refresh" }, saved.ToolbarExtras);
+        Assert.Equal(new[] { "Close tab" }, saved.ToolbarExtras);
         Assert.Contains(saved.Ides, i => i.Name == "Theirs");
     });
 

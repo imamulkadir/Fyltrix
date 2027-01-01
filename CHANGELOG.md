@@ -17,6 +17,8 @@ The release workflow uses that exact section as the GitHub release notes.
 ### Changed
 
 - This PC in the sidebar can be opened with a click. Its arrow shows or hides the drives below it, as in Windows.
+- Buttons you add to the toolbar have their own icons instead of a plus sign.
+- No toolbar button is there twice: extra ones are removed, and Settings offers only commands without a button.
 - Right-clicking a place in the sidebar marks it while its menu is open.
 - Closing the last tab closes Fyltrix.
 - Compact is the default size for rows and bars. The other two are now called Medium (was Default) and Large (was Comfortable). If you already use Fyltrix, your size stays as it is.

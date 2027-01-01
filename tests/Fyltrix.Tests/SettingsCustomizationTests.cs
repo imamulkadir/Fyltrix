@@ -301,7 +301,7 @@ public class SettingsCustomizationTests
                 var dlg = new SettingsPage(w, w.Settings, templates: new List<Core.Templates.FileTemplate>(), host: w.SettingsHostFor());
                 Assert.Equal(21, dlg.ToolbarChecks.Count);
                 Assert.False(dlg.ToolbarChecks["cut"].IsChecked);
-                Assert.Contains("New tab", dlg.ToolbarCommandChoice!.Items.OfType<string>());
+                Assert.Contains("Close tab", dlg.ToolbarCommandChoice!.Items.OfType<string>()); Assert.DoesNotContain("New tab", dlg.ToolbarCommandChoice.Items.OfType<string>()); // added already
                 Assert.DoesNotContain(dlg.ToolbarCommandChoice.Items.OfType<string>(), c => c.StartsWith("Go to "));
                 foreach (var cb in dlg.ToolbarChecks.Values) cb.IsChecked = true;
                 dlg.ToolbarExtrasList!.Items.Clear();

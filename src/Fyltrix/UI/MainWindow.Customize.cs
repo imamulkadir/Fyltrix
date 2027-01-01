@@ -111,7 +111,8 @@ public sealed partial class MainWindow
     {
         var id = _toolbar.FirstOrDefault(t => ReferenceEquals(t.Element, button)).Id;
         var texts = (button.Content as StackPanel)?.Children.OfType<TextBlock>().ToList() ?? new();
-        string glyph = texts.Count > 0 ? texts[0].Text : "", label = texts.Count > 1 ? texts[1].Text : System.Windows.Automation.AutomationProperties.GetName(button);
+        var picture = (button.Content as StackPanel)?.Children.OfType<Image>().FirstOrDefault()?.Source;
+        string glyph = texts.Count > 0 ? texts[0].Text : "", label = picture != null && texts.Count > 0 ? texts[0].Text : texts.Count > 1 ? texts[1].Text : System.Windows.Automation.AutomationProperties.GetName(button);
         if (id == "favourite" && button.ToolTip is string tip) label = tip; // add or remove
         IEnumerable<object>? inside = !button.IsEnabled ? null : id switch
         {
@@ -119,6 +120,7 @@ public sealed partial class MainWindow
         };
         if (inside != null) return Theme.SubMenu(label, glyph, inside);
         var keys = id switch { "compare" => "Compare files", "terminal" => "Open terminal here", _ => label };
+        if (picture != null) return Theme.ImageMenuItem(label, picture, () => button.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent)), ShortcutMap.Command(keys) != null ? Keys(keys) : null, button.IsEnabled);
         return Theme.MenuItem(label, glyph, () => button.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent)), ShortcutMap.Command(keys) != null ? Keys(keys) : null, button.IsEnabled);
     }
 
@@ -129,8 +131,8 @@ public sealed partial class MainWindow
 
     /// <summary>Commands that can be added to the toolbar: the command palette's (every existing command), by title.</summary>
     internal IReadOnlyList<string> ToolbarCommandChoices() =>
-        PaletteEntries("").Where(e => e.Category is not ("Go to" or "Place" or "Drive" or "Recent" or "Favourite"))
-            .Select(e => e.Id).Distinct().OrderBy(t => t, StringComparer.CurrentCultureIgnoreCase).ToList();
+        PaletteEntries("").Where(e => e.Category is not ("Go to" or "Place" or "Drive" or "Recent" or "Favourite" or "Clipboard"))
+            .Select(e => e.Id).Where(id => !Core.ToolbarCommands.HasButton(id)).Distinct().OrderBy(t => t, StringComparer.CurrentCultureIgnoreCase).ToList();
 
     /// <summary>Shows and hides toolbar buttons as Settings says, and puts the extra commands at the end. Back, Forward, Up,
     /// Refresh and the address bar are in the navigation bar and always there.</summary>
@@ -165,8 +167,9 @@ public sealed partial class MainWindow
         _toolbarExtras.Children.Clear();
         foreach (var title in Settings.ToolbarExtras)
         {
-            bool share = title is "Active shares…" or "Share on this network…";
-            var b = Theme.SmallButton(share ? "\uE72D" : "\uE710", title, share ? "Share" : title + " (added in Settings → Toolbar)");
+            var (image, glyph) = CommandIcons.For(title, Settings, _templates);
+            var b = Theme.SmallButton(glyph, title, title == "Active shares…" ? "Share" : title + " (added in Settings → Toolbar)");
+            if (image != null) { var parts = ((StackPanel)b.Content).Children; parts.RemoveAt(0); parts.Insert(0, FolderIcons.Image(image, 16)); }
             b.Tag = CommandId.ForSaved(title);
             b.MinWidth = Metrics.Now.ToolbarButtonWidth;
             b.MinHeight = Metrics.Now.ToolbarButtonHeight;

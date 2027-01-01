@@ -40,8 +40,8 @@ Six steps, each approved on its own. All are complete and released in 0.1.16. De
 ## Wishes of the owner for later
 
 - **Open terminal: Command Prompt or PowerShell**: complete locally (2027-01-01), both in the right-click menu (owner's choice).
-- **Added toolbar buttons: an icon of their own** (2026-12-31, not started). Buttons added under Settings > Toolbar > More buttons all show the same plus sign, except the two for sharing (`MainWindow.Customize.cs`); palette commands (`PaletteEntry`) carry no icon yet.
-- **No toolbar button twice** (2026-12-31, not started). The same command can't be added a second time under More buttons, though without a word about why; but a command that already is one of the toolbar's own buttons, such as Open terminal here, can be added again (`SettingsPage.cs` compares only the added ones). Duplicates that users already have need a decision.
+- **Added toolbar buttons: an icon of their own**: complete locally (2027-01-01).
+- **No toolbar button twice**: complete locally (2027-01-01); doubles are removed automatically (owner's choice).
 - **Show in folder selects the file**: complete locally (2027-01-01), see [DEFAULT_FILE_MANAGER.md](DEFAULT_FILE_MANAGER.md).
 - **A right-click in the sidebar marks the row**: complete locally (2027-01-01).
 - **Drives below This PC**: complete locally (2027-01-01), with six looks to choose from under Settings > Appearance.

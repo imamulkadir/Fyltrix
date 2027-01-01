@@ -107,7 +107,7 @@ public class CommandIdTests
                 w.UndoStack.Push(new RenameUndo(t["y"], t["x"]));
                 Assert.True(buttons[1].IsEnabled);
                 var choices = w.ToolbarCommandChoices();
-                Assert.Contains("Undo", choices); Assert.Contains("Show hidden files", choices);
+                Assert.Contains("Show hidden files", choices);
                 Assert.DoesNotContain(choices, c => c.StartsWith("Undo: "));
                 Assert.All(ApplicationDefaults.ToolbarExtras, saved => Assert.Contains(saved, choices));
             }
