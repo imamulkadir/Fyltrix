@@ -133,7 +133,7 @@ public sealed partial class MainWindow : Window, IFolderHost, ILookChanged
         SourceInitialized += (_, _) => { TaskbarIdentity.Apply(this); Shell.UseDarkTitleBar(this); AppIcon.ApplyToHwnd(this); StartClipboardNotifications(); StartDriveMonitoring(); };
         Activated += (_, _) => { _lastUsed = Environment.TickCount64; RefreshClipboardState(); CheckDestination(); RefreshDrivesOnActivation(); };
         PreviewKeyDown += OnKeyDown;
-        PreviewMouseDown += (_, e) => { if (!EndRenames(RenameEnd.Finish, e.OriginalSource)) e.Handled = true; };
+        PreviewMouseDown += (_, e) => { LeaveTextBoxes(e.OriginalSource); if (!EndRenames(RenameEnd.Finish, e.OriginalSource)) e.Handled = true; };
         Deactivated += (_, _) => LeaveRenames();
         Activated += (_, _) => View?.ResumeRename();
         Closing += (_, e) =>
@@ -162,6 +162,7 @@ public sealed partial class MainWindow : Window, IFolderHost, ILookChanged
             if (KeepWorkingInsteadOfClosing(e)) return;
             SaveSettings();
         };
+        Closed += (_, _) => { ForgetStandIn(0); _standIn?.Close(); };
         Closed += (_, _) =>
         {
             _windowClosed = true;

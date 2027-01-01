@@ -143,6 +143,7 @@ public sealed class App : Application
         moved?.Arrived();
         if (opened != null) window.TakeFilesToSelect(opened);
         if (trial == null) { window.FollowOtherCopies(); window.AnswerOtherCopies(); if (!Fyltrix.UI.MainWindow.SuppressAutomaticChecksForTests) { window.KeepDownloads(); window.FollowBrowsers(); } if (!Fyltrix.UI.MainWindow.SuppressAutomaticChecksForTests) window.StartSearchIndex(TimeSpan.FromSeconds(3)); }
+        if (trial == null) window.MakeStandIn();
         if (startup != null && !Fyltrix.UI.MainWindow.SuppressAutomaticChecksForTests) window.RemoveOldVersions(TimeSpan.FromSeconds(45));
         if (trial == null && settings.LoadProblem is { } settingsProblem)
             _ = window.Dispatcher.BeginInvoke(() => Dialogs.Error(window, "Settings", settingsProblem));

@@ -58,6 +58,37 @@ public sealed class BreadcrumbTests
         }
         finally { MainWindow.KeyModifiersForTest = null; }
     }
+    /// <summary>A click anywhere else ends typing a path, also where nothing takes the keyboard. Inside the box it only moves the caret.</summary>
+    [Fact]
+    public void A_click_outside_the_address_ends_typing_it() => WithWindow((t, w) =>
+    {
+        void Click(UIElement on) { on.RaiseEvent(new MouseButtonEventArgs(Mouse.PrimaryDevice, 0, MouseButton.Left) { RoutedEvent = UIElement.PreviewMouseDownEvent }); Sta.DoEvents(60); }
+        var here = w.View!.CurrentPath; var inside = VisualTree.FindDescendant<ScrollViewer>(w.AddressBox)!;
+        var outside = new (string Name, UIElement On)[]
+        {
+            ("toolbar button", (UIElement)w.ToolbarForTest.First(b => b.Id == "view").Element), ("toolbar", w.ToolbarRowForTest), ("preview", w.PreviewForTest), ("sidebar", w.SidebarPanelForTest), ("files", w.View.List), ("a tab", w.TabHeader(0)),
+        };
+        foreach (var (name, on) in outside)
+        {
+            w.EditAddress(); Assert.True(w.AddressBox.IsKeyboardFocused); w.AddressBox.Text = "half-typed";
+            Click(inside); Assert.True(w.AddressEditing, "inside"); Assert.Equal("half-typed", w.AddressBox.Text);
+            Click(on); Assert.False(w.AddressEditing, name); Assert.False(w.AddressBox.IsKeyboardFocusWithin, name); Assert.Equal(Visibility.Visible, w.AddressCrumbs.Visibility);
+            Assert.True(w.View.List.IsKeyboardFocusWithin, name + ": the files have the keyboard"); Assert.Equal(here, w.View.CurrentPath);
+        }
+        w.EditAddress(); w.LeaveTextBoxes(null); Sta.DoEvents(60); Assert.False(w.AddressEditing);      // the title row
+
+        // the search box lets go as well, and keeps what was typed
+        var search = w.SearchOf(0); search.Focus(); search.Text = "Deep"; Click(search); Assert.True(search.IsKeyboardFocusWithin);
+        Click(w.ToolbarRowForTest); Assert.False(search.IsKeyboardFocusWithin); Assert.Equal("Deep", search.Text); search.Text = "";
+
+        // a page in the preview takes the keyboard without WPF: nothing has it then. In another program the typing waits.
+        try
+        {
+            foreach (var front in new[] { false, true }) { w.EditAddress(); MainWindow.InFrontForTest = front; Keyboard.ClearFocus(); Sta.DoEvents(60); Assert.Equal(!front, w.AddressEditing); }
+        }
+        finally { MainWindow.InFrontForTest = null; }
+    });
+
     /// <summary>A path being typed (and a search) is shown in whole letters at every size of rows and text.</summary>
     [Fact]
     public void Typed_text_is_never_cut_off()

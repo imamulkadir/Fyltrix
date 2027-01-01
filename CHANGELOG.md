@@ -8,7 +8,7 @@ The release workflow uses that exact section as the GitHub release notes.
 
 ### Added
 
-- Six looks for the drives in the sidebar, under Settings > Appearance: Fine line, Simple, Ring, Filled row, Cards and Details (as before).
+- Six looks for the drives in the sidebar, under Settings > Appearance: Details (as before), Simple, Filled row, Cards, Ring and Large ring.
 - Folder icons of Fyltrix' own, in the file list and for favourites: Music, Pictures, Invoices and others get their icon by their name. Right-click a folder and choose Folder icon to pick another one.
 - Five styles for them under Settings > Appearance: Flat, Two-tone, Outline, Badge and Tile. Windows icons are still there, too.
 - Drag a tab onto the tabs of another Fyltrix window to move it there. With the last tab, its old window closes.
@@ -19,7 +19,7 @@ The release workflow uses that exact section as the GitHub release notes.
 
 - Fyltrix needs a quarter less space: 159 MB instead of 216 MB, with everything still in it. The download is smaller, too.
 - Old versions of Fyltrix no longer pile up: only the current one and the one before it are kept.
-- A tab you drag out gets its window sooner, without the busy pointer.
+- When you drag a tab out, its new window follows the mouse and stays where you let go. No more waiting pointer.
 - This PC in the sidebar can be opened with a click. Its arrow shows or hides the drives below it, as in Windows.
 - Buttons you add to the toolbar have their own icons instead of a plus sign.
 - No toolbar button is there twice: extra ones are removed, and Settings offers only commands without a button.
@@ -30,6 +30,7 @@ The release workflow uses that exact section as the GitHub release notes.
 ### Fixed
 
 - The address is no longer cut off while you type in it.
+- A click anywhere outside the address or search box now leaves it.
 
 - With Fyltrix as the default file manager, folders you double-click inside File Explorer stay in File Explorer. Right-click > Open in Fyltrix still opens them in Fyltrix.
 - "Show in folder" in browsers and other programs selects the file in Fyltrix, not only its folder.

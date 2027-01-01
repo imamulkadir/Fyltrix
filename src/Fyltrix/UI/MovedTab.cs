@@ -56,9 +56,11 @@ internal sealed record MovedTab
         return null;
     }
 
-    public string Write()
+    internal static string NewFile() => System.IO.Path.Combine(System.IO.Path.GetTempPath(), $"Fyltrix-tab-{Guid.NewGuid():N}.json");
+
+    public string Write(string? file = null)
     {
-        var file = System.IO.Path.Combine(System.IO.Path.GetTempPath(), $"Fyltrix-tab-{Guid.NewGuid():N}.json");
+        file ??= NewFile();
         File.WriteAllText(file, JsonSerializer.Serialize(this));
         return file;
     }

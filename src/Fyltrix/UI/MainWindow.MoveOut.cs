@@ -32,12 +32,12 @@ public sealed partial class MainWindow
         {
             if (TakePrepared(tab) is var (ready, prepared))
             {
-                (file, started) = (ready, prepared);
-                if (prepared != null) AllowSetForegroundWindow(prepared.Id);
+                file = ready;
+                prepared.ContinueWith(p => { if (p.Result is { HasExited: false } there) AllowSetForegroundWindow(there.Id); }, TaskContinuationOptions.OnlyOnRanToCompletion);
                 MovedTab.Go(ready, x, y);
                 tab.MovingOut = true;
                 tab.Header.Opacity = .5;
-                LeaveWhenArrived(tab, ready, () => prepared is { HasExited: true }, "The new window did not open, so the tab stays here.", prepared);
+                LeaveWhenArrived(tab, ready, () => prepared.IsFaulted || prepared.IsCompletedSuccessfully && prepared.Result is { HasExited: true }, "The new window did not open, so the tab stays here.");
                 return;
             }
             Settings.Save(); // the new window starts with what is chosen here
@@ -69,7 +69,7 @@ public sealed partial class MainWindow
     // ------------------------------------------------------------------ prepared while it is still dragged
 
     /// <summary>A window takes more than a second to start. Most of that passes while the tab is on its way.</summary>
-    private (Tab Tab, string File, Process? Started)? _prepared;
+    private (Tab Tab, string File, Task<Process?> Started)? _prepared;
     /// <summary>Tests: starts the window that waits; otherwise none is started there.</summary>
     internal static Action<string>? PrepareForTest;
     internal bool HasPreparedForTest => _prepared != null;
@@ -81,11 +81,12 @@ public sealed partial class MainWindow
         try
         {
             Settings.Save();
-            file = Describe(tab, 0, 0, Environment.ProcessId).Write();
-            Process? started = null;
-            if (PrepareForTest is { } test) test(file);
-            else started = QuietStart.Run(Environment.ProcessPath!, AppContext.BaseDirectory, MovedTab.Argument, file);
-            _prepared = (tab, file, started);
+            var description = Describe(tab, 0, 0, Environment.ProcessId);
+            file = MovedTab.NewFile();
+            if (PrepareForTest is { } test) { description.Write(file); test(file); _prepared = (tab, file, Task.FromResult<Process?>(null)); return; }
+            string to = file;
+            description.Write(to);
+            _prepared = (tab, file, Task.Run(() => (Process?)QuietStart.Run(Environment.ProcessPath!, AppContext.BaseDirectory, MovedTab.Argument, to))); // the virus scanner may take its time
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or System.ComponentModel.Win32Exception)
         {
@@ -94,9 +95,9 @@ public sealed partial class MainWindow
         }
     }
 
-    private (string File, Process? Started)? TakePrepared(Tab tab)
+    private (string File, Task<Process?> Started)? TakePrepared(Tab tab)
     {
-        if (_prepared is not { } p || p.Tab != tab || p.Started is { HasExited: true }) { ForgetPrepared(); return null; }
+        if (_prepared is not { } p || p.Tab != tab || p.Started.IsFaulted || p.Started.IsCompletedSuccessfully && p.Started.Result is { HasExited: true }) { ForgetPrepared(); return null; }
         _prepared = null;
         return (p.File, p.Started);
     }
@@ -107,7 +108,6 @@ public sealed partial class MainWindow
         if (_prepared is not { } p) return;
         _prepared = null;
         MovedTab.Remove(p.File);
-        p.Started?.Dispose();
     }
 
     /// <summary>In the prepared copy, before its window is shown: does what can be done already, and waits. False when it isn't needed.</summary>
@@ -149,7 +149,8 @@ public sealed partial class MainWindow
     private void LeaveWhenArrived(Tab tab, string file, Func<bool> failed, string stays, IDisposable? held = null)
     {
         var clock = Stopwatch.StartNew();
-        var wait = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(60) };
+        if (_standInUsed) _standIn?.Settle();
+        var wait = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(20) };
         wait.Tick += (_, _) =>
         {
             bool arrived = !File.Exists(file);
@@ -158,6 +159,7 @@ public sealed partial class MainWindow
             held?.Dispose();
             tab.MovingOut = false;
             tab.Header.Opacity = 1;
+            ForgetStandIn(arrived ? 250 : 0); // the window opens below it, with Windows' animation
             if (!arrived)
             {
                 MovedTab.Remove(file); // too late now: the tab stays here
@@ -194,6 +196,46 @@ public sealed partial class MainWindow
         tab.OnSecond = moved.OnSecond;
         UpdateTabHeader(tab);
         return tab;
+    }
+
+    private StandInWindow? _standIn;
+    private bool _standInUsed;
+    private DispatcherTimer? _standInGoes;
+    internal bool StandInForTest => _standInUsed && _standInGoes == null;
+
+    /// <summary>Some time after the start, when nothing else is to be done.</summary>
+    internal void MakeStandIn()
+    {
+        var wait = new DispatcherTimer(DispatcherPriority.ApplicationIdle) { Interval = TimeSpan.FromSeconds(4) };
+        wait.Tick += (_, _) => { wait.Stop(); if (_windowClosed || _standIn != null) return; (_standIn = new StandInWindow()).WarmUp(Width, Height); };
+        wait.Start();
+    }
+
+    /// <summary>The picture of the new window, at the pointer; null takes it away.</summary>
+    private void ShowStandIn(Tab? tab, int x = 0, int y = 0)
+    {
+        if (tab == null) { ForgetStandIn(0); return; }
+        if (!_standInUsed || _standInGoes != null)
+        {
+            if (Content is not FrameworkElement now) return;
+            _standInGoes?.Stop();
+            _standInGoes = null;
+            bool normal = WindowState == WindowState.Normal;
+            (_standIn ??= new StandInWindow()).Picture(now, tab.Icon.Text, tab.Caption, normal ? ActualWidth : RestoreBounds.Width, normal ? ActualHeight : RestoreBounds.Height);
+            _standInUsed = true;
+        }
+        _standIn!.MoveTo(x, y);
+    }
+
+    private void ForgetStandIn(int after)
+    {
+        if (!_standInUsed || _standInGoes != null && after > 0) return;
+        _standInGoes?.Stop();
+        _standInGoes = null;
+        if (after == 0) { _standInUsed = false; _standIn?.PutAway(); return; }
+        _standInGoes = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(after) };
+        _standInGoes.Tick += (_, _) => ForgetStandIn(0);
+        _standInGoes.Start();
     }
 
     /// <summary>What follows the pointer while a tab is outside the row.</summary>

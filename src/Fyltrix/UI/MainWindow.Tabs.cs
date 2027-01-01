@@ -68,7 +68,7 @@ public sealed partial class MainWindow
     private sealed record PressedTab(Tab Tab, double From) { public bool Moving, Out; public int Index; /* the other window whose tabs it is over */ public int? Over; }
     private PressedTab? _pressedTab;
 
-    private void PressTab(Tab tab, double x) { _joinable = null; _pressedTab = _tabs.Count > 1 || tab.IsFolder ? new PressedTab(tab, x) { Index = _tabs.IndexOf(tab) } : null; } // the only tab can go to another window
+    private void PressTab(Tab tab, double x) { LookForOthers(); _pressedTab = _tabs.Count > 1 || tab.IsFolder ? new PressedTab(tab, x) { Index = _tabs.IndexOf(tab) } : null; } // the only tab can go to another window
 
     /// <summary>So far above or below the row, a tab is on its way to a window of its own.</summary>
     private const double OutOfRow = 50;
@@ -91,7 +91,10 @@ public sealed partial class MainWindow
         pressed.Over = RowUnder(tab, atX, atY);
         pressed.Out = pressed.Over != null || (y < -OutOfRow || y > tab.Header.Height + OutOfRow) && (CanMoveOut(tab) || CanJoin(tab));
         ShowInOther(pressed.Over, atX, atY);
-        ShowTabGhost(pressed.Out ? tab : null, _tabStrip.TranslatePoint(new Point(x, y), this), joins: pressed.Over != null);
+        // the new window itself follows the pointer; the label is for everything else
+        bool window = pressed.Out && pressed.Over == null && CanMoveOut(tab);
+        ShowStandIn(window ? tab : null, atX, atY);
+        ShowTabGhost(pressed.Out && !window ? tab : null, _tabStrip.TranslatePoint(new Point(x, y), this), joins: pressed.Over != null);
         if (pressed.Out)
         {
             if (!wasOut) foreach (var t in _tabs) t.Header.RenderTransform = Transform.Identity;
@@ -135,6 +138,7 @@ public sealed partial class MainWindow
         if (keep && pressed.Out) { var (x, y) = WindowPlacement.Pointer(); if (pressed.Over is { } other) JoinWindow(pressed.Tab, other, x, y); else MoveOut(pressed.Tab, x, y); }
         else if (keep) MoveTab(pressed.Tab, pressed.Index);
         ForgetPrepared(); // unless it has been used
+        if (!pressed.Tab.MovingOut) ShowStandIn(null);
         PaintTabs();
     }
 

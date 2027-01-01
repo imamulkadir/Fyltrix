@@ -224,7 +224,7 @@ public class SidebarTests
                 var w = Open(t, t["Work"], s => { s.Theme = theme; s.ShowQuickAccess = false; });
                 try
                 {
-                    Assert.Equal(DriveLook.FineLine, w.Settings.DriveLook);
+                    Assert.Equal(DriveLook.Details, w.Settings.DriveLook); Assert.Equal(new[] { "Details", "Simple", "Filled row", "Cards", "Ring", "Large ring" }, DriveLooks.All.Select(l => l.Name)); Assert.Equal(Enum.GetValues<DriveLook>().Order(), DriveLooks.All.Select(l => l.Look).Order());
                     foreach (var (look, name) in DriveLooks.All)
                     {
                         w.Settings.DriveLook = look; w.ShowDrivesForTest([Drive("P", 90), Drive("Q", 300), Drive("R", 12)]); w.RebuildSidebarForTest(); w.UpdateLayout(); Sta.DoEvents(60);

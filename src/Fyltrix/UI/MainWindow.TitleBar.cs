@@ -227,6 +227,7 @@ public sealed partial class MainWindow
             case WM_NCLBUTTONDOWN:
             case WM_NCLBUTTONDBLCLK:
                 EndRenames(RenameEnd.Leave);
+                LeaveTextBoxes(null);
                 if (wParam.ToInt32() == HTMAXBUTTON)
                 {
                     // handled here, or DefWindowProc would draw and track a classic Windows 95-style button

@@ -162,15 +162,16 @@ public class SettingsApplyTests(ITestOutputHelper output)
             var disk = new FileItem(@"P:\", true, -1, DateTime.MinValue, false, "Disk (P:)") { IsDrive = true, DriveFree = 90L << 30, DriveTotal = 400L << 30 };
             w.ShowDrivesForTest([disk]);
             string Text() => w.DriveRowForTest("Disk (P:)")!.Usage.Text;
+            Assert.Equal("90 GB free of 400 GB", Text()); // Details
+            d.DriveLookChoice.SelectedIndex = 1; Sta.DoEvents(200);
             Assert.Equal("90 GB", Text());
-            d.DriveLookChoice.SelectedIndex = 5; Sta.DoEvents(200);
-            Assert.Equal("90 GB free of 400 GB", Text());
-            Assert.Equal(new[] { "Drives in the sidebar: Fine line \u2192 Details" }, d.UnsavedChanges);
-            Assert.True(w.Settings.Save()); Assert.Equal(DriveLook.FineLine, AppSettings.Load().DriveLook);
+            Assert.Equal(new[] { "Drives in the sidebar: Details \u2192 Simple" }, d.UnsavedChanges);
+            Assert.True(w.Settings.Save()); Assert.Equal(DriveLook.Details, AppSettings.Load().DriveLook);
             d.DriveLookChoice.SelectedIndex = 0; Sta.DoEvents(200);
-            Assert.Equal("90 GB", Text()); Assert.Empty(d.UnsavedChanges);
+            Assert.Equal("90 GB free of 400 GB", Text()); Assert.Empty(d.UnsavedChanges);
             d.DriveLookChoice.SelectedIndex = 4; d.ApplyButton.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent)); Sta.DoEvents(200);
-            Assert.Equal("90 GB free of 400 GB", Text()); Assert.Equal(DriveLook.Card, AppSettings.Load().DriveLook);
+            Assert.Equal("90 GB", Text()); Assert.Equal(DriveLook.Ring, AppSettings.Load().DriveLook);
+            File.WriteAllText(Path.Combine(AppSettings.Folder, "settings.json"), "{\"DriveLook\":5}"); Assert.Equal(DriveLook.Details, AppSettings.Load().DriveLook); // of a test build
         });
     }
 

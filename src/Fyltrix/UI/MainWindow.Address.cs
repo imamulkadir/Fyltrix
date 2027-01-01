@@ -50,6 +50,8 @@ public sealed partial class MainWindow
                 return;
             }
             if (e.NewFocus != null && !bar.Address.IsKeyboardFocusWithin) EndAddressEdit(bar);
+            // a web page or PDF in the preview takes the keyboard without WPF knowing: then nothing has it, and this window is still in front
+            else if (e.NewFocus == null) Dispatcher.BeginInvoke(() => { if (Keyboard.FocusedElement == null && IsInFront()) EndAddressEdit(bar); }, System.Windows.Threading.DispatcherPriority.Input);
         };
         bar.Crumbs.NavigateRequested += path =>
         {
@@ -80,6 +82,31 @@ public sealed partial class MainWindow
         _address.Visibility = Visibility.Visible;
         _address.Focus();
         _address.SelectAll();
+    }
+
+    private bool IsInFront() => InFrontForTest ?? (IsActive && GetForegroundWindow() == new System.Windows.Interop.WindowInteropHelper(this).Handle);
+    internal static bool? InFrontForTest;
+    [System.Runtime.InteropServices.DllImport("user32.dll")] private static extern nint GetForegroundWindow();
+
+    /// <summary>A click outside the address or the search box takes the keyboard from it. Toolbar, sidebar and preview don't take it
+    /// themselves, so the box would go on as if nothing had happened. A search stays as it is typed.</summary>
+    /// <param name="clicked">What was clicked; null for the title row.</param>
+    internal void LeaveTextBoxes(object? clicked)
+    {
+        bool Inside(FrameworkElement box) => clicked is DependencyObject d && (ReferenceEquals(d, box) || d is System.Windows.Media.Visual v && box.IsAncestorOf(v));
+        bool left = false;
+        foreach (var (bar, _) in ShownBars.ToList())
+        {
+            if (bar.AddressEditing && !Inside(bar.Address)) { left |= bar.Address.IsKeyboardFocusWithin; EndAddressEdit(bar); }
+            if (bar.Search.IsKeyboardFocusWithin && !Inside(bar.SearchBox)) left = true;
+        }
+        if (!left) return;
+        // what was clicked may take the keyboard itself; otherwise the files get it, as after Esc
+        Dispatcher.BeginInvoke(() =>
+        {
+            if (Keyboard.FocusedElement is not (null or MainWindow) && !ShownBars.Any(b => b.Bar.Search.IsKeyboardFocusWithin && !Inside(b.Bar.SearchBox))) return;
+            if (View is { } view) view.FocusList(); else Keyboard.ClearFocus();
+        }, System.Windows.Threading.DispatcherPriority.Input);
     }
 
     /// <summary>Back to breadcrumbs, showing where the active tab is (an unconfirmed edit is dropped).</summary>

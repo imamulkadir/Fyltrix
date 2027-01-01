@@ -40,6 +40,18 @@ internal static class WindowPlacement
     /// <summary>Tests: nothing is put on the desktop.</summary>
     internal static bool OffscreenForTest;
 
+    /// <summary>Puts a window exactly there, in pixels, also before it is shown.</summary>
+    internal static void Place(Window window, RECT r)
+    {
+        var hwnd = new WindowInteropHelper(window).EnsureHandle();
+        // twice when it arrives on a monitor with another scale, which resizes it
+        for (int i = 0; i < 2; i++)
+        {
+            SetWindowPos(hwnd, IntPtr.Zero, r.Left, r.Top, r.Right - r.Left, r.Bottom - r.Top, SWP_NOZORDER | SWP_NOACTIVATE);
+            if (GetWindowRect(hwnd, out var now) && now.Right - now.Left == r.Right - r.Left && now.Bottom - now.Top == r.Bottom - r.Top) return;
+        }
+    }
+
     internal static RECT UnderPoint(int x, int y, double widthDip, double heightDip)
     {
         var monitor = MonitorFromPoint(new POINT { X = x, Y = y }, MONITOR_DEFAULTTONEAREST);

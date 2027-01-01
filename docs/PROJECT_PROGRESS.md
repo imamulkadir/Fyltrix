@@ -1,5 +1,31 @@
 # Installation and update infrastructure progress
 
+## Drive looks as the owner chose them, dragging a tab out without a gap, and leaving the address (2027-01-01)
+
+Status: **Complete locally; owner review pending.** Based on `7b584de`.
+
+**Drives in the sidebar** (`DriveLooks.cs`), after the owner had used them and picked from 15 drafts
+
+- **Details is the default.** Fine line is gone. The other looks are Simple, Filled row (two lines, with the percentage), Cards (with a ring and the percentage in it), Ring (as it was) and Large ring (with the percentage inside).
+- **Icon and text line up:** the icon font draws a drive 0.7 pixels above the middle of the text, and the smaller size text stood 1 pixel higher than the name. Measured at four scalings, corrected in every look.
+- **Settings of the test builds** keep their meaning; Fine line becomes Details.
+
+**Dragging a tab out** (`StandInWindow.cs`), because it still felt slow to the owner
+
+- **Why:** after letting go nothing was to be seen until the window was ready, and when the tab left the row the drag stood still for a moment.
+- **Now** the window itself follows the pointer, as in Chrome: a live picture of the folder with one tab. It stays where the tab is let go, and the real window takes its place. Measured on the normal desktop: it appears about 15 ms after the tab has left the row, and follows in 0.4 ms.
+- **How:** it is made once, four seconds after the start, and waits unseen outside the screen; making or showing a window takes 0.1 to 0.2 seconds. The mouse goes through it. Looking for other Fyltrix windows and starting the new one no longer hold up the mouse.
+- **What stays:** the real window still needs its time (0.3 to 1.3 seconds from letting go, see below). Until then a click on the picture does nothing. A web page or PDF in the preview pane is empty in the picture.
+
+**Typing an address ends with a click anywhere else** (`MainWindow.LeaveTextBoxes`), reported by the owner
+
+- **Before:** toolbar, sidebar and preview don't take the keyboard, so after a click there the address stayed open for typing. Now it goes back to the path, and the files have the keyboard. A click inside the address only moves the caret, and switching to another program keeps what was typed, both as before.
+- **A web page or PDF in the preview** takes the keyboard without WPF knowing; that is noticed, too.
+- **The search box** lets go in the same way. What was typed there stays.
+
+- **Tests:** the full set passed at the first run on the final state: 1,167 application, 142 updater, 39 packaging, 10 installer and 14 release tests. New: the six looks and the default, a number of a test build, the picture while dragging and until the window is there, a click in six places while an address is typed.
+- **Not verified:** dragging by hand, and between monitors with different scaling.
+
 ## Old versions are removed, and a detached tab appears sooner (2027-01-01)
 
 Status: **Complete locally; owner review pending.** Based on `356e5c5`. Both were decided by the owner: only the running version and the one before it stay, and the lighter way for detaching.

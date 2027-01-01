@@ -19,7 +19,7 @@ public enum NewTabTarget { CurrentFolder, StartupFolder, ThisPC }
 /// <summary>The sidebar's icons: line icons in the theme's colours, line icons with a colour per kind of place, or Windows' own.</summary>
 public enum SidebarIconStyle { ThemeColour, Multicolour, Windows }
 /// <summary>How a drive looks in the sidebar. Details is how it was up to 0.1.21.</summary>
-public enum DriveLook { FineLine, Simple, Ring, FilledRow, Card, Details }
+public enum DriveLook { Details = 0, Simple = 1, Ring = 2, FilledRow = 3, Card = 4, LargeRing = 6 }
 /// <summary>The icons of folders: one of Fyltrix' own styles, or Windows' as up to 0.1.21.</summary>
 public enum FolderIconStyle { Flat, TwoTone, Outline, Badge, Tile, Windows }
 public enum UpdateMode { ManualOnly, NotifyOnly, DownloadAutomatically, InstallOnExit }
@@ -51,7 +51,9 @@ public sealed class AppSettings
     /// <summary>The sidebar is a narrow rail of icons.</summary>
     public bool SidebarCollapsed { get; set; }
     public SidebarIconStyle SidebarIcons { get; set; }
-    public DriveLook DriveLook { get; set; }
+    private DriveLook _driveLook;
+    /// <summary>Test builds before 0.1.22 had others; a number that isn't known is Details.</summary>
+    public DriveLook DriveLook { get => _driveLook; set => _driveLook = Enum.IsDefined(value) ? value : DriveLook.Details; }
     public FolderIconStyle FolderIcons { get; set; }
     private Dictionary<string, string> _folderIconPicks = new(StringComparer.OrdinalIgnoreCase);
     /// <summary>Folders whose icon the user picked, by <see cref="ViewKey"/>: a kind of the UI's FolderIcons. All others go by their name.</summary>

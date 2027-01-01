@@ -129,9 +129,9 @@ public class MoveTabTests
         Assert.False(w.TabGhostShown);
         w.DropTabForTest(false);
         w.DragTabOutForTest(0, 20, 200);
-        Assert.True(w.TabGhostShown);
+        Assert.True(w.StandInForTest); Assert.False(w.TabGhostShown); // the window itself, not a label
         Key(w, System.Windows.Input.Key.Escape);
-        Assert.False(w.TabGhostShown);
+        Assert.False(w.StandInForTest); Assert.False(w.TabGhostShown);
         Assert.Equal(1, w.TabHeader(0).Opacity);
         w.DropTabForTest(true);
         Assert.Equal(3, w.TabCountForTest);
@@ -189,6 +189,22 @@ public class MoveTabTests
         Sta.WaitUntil(() => w.TabCountForTest == 2 && _arrived != null, "the tab leaves");
         Assert.Equal(new[] { true }, seen); Assert.Equal(new[] { "two" }, _arrived!.TabTitles); Assert.True(_arrived.IsVisible); Assert.Equal(before, Handovers()); // one window only
         Sta.WaitUntil(() => _arrived.View is { Items.Count: 2 }, "its files");
+    });
+
+    /// <summary>A picture of the new window follows the pointer, and stays where the tab is let go until the window itself is there.</summary>
+    [Fact]
+    public void A_picture_of_the_window_stands_in_until_it_is_there() => WithPreparing((t, w, seen) =>
+    {
+        w.DragTabOutForTest(1, 20, 75); Assert.False(w.StandInForTest); w.DragTabOutForTest(1, 20, 200); Assert.True(w.StandInForTest);
+        w.DropTabForTest(false); Assert.False(w.StandInForTest); w.DragTabOutForTest(1, 20, 200); Assert.True(w.StandInForTest); // given up, and another time
+        w.DropTabForTest(true); Assert.True(w.StandInForTest); Assert.Null(_arrived);                                                    // no gap after letting go
+        Sta.WaitUntil(() => _arrived != null && w.TabCountForTest == 2, "the window"); Assert.False(w.StandInForTest);
+
+        var picture = new StandInWindow(); picture.Picture((FrameworkElement)w.Content, "\uE8B7", "two", w.ActualWidth, w.ActualHeight);
+        Assert.False(picture.ShowActivated); Assert.False(picture.ShowInTaskbar); Assert.False(picture.IsVisible);
+        var brush = (System.Windows.Media.VisualBrush)((System.Windows.Shapes.Rectangle)((DockPanel)picture.Content).Children[1]).Fill;
+        Assert.Same(w.Content, brush.Visual); Assert.Equal(MainWindow.TitleBarHeight, brush.Viewbox.Y); // all below the row of tabs
+        picture.PutAway(); Assert.Null(((System.Windows.Shapes.Rectangle)((DockPanel)picture.Content).Children[1]).Fill); picture.Close();
     });
 
     [Theory] [InlineData("esc")] [InlineData("back")] [InlineData("joins")]

@@ -27,13 +27,21 @@ public sealed partial class MainWindow
     /// <summary>Tests: the copy whose row of tabs is at this point of the desktop.</summary>
     internal static Func<int, int, int?>? RowAtForTest;
     /// <summary>The other copies while a tab is being dragged; looked up once for each drag.</summary>
-    private IReadOnlyList<int>? _joinable;
+    private IReadOnlyList<int> _joinable = [];
+
+    /// <summary>In the background: looking through all programs takes some time, and the mouse must not wait for it.</summary>
+    private void LookForOthers()
+    {
+        _joinable = [];
+        if (CopyLink.OthersForTest != null) { _joinable = CopyLink.Others(); return; }
+        Task.Run(CopyLink.Others).ContinueWith(found => { if (found.IsCompletedSuccessfully) _joinable = found.Result; }, TaskScheduler.FromCurrentSynchronizationContext());
+    }
     private DispatcherTimer? _overTimer;
     private (int Process, int X, int Y)? _over;
     private bool _overAsking;
 
     /// <summary>A pinned tab belongs to its window.</summary>
-    private bool CanJoin(Tab tab) => tab is { IsFolder: true, Pinned: false, MovingOut: false } && _fullScreen == null && (_joinable ??= CopyLink.Others()).Count > 0;
+    private bool CanJoin(Tab tab) => tab is { IsFolder: true, Pinned: false, MovingOut: false } && _fullScreen == null && _joinable.Count > 0;
 
     /// <summary>The Fyltrix window whose row of tabs is under the pointer, or null.</summary>
     private int? RowUnder(Tab tab, int x, int y)
@@ -44,7 +52,7 @@ public sealed partial class MainWindow
         var window = GetAncestor(WindowFromPoint(new DesktopPoint { X = x, Y = y }), 2);
         if (window == IntPtr.Zero || window == new WindowInteropHelper(this).Handle) return null;
         GetWindowThreadProcessId(window, out int process);
-        if (!_joinable!.Contains(process)) return null;
+        if (!_joinable.Contains(process)) return null;
         var frame = WindowPlacement.OwnerRect(window);
         return y >= frame.Top && y < frame.Top + (TitleBarHeight + 8) * WindowPlacement.ScaleOf(window) ? process : null;
     }
@@ -182,6 +190,6 @@ public sealed partial class MainWindow
     [DllImport("user32.dll")] private static extern IntPtr GetAncestor(IntPtr window, uint which);
     [DllImport("user32.dll")] private static extern int GetWindowThreadProcessId(IntPtr window, out int process);
 
-    internal void JoinForTest(int index, int process, int x) => JoinWindow(_tabs[index], process, x, 0);
+    internal void JoinForTest(int index, int process, int x) { LookForOthers(); JoinWindow(_tabs[index], process, x, 0); }
     internal int ScreenXOfTab(int index, double part) => (int)_tabs[index].Header.PointToScreen(new Point(_tabs[index].Header.ActualWidth * part, 0)).X;
 }
