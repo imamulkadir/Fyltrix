@@ -162,6 +162,72 @@ public class MoveTabTests
         Assert.Null(_arrived);
     });
 
+    // ------------------------------------------------------------------ into another window
+
+    /// <summary>A second window that answers as another copy does, over the real connection. It was opened for a tab, unless it is a normal one.</summary>
+    private static void WithTwo(Action<TempDir, MainWindow, MainWindow, int> check, bool normal = false) => WithTabs((t, w) =>
+    {
+        int number = 700_000_000 + Random.Shared.Next(1_000_000);
+        if (normal) { _arrived = new MainWindow(AppSettings.Load(), t["three"]); Sta.ShowOffscreen(_arrived); }
+        else { w.MoveOutForTest(2, 100, 100); Sta.WaitUntil(() => w.TabCountForTest == 2, "a second window"); }
+        var other = _arrived!; other.AnswerOtherCopies(number);
+        Sta.WaitUntil(() => other.View is { Items.Count: > 0 }, "its listing");
+        (CopyLink.OthersForTest, MainWindow.RowAtForTest) = (() => [number], (_, _) => null);
+        try { check(t, w, other, number); }
+        finally { (CopyLink.OthersForTest, MainWindow.RowAtForTest) = (null, null); }
+    });
+
+    [Fact]
+    public void A_tab_joins_another_window_where_it_is_dropped() => WithTwo((t, w, other, number) =>
+    {
+        var before = Handovers();
+        w.View!.Navigate(t["one/sub"]); Sta.WaitUntil(() => w.View.Items.Any(i => i.Name == "deep.txt"), "sub");
+        w.JoinForTest(0, number, other.ScreenXOfTab(0, .2)); // left half of its tab: before it
+        Sta.WaitUntil(() => w.TabCountForTest == 1, "the tab leaves");
+        Assert.Equal(new[] { "sub", "three" }, other.TabTitles); Assert.Equal(new[] { "two" }, w.TabTitles); Assert.True(w.IsLoaded);
+        Assert.Equal(t["one/sub"], other.View!.CurrentPath); Assert.Equal(before, Handovers());
+        other.View.GoBack(); Sta.WaitUntil(() => other.View.CurrentPath == t["one"], "its history came along");
+        Assert.True(other.IsGuestForTest); // the first window goes on and keeps the tabs for the next start
+    });
+
+    [Fact]
+    public void While_it_is_dragged_the_other_window_shows_where_it_goes() => WithTwo((t, w, other, number) =>
+    {
+        MainWindow.RowAtForTest = (_, _) => number;
+        w.DragTabForTest(0, 20, 60); Assert.True(w.TabGhostShown); // also at the same height: the windows stand side by side
+        Sta.WaitUntil(() => other.JoinMarkForTest != null, "the line");
+        Sta.DoEvents(700); Assert.NotNull(other.JoinMarkForTest);   // as long as the pointer is there
+        Sta.Render(other, "tab-joins");
+        Key(w, System.Windows.Input.Key.Escape); Assert.False(w.TabGhostShown); Sta.WaitUntil(() => other.JoinMarkForTest == null, "gone");
+        w.DropTabForTest(true); Assert.Equal(2, w.TabCountForTest);
+        w.DragTabForTest(0, 20, 60); w.DropTabForTest(true);
+        Sta.WaitUntil(() => w.TabCountForTest == 1 && other.TabCountForTest == 2, "it joins"); Assert.Null(other.JoinMarkForTest);
+        other.PinTabForTest(1, true); other.UpdateLayout();
+        w.JoinForTest(0, number, other.ScreenXOfTab(0, .1)); Sta.WaitUntil(() => other.TabCountForTest == 3, "the last one"); Assert.Equal("two", other.TabTitles.ElementAt(1)); // behind the pinned one
+    });
+
+    [Theory] [InlineData(false)] [InlineData(true)]
+    public void The_last_tab_takes_its_window_with_it_and_the_other_keeps_the_tabs(bool normal) => WithTwo((t, w, other, number) =>
+    {
+        bool closed = false; w.Closed += (_, _) => closed = true;
+        while (w.TabCountForTest > 1) { int n = w.TabCountForTest; w.JoinForTest(0, number, other.ScreenXOfTab(other.TabCountForTest - 1, .9)); Sta.WaitUntil(() => w.TabCountForTest == n - 1, "one more"); }
+        Assert.False(closed);
+        w.JoinForTest(0, number, other.ScreenXOfTab(other.TabCountForTest - 1, .9)); Sta.WaitUntil(() => closed, "the empty window closes");
+        Assert.True(other.IsLoaded); Assert.False(other.IsGuestForTest);
+        var all = other.TabTitles.ToArray(); Assert.Equal(new[] { "one", "two", "three" }.Order(), all.Distinct().Where(n => n != "Desktop").Order()); // a normal window has the start folder, too
+        other.Close(); Assert.Equal(all, AppSettings.Load().OpenTabs.Select(Path.GetFileName)); // for the next start
+    }, normal);
+
+    [Fact]
+    public void A_window_that_cant_take_it_leaves_the_tab_where_it_is() => WithTwo((t, w, other, number) =>
+    {
+        var before = Handovers(); int tabs = w.TabCountForTest;
+        other.IsEnabled = false; w.JoinForTest(0, number, 0); Sta.WaitUntil(() => w.OperationStatusForTest.Contains("can't take the tab"), "refused"); // a question is open there
+        other.IsEnabled = true; w.JoinForTest(0, number + 1, 0); Sta.WaitUntil(() => w.OperationStatusForTest.Contains("didn't answer"), "no answer", 9000);
+        Assert.Equal((tabs, 1, 1.0), (w.TabCountForTest, other.TabCountForTest, w.TabHeader(0).Opacity)); Assert.Equal(before, Handovers());
+        MainWindow.RowAtForTest = (_, _) => number; w.PinTabForTest(0, true); w.DragTabOutForTest(0, 10, 300); Assert.False(w.TabGhostShown); w.DropTabForTest(true); Assert.Equal(tabs, w.TabCountForTest);
+    });
+
     private static void Key(MainWindow w, Key key) =>
         w.RaiseEvent(new KeyEventArgs(Keyboard.PrimaryDevice, PresentationSource.FromVisual(w)!, 0, key) { RoutedEvent = UIElement.PreviewKeyDownEvent });
 

@@ -90,6 +90,8 @@ internal static class WindowPlacement
         return r;
     }
 
+    internal static double ScaleOf(IntPtr hwnd) => GetDpiForWindow(hwnd) is var dpi and > 0 ? dpi / 96.0 : 1;
+
     internal static RECT WorkArea(IntPtr hwnd)
     {
         var mi = new MONITORINFO { cbSize = Marshal.SizeOf<MONITORINFO>() };

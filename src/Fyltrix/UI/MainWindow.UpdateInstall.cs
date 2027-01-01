@@ -229,6 +229,7 @@ public sealed partial class MainWindow
     internal async Task<(string Reply, Action? After)> AnswerAsync(string question)
     {
         if (AnswerOpen(question) is { } open) return open;
+        if (AnswerJoin(question) is { } join) return join;
         if (AnswerBrowser(question) is { } browser) return (browser, null);
         var state = CopyStateNow();
         if (question == AskQuestion) return (Write(state), null);
@@ -261,7 +262,7 @@ public sealed partial class MainWindow
         Busy = FilesAreBusy || !IsEnabled,
         UnsavedSettings = SettingsTab is { UnsavedChanges.Count: > 0 },
         Shares = ShareHost.Current.ActiveSessions.Count,
-        Regular = _moved == null,
+        Regular = !_guest,
         Active = ActiveFolderTab(),
         Tabs = TabsNow(),
     };
@@ -299,7 +300,7 @@ public sealed partial class MainWindow
     {
         var mine = CopyStateNow();
         if (_closedForUpdate is not { } others) return (mine.Tabs, mine.Active);
-        if (_moved != null && !others.Any(o => o.Regular))
+        if (_guest && !others.Any(o => o.Regular))
         {
             // no normal window is open: what the last one left for the next start stays
             var left = AppSettings.Load();

@@ -31,11 +31,7 @@ public sealed partial class MainWindow
         try
         {
             Settings.Save(); // the new window starts with what is chosen here
-            file = new MovedTab
-            {
-                First = Moved((FolderView)tab.First), Second = tab.Second is { } second ? Moved(second) : null, OnSecond = tab.OnSecond, Split = Settings.SideSplit, X = x, Y = y,
-                Width = WindowState == WindowState.Normal ? ActualWidth : RestoreBounds.Width, Height = WindowState == WindowState.Normal ? ActualHeight : RestoreBounds.Height,
-            }.Write();
+            file = Describe(tab, x, y).Write();
             if (OpenMovedTabForTest is { } test) { if (!test(file)) throw new InvalidOperationException("It did not start."); }
             else
             {
@@ -55,27 +51,41 @@ public sealed partial class MainWindow
         tab.MovingOut = true;
         tab.Header.Opacity = .5;
         SetStatus($"Moving '{tab.Caption}' to a new window…");
+        LeaveWhenArrived(tab, file, () => started is { HasExited: true }, "The new window did not open, so the tab stays here.", started);
+    }
+
+    private MovedTab Describe(Tab tab, int x, int y) => new()
+    {
+        First = Moved((FolderView)tab.First), Second = tab.Second is { } second ? Moved(second) : null, OnSecond = tab.OnSecond, Split = Settings.SideSplit, X = x, Y = y,
+        Width = WindowState == WindowState.Normal ? ActualWidth : RestoreBounds.Width, Height = WindowState == WindowState.Normal ? ActualHeight : RestoreBounds.Height,
+    };
+
+    /// <summary>Closes the tab here once the other window shows it, which then removes the file. Otherwise it stays.</summary>
+    private void LeaveWhenArrived(Tab tab, string file, Func<bool> failed, string stays, IDisposable? held = null)
+    {
         var clock = Stopwatch.StartNew();
         var wait = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(60) };
         wait.Tick += (_, _) =>
         {
             bool arrived = !File.Exists(file);
-            if (!arrived && clock.Elapsed < MoveOutLimit && started is not { HasExited: true }) return;
+            if (!arrived && clock.Elapsed < MoveOutLimit && !failed()) return;
             wait.Stop();
-            started?.Dispose();
+            held?.Dispose();
             tab.MovingOut = false;
             tab.Header.Opacity = 1;
             if (!arrived)
             {
                 MovedTab.Remove(file); // too late now: the tab stays here
-                SetStatus("The new window did not open, so the tab stays here.");
+                SetStatus(stays);
             }
             else if (_tabs.Contains(tab))
             {
                 DropTab(keep: false);
+                bool last = _tabs.Count == 1;
                 foreach (var view in tab.Views) view.Close();
                 RemoveTab(tab);
                 SetStatus("");
+                if (last) CloseWithLastTab(); // if something keeps the window open, it has the start folder
             }
         };
         wait.Start();
@@ -88,19 +98,21 @@ public sealed partial class MainWindow
     }
 
     /// <summary>The one tab of a window opened for it.</summary>
-    private void OpenMovedTab(MovedTab moved)
+    private Tab OpenMovedTab(MovedTab moved, bool keepSplit = false)
     {
-        Settings.SideSplit = moved.Split;
+        if (!keepSplit) Settings.SideSplit = moved.Split;
         var tab = AddTab(FolderView.Exists(moved.First.Path) ? moved.First.Path : StartupFolder(), activate: false);
         ((FolderView)tab.First).TakeOver(moved.First);
-        if (moved.Second is not { } second || !FolderView.Exists(second.Path)) return;
+        if (moved.Second is not { } second || !FolderView.Exists(second.Path)) return tab;
         AddSecond(tab, second.Path);
         tab.Second!.TakeOver(second);
         tab.OnSecond = moved.OnSecond;
+        UpdateTabHeader(tab);
+        return tab;
     }
 
     /// <summary>What follows the pointer while a tab is outside the row.</summary>
-    private void ShowTabGhost(Tab? tab, Point at = default)
+    private void ShowTabGhost(Tab? tab, Point at = default, bool joins = false)
     {
         if (tab == null)
         {
@@ -112,13 +124,14 @@ public sealed partial class MainWindow
         {
             var row = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(12, 8, 14, 8) };
             row.Children.Add(Theme.Icon("\uE8A7", 13, "Accent"));
-            row.Children.Add(new TextBlock { Text = tab.Caption + "  –  new window", Foreground = Theme.Brush("Fg1"), Margin = new Thickness(8, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center, MaxWidth = 320, TextTrimming = TextTrimming.CharacterEllipsis });
+            row.Children.Add(new TextBlock { Foreground = Theme.Brush("Fg1"), Margin = new Thickness(8, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center, MaxWidth = 320, TextTrimming = TextTrimming.CharacterEllipsis });
             _tabGhost = new Popup
             {
                 PlacementTarget = this, Placement = PlacementMode.Relative, AllowsTransparency = true, IsHitTestVisible = false, StaysOpen = true,
                 Child = new Border { Child = row, Background = Theme.Brush("Bg2"), BorderBrush = Theme.Brush("Accent"), BorderThickness = new Thickness(1), CornerRadius = Metrics.Now.RadiusField },
             };
         }
+        ((TextBlock)((StackPanel)((Border)_tabGhost.Child).Child).Children[1]).Text = tab.Caption + "  –  " + (joins ? "to this window" : CanMoveOut(tab) ? "new window" : "drop it on the tabs of another window");
         _tabGhost.HorizontalOffset = at.X + 14;
         _tabGhost.VerticalOffset = at.Y + 14;
         _tabGhost.IsOpen = !WindowPlacement.OffscreenForTest;

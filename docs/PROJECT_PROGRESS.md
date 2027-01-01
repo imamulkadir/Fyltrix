@@ -1,5 +1,17 @@
 # Installation and update infrastructure progress
 
+## A tab joins another window (2027-01-01)
+
+Status: **Complete locally; owner review pending.** Based on `41676c7`. Asked for by the owner while trying the local build, to be in 0.1.22: tabs could be dragged out into a window of their own, but not back.
+
+- **Dragging** a tab onto the row of tabs of another Fyltrix window puts it there, at the place where it is dropped (`MainWindow.JoinWindow.cs`). That window shows a line between its tabs meanwhile; the label at the pointer says "to this window". Dropped anywhere else, a tab gets a window of its own, as before.
+- **It can't get lost:** it goes over in the same file as to a new window, with both folders, history, order and selection, and closes here only when the other window shows it. If that window is busy with a question, closing, or an older version, the tab stays and the status line says why.
+- **The last tab** can be dragged to another window, too; its window then closes. If the tabs of that window were the ones for the next start, the other window keeps them from then on.
+- **How:** every window is a process of its own. They ask each other over the existing connection (`CopyLink`, same user and computer only). Which window is under the pointer is asked from Windows, so a covered one doesn't count.
+- **Not moved:** pinned tabs and Settings. What can be undone stays with the window where it was done, so it is gone when that window closes.
+- **Tests:** passed: 88 related app tests, one of them on the normal desktop. New: joining with place and history, the line while dragging, Esc, the last tab, refusal and no answer.
+- **Not verified:** dragging by hand between two real windows, also on two monitors with different scaling. The tests replace only the question which window is under the pointer.
+
 ## Toolbar: an icon for each added button, and no button twice (2027-01-01)
 
 Status: **Complete locally; owner review pending.** Based on `61ce81c`. The eighth and ninth of the owner's nine wishes for the version after 0.1.21, which are all built now; the owner chose that doubles are removed automatically.

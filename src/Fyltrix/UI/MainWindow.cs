@@ -87,6 +87,7 @@ public sealed partial class MainWindow : Window, IFolderHost, ILookChanged
     internal MainWindow(AppSettings settings, string? startPath, MovedTab? moved)
     {
         _moved = moved;
+        _guest = moved != null;
         CtorBodyStarted = System.Diagnostics.Stopwatch.GetTimestamp();
         Settings = settings;
         PreviewPane.Settings = settings;
@@ -1728,8 +1729,8 @@ public sealed partial class MainWindow : Window, IFolderHost, ILookChanged
     private void SaveSettings()
     {
         bool update = _installing && _closedForUpdate != null; // after the update one window opens, with every tab
-        if (_moved != null && !update) { Settings.Save(); return; } // tabs, position and size of the next start are the other window's
-        if (_moved == null)
+        if (_guest && !update) { Settings.Save(); return; } // tabs, position and size of the next start are the other window's
+        if (!_guest)
         {
             Settings.WindowMaximized = WindowState == WindowState.Maximized;
             var bounds = WindowState == WindowState.Normal ? new Rect(Left, Top, Width, Height) : RestoreBounds;

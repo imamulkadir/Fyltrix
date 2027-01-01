@@ -40,7 +40,7 @@ public sealed partial class MainWindow
         _backgroundCheck.Tick += (_, _) => OnBackgroundWorkChanged();
         host.Changed += (_, _) => Dispatcher.BeginInvoke(OnSharesChanged);
         int paused = host.Sessions.Count(s => s.State == ShareState.Interrupted);
-        if (paused > 0 && _moved == null)
+        if (paused > 0 && !_guest)
             SetStatus($"{paused} share{(paused == 1 ? " was" : "s were")} paused when {ProductBranding.Name} closed. Tools → Active shares… to resume or stop {(paused == 1 ? "it" : "them")}.");
     }
 

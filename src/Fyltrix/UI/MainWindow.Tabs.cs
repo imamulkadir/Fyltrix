@@ -65,10 +65,10 @@ public sealed partial class MainWindow
     }
 
     /// <summary>The tab under the pressed button. While it moves the others make room, but the order only changes when it is let go.</summary>
-    private sealed record PressedTab(Tab Tab, double From) { public bool Moving, Out; public int Index; }
+    private sealed record PressedTab(Tab Tab, double From) { public bool Moving, Out; public int Index; /* the other window whose tabs it is over */ public int? Over; }
     private PressedTab? _pressedTab;
 
-    private void PressTab(Tab tab, double x) => _pressedTab = _tabs.Count > 1 ? new PressedTab(tab, x) { Index = _tabs.IndexOf(tab) } : null;
+    private void PressTab(Tab tab, double x) { _joinable = null; _pressedTab = _tabs.Count > 1 || tab.IsFolder ? new PressedTab(tab, x) { Index = _tabs.IndexOf(tab) } : null; } // the only tab can go to another window
 
     /// <summary>So far above or below the row, a tab is on its way to a window of its own.</summary>
     private const double OutOfRow = 50;
@@ -84,8 +84,11 @@ public sealed partial class MainWindow
             PaintTabs();
         }
         bool wasOut = pressed.Out;
-        pressed.Out = (y < -OutOfRow || y > tab.Header.Height + OutOfRow) && CanMoveOut(tab);
-        ShowTabGhost(pressed.Out ? tab : null, _tabStrip.TranslatePoint(new Point(x, y), this));
+        var (atX, atY) = WindowPlacement.Pointer();
+        pressed.Over = RowUnder(tab, atX, atY);
+        pressed.Out = pressed.Over != null || (y < -OutOfRow || y > tab.Header.Height + OutOfRow) && (CanMoveOut(tab) || CanJoin(tab));
+        ShowInOther(pressed.Over, atX, atY);
+        ShowTabGhost(pressed.Out ? tab : null, _tabStrip.TranslatePoint(new Point(x, y), this), joins: pressed.Over != null);
         if (pressed.Out)
         {
             if (!wasOut) foreach (var t in _tabs) t.Header.RenderTransform = Transform.Identity;
@@ -124,8 +127,9 @@ public sealed partial class MainWindow
         foreach (var t in _tabs) t.Header.RenderTransform = Transform.Identity;
         pressed.Tab.Header.Opacity = 1;
         ShowTabGhost(null);
+        ShowInOther(null, 0, 0);
         pressed.Tab.Header.ReleaseMouseCapture();
-        if (keep && pressed.Out) { var (x, y) = WindowPlacement.Pointer(); MoveOut(pressed.Tab, x, y); }
+        if (keep && pressed.Out) { var (x, y) = WindowPlacement.Pointer(); if (pressed.Over is { } other) JoinWindow(pressed.Tab, other, x, y); else MoveOut(pressed.Tab, x, y); }
         else if (keep) MoveTab(pressed.Tab, pressed.Index);
         PaintTabs();
     }
