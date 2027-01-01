@@ -7,8 +7,12 @@ A folder opens as a tab in the Fyltrix window you used last, or in a tab that sh
 ## What stays with Windows
 
 - Right-click > **Open**, Win+E, the File Explorer icon on the taskbar, and `explorer` in the Run window open File Explorer.
-- "Show in folder" of other programs (it asks File Explorer directly to select a file), the Recycle Bin, Control Panel and other places that are not folders on a drive.
+- "Show in folder" of programs that start File Explorer themselves (`explorer /select`), the Recycle Bin, Control Panel and other places that are not folders on a drive.
 - The windows for opening and saving files.
+
+## Show in folder
+
+"Show in folder" in browsers and many other programs opens the folder in Fyltrix and selects the file there, also several files at once. Until 0.1.21 the folder opened, but nothing was selected.
 
 ## Folders inside File Explorer
 
@@ -33,6 +37,7 @@ This gives folders back to File Explorer. If you had chosen another file manager
 - **Folders:** a command `Fyltrix.Open` below `Directory\shell` and `Drive\shell`, made the default one. This is how Windows documents a default command for a file type.
 - **Win+E is not offered.** Other file managers replace the command of `CLSID\{52205fd8-5dfb-447d-801a-d0b52f2e83e1}\shell\opennewwindow`, which Microsoft doesn't document. On Windows 11 25H2 (build 26200) it had no effect on 2026-12-30, also after File Explorer had been restarted. Watching the keyboard instead is ruled out by the roadmap.
 - **Inside File Explorer:** Windows starts the same command wherever the double-click was. `ExplorerWindow.cs` looks whether a File Explorer window is in front and exactly this folder is selected in it, and lets that window go there (`Shell.Application`, documented; no hook, nothing installed in File Explorer). Several folders opened together get a window each. If File Explorer doesn't answer within two seconds, Fyltrix opens the folder.
+- **Show in folder** (`ShownFolder.cs`): programs use `SHOpenFolderAndSelectItems`. Windows starts the default file manager with the folder only, then waits up to 20 seconds for a folder window that shows it, and hands the files to that. So after opening a folder for Windows, Fyltrix lists its window there (`IShellWindows`, documented), for at most 20 seconds, and leaves the list 0.7 seconds after the files have come. During that time the window answers only what this request needs; other programs that look through the open folder windows see one more.
 - **Two commands:** the default one, "Open (as with a double-click)", and `Fyltrix.Here`, the menu entry "Open in Fyltrix", which never goes to File Explorer. Who had chosen Fyltrix before gets the second one at its next start.
 - **Not followed:** File Explorer's option to open each folder in its own window, and Ctrl with a double-click.
 - What was there before is kept beside it (`Fyltrix.Before`) and put back when the choice is switched off or Fyltrix is uninstalled. A choice made for another program in the meantime is left alone.

@@ -43,6 +43,7 @@ public static class Shell
 
     public static void ShowInExplorer(string path)
     {
+        foreach (var window in Application.Current?.Windows.OfType<MainWindow>() ?? []) window.StopTakingFiles();
         try
         {
             if (File.Exists(path)) Process.Start(new ProcessStartInfo("explorer.exe", $"/select,\"{path}\"") { UseShellExecute = false });

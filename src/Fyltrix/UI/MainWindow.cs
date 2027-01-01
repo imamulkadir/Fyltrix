@@ -163,6 +163,7 @@ public sealed partial class MainWindow : Window, IFolderHost, ILookChanged
         Closed += (_, _) =>
         {
             _windowClosed = true;
+            StopTakingFiles();
             _installCancel?.Cancel();
             notifications?.Dispose();
             manualUpdates?.Dispose();

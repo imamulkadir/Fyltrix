@@ -21,7 +21,7 @@ public sealed partial class SettingsPage
         Track(text, () => OnOff(FolderAppCheck.IsChecked == true), true, null, _ => { if (app != null) FolderAppCheck.IsChecked = false; }); // "Reset this category" switches it off
         page.Children.Add(Dialogs.Note($"They open as a tab in the {ProductBranding.Name} window you used last. You can switch this off at any time; Windows then opens File Explorer again. " +
                                        $"File Explorer stays available: use Win+E or its icon on the taskbar. Folders you double-click inside File Explorer stay there; to open one here, right-click it and choose Open in {ProductBranding.Name}."));
-        page.Children.Add(Dialogs.Note("\"Show in folder\" of other programs, the Recycle Bin, Control Panel, and the windows for opening and saving files stay with Windows."));
+        page.Children.Add(Dialogs.Note($"\"Show in folder\" of other programs opens the folder in {ProductBranding.Name} and selects the file, unless a program insists on File Explorer. The Recycle Bin, Control Panel, and the windows for opening and saving files stay with Windows."));
         if (app != null && TaskbarIdentity.Current.Id != Launcher.WindowsAppIdentity.ProductionId)
             page.Children.Add(Dialogs.Note($"This copy is not installed: switch this off before you move or delete it, or folders will not open. ({app.Program})", "Fg1"));
         if (app?.OtherCopy is { } other) page.Children.Add(Dialogs.Note($"Another copy of {ProductBranding.Name} is chosen now: {other}"));

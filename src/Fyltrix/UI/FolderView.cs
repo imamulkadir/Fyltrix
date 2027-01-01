@@ -864,6 +864,24 @@ public sealed partial class FolderView : Grid, ILookChanged
         if (toSelect.Count > 0) { List.ScrollIntoView(toSelect[0]); FocusItem(toSelect[0]); }
     }
 
+    /// <summary>Selects these files now, or as soon as the folder has been read. One that isn't listed yet, such as a download that has just
+    /// been finished, makes it read the folder again, once.</summary>
+    internal void SelectWhenListed(IReadOnlyList<string> files)
+    {
+        bool Here() => files.All(f => Items.Any(i => string.Equals(i.FullPath, f, StringComparison.OrdinalIgnoreCase)));
+        if (StartupListingReady && Here()) { SelectPaths(files); return; }
+        string folder = CurrentPath; bool again = StartupListingReady;
+        void Listed(object? sender, EventArgs e)
+        {
+            ItemsLoaded -= Listed;
+            if (!string.Equals(folder, CurrentPath, StringComparison.OrdinalIgnoreCase)) return; // the user went on
+            if (again || Here()) SelectPaths(files);
+            else SelectWhenListed(files);
+        }
+        ItemsLoaded += Listed;
+        if (again) _ = Refresh();
+    }
+
     /// <summary>A ListView that can select many items at once. Adding them one by one to SelectedItems takes WPF longer for
     /// every item already selected: 12 s for 10,000.</summary>
     private sealed class FileList : ListView

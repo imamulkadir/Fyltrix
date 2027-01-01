@@ -75,6 +75,30 @@ public sealed partial class MainWindow
         else AddTab(path, activate: true);
         ComeForward();
         View?.FocusList();
+        TakeFilesToSelect(path);
+    }
+
+    private ShownFolder? _shownFolder;
+    internal ShownFolder? ShownFolderForTest => _shownFolder;
+
+    /// <summary>"Show in folder" of another program: the folder has just been opened for it, and Windows now names the files to select.</summary>
+    internal void TakeFilesToSelect(string folder)
+    {
+        _shownFolder?.Dispose();
+        var path = FolderView.NormalizePath(folder);
+        _shownFolder = new ShownFolder(path, new WindowInteropHelper(this).Handle, files => Dispatcher.BeginInvoke(() => SelectFor(path, files)));
+    }
+
+    /// <summary>Before File Explorer is asked to show something, or it would take this window for its own.</summary>
+    internal void StopTakingFiles() { _shownFolder?.Dispose(); _shownFolder = null; }
+
+    private void SelectFor(string folder, IReadOnlyList<string> files)
+    {
+        if (_windowClosed) return;
+        if (OpenAlready(folder) is { } open) ActivateTab(open);
+        else AddTab(folder, activate: true); // closed meanwhile
+        ComeForward();
+        if (View is { } view) view.SelectWhenListed(files);
     }
 
     /// <summary>The tab that shows just this folder.</summary>

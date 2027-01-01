@@ -1,5 +1,17 @@
 # Installation and update infrastructure progress
 
+## Show in folder selects the file (2027-01-01)
+
+Status: **Complete locally; owner review pending.** Based on `ba2e589`. The second of the owner's nine wishes for the version after 0.1.21.
+
+- **Before:** "Show in folder" in Chrome or Free Download Manager opened the folder in Fyltrix, but the file wasn't selected: Windows starts the default file manager with the folder only.
+- **How Windows does it** (found by trying, `SHOpenFolderAndSelectItems`): after starting the file manager it waits up to 20 seconds for a folder window that shows this folder, and hands the files to that one.
+- **Now** (`ShownFolder.cs`): having opened a folder for Windows, Fyltrix lists its window there with documented interfaces, takes the files, selects them and leaves the list. The same in a window that is open already and after a fresh start. A file that isn't listed yet is found by reading the folder again. When the user closed the tab or went on meanwhile, the folder is shown again.
+- **Two things that weren't obvious:** the window has to be announced with its place before it is listed, or a waiting request doesn't notice it; and the announcement has to name the thread the window belongs to.
+- **Tried with the real request from a separate program:** the file is selected about 0.15 seconds after the folder has opened, with the request waiting 0.3, 1 and 3 seconds; names with `#` and `%`, and two files at once.
+- **Tests:** passed: 185 related app tests. Two new ones; one makes the real request and needs the real desktop (`Desktop=Real`), because File Explorer only knows windows of its own.
+- **Not verified:** Chrome and Free Download Manager themselves, and the case that Fyltrix has to start first; both need an installed copy with this change. A program that starts File Explorer itself (`explorer /select`) still gets File Explorer.
+
 ## Folders inside File Explorer stay there (2027-01-01)
 
 Status: **Complete locally; owner review pending.** Based on `b168d10`. The first of the owner's nine wishes for the version after 0.1.21; the owner chose that folders on the desktop go on opening in Fyltrix.

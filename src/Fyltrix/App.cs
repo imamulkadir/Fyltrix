@@ -64,8 +64,10 @@ public sealed class App : Application
         MovedTab? moved = null;
         if (trial == null && args is [MovedTab.Argument, var movedFile] && (moved = MovedTab.Read(movedFile)) == null) return;
         // A folder opened by Windows or another program: an open window takes it.
+        string? opened = null;
         if (trial == null && FolderApp.IsRequest(args, out var asked, out bool chosen))
         {
+            opened = asked;
             if (!chosen && ExplorerWindow.Keeps(asked)) return; // double-clicked inside File Explorer
             if (Fyltrix.UI.MainWindow.GiveToOpenWindow(asked)) return;
             args = new[] { asked };
@@ -138,6 +140,7 @@ public sealed class App : Application
         }
         window.Show();
         moved?.Arrived();
+        if (opened != null) window.TakeFilesToSelect(opened);
         if (trial == null) { window.FollowOtherCopies(); window.AnswerOtherCopies(); if (!Fyltrix.UI.MainWindow.SuppressAutomaticChecksForTests) { window.KeepDownloads(); window.FollowBrowsers(); } if (!Fyltrix.UI.MainWindow.SuppressAutomaticChecksForTests) window.StartSearchIndex(TimeSpan.FromSeconds(3)); }
         if (trial == null && settings.LoadProblem is { } settingsProblem)
             _ = window.Dispatcher.BeginInvoke(() => Dialogs.Error(window, "Settings", settingsProblem));
