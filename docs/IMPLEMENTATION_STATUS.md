@@ -4,6 +4,16 @@ Keep this file current. An agent resuming after context compaction should read i
 
 ## Current state (read first)
 
+### Show in folder also selects files in Downloads, Desktop and Documents (2027-01-01)
+
+Status: **Complete locally; owner review pending.** Based on `c0c4357`. Reported by the owner with a test build: the folder opened in Fyltrix, but the file wasn't selected.
+
+- **Why:** Windows has several internal names for one folder and takes them for different folders. Below the user's own folder, and that is where downloads are, a program that starts from the path on the disk, or asks for "the Downloads folder", uses another name than the one Fyltrix was listed under. The files were handed over, but to no one. On other drives the names are the same, so the earlier trial with its one way of asking didn't show it.
+- **Now** (`ShownFolder.NamesOf`) the window is listed under every name of the folder: as it is shown, as it is on the disk, and as the folder Windows knows by name (Downloads, Desktop, Documents, Pictures, Music, Videos, the user's own). All are announced before the window is listed, so a request that is waiting already finds it.
+- **Tests:** passed: 33 related app tests. The real request from a separate program, with three ways of naming, each once after the window is there and once waiting for it; for Downloads, Desktop and Documents, that Windows finds the window under every name.
+- **Can't be done:** some programs only open the folder and never say which file they mean. Programs that start File Explorer themselves still get File Explorer.
+- **Confirmed by the owner** with a test build: Chrome and another program. Ten ways of naming a folder were also looked up in five places (a plain folder, Downloads, Desktop, another drive, its root): the window is found every time.
+
 ### Drive looks as the owner chose them, dragging a tab out without a gap, and leaving the address (2027-01-01)
 
 Status: **Complete locally; owner review pending.** Based on `7b584de`.

@@ -11,13 +11,15 @@ internal sealed class ShownFolder : IDisposable
 {
     /// <summary>As long as Windows waits. And after the files have come, a moment for further ones of the same request.</summary>
     internal static TimeSpan Stay = TimeSpan.FromSeconds(20), AfterFiles = TimeSpan.FromMilliseconds(700); // tests shorten it
+    /// <summary>Tests: after the window has been announced and before it is listed.</summary>
+    internal static Action? AnnouncedForTest;
     private readonly Dispatcher _own;
     private readonly string _folder;
     private readonly Action<IReadOnlyList<string>> _select;
     private readonly List<string> _files = new();
     private readonly DispatcherTimer _end;
     private IShellWindows? _windows;
-    private int _pending, _listed;
+    private readonly List<int> _listed = new();
     /// <summary>Windows knows the window now.</summary>
     internal Task<bool> Listed => _isListed.Task;
     private readonly TaskCompletionSource<bool> _isListed = new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -49,19 +51,37 @@ internal sealed class ShownFolder : IDisposable
     {
         try
         {
-            if (SHParseDisplayName(_folder, 0, out nint list, 0, out _) != 0) { Leave(); return; }
-            object place;
-            try { place = BytesOf(list); } finally { Marshal.FreeCoTaskMem(list); }
+            var names = NamesOf(_folder);
+            if (names.Count == 0) { Leave(); return; }
             object none = null!;
             _windows = (IShellWindows)Activator.CreateInstance(Type.GetTypeFromCLSID(new Guid("9BA05972-F6A8-11CF-A442-00A0C90A8F39"), throwOnError: true)!)!;
-            // Announced with its place first: only then does a request that is already waiting notice the window. Windows matches the two by
-            // the thread the window belongs to.
-            Marshal.ThrowExceptionForHR(_windows.RegisterPending(GetWindowThreadProcessId(window, 0), ref place, ref none, Browser, out _pending));
-            Marshal.ThrowExceptionForHR(_windows.Register(new FolderWindow(window, OnSelect), (int)window, Browser, out _listed));
-            Marshal.ThrowExceptionForHR(_windows.OnNavigate(_listed, ref place));
-            Marshal.ThrowExceptionForHR(_windows.OnActivated(_listed, true));
-            if (_pending != _listed) _windows.Revoke(_pending); // normally one and the same; left alone, later requests would wait for it
-            _pending = 0;
+            // Announced with its place first, under every name: only then does a request that is already waiting notice the window. Windows
+            // matches the two by the thread the window belongs to.
+            var announced = new Dictionary<int, byte[]>();
+            foreach (var name in names)
+            {
+                object place = name;
+                Marshal.ThrowExceptionForHR(_windows.RegisterPending(GetWindowThreadProcessId(window, 0), ref place, ref none, Browser, out int pending));
+                _listed.Add(pending);
+                announced[pending] = name;
+            }
+            if (AnnouncedForTest is { } test) { test(); }
+            while (announced.Count > 0)
+            {
+                Marshal.ThrowExceptionForHR(_windows.Register(new FolderWindow(window, OnSelect), (int)window, Browser, out int listed));
+                // normally it takes the place of one that was announced; which one is up to Windows
+                if (!announced.Remove(listed, out var name))
+                {
+                    _listed.Add(listed);
+                    (int left, name) = announced.First();
+                    announced.Remove(left);
+                    _windows.Revoke(left); // left alone, later requests would wait for it
+                    _listed.Remove(left);
+                }
+                object place = name;
+                Marshal.ThrowExceptionForHR(_windows.OnNavigate(listed, ref place));
+                Marshal.ThrowExceptionForHR(_windows.OnActivated(listed, true));
+            }
             _end.Start();
             _isListed.TrySetResult(true);
         }
@@ -75,7 +95,7 @@ internal sealed class ShownFolder : IDisposable
         if (_windows is { } windows)
         {
             _windows = null;
-            try { if (_listed != 0) windows.Revoke(_listed); if (_pending != 0) windows.Revoke(_pending); }
+            try { foreach (int one in _listed) windows.Revoke(one); }
             catch (Exception ex) when (ex is COMException or InvalidComObjectException) { } // File Explorer was restarted
             Marshal.FinalReleaseComObject(windows);
         }
@@ -103,12 +123,38 @@ internal sealed class ShownFolder : IDisposable
         finally { Marshal.FreeCoTaskMem(whole); }
     }
 
-    /// <summary>Tests: the window Windows would hand the files of this folder to; 0 if none.</summary>
-    internal static nint WindowFor(string folder)
+    /// <summary>Windows has several names for one folder, and doesn't see that they mean the same: below the user's own folder it makes a
+    /// difference whether a program starts from the path as it is shown, from the path on the disk, or asks for "the Downloads folder". Each
+    /// program has its way, so the window is listed under all of them.</summary>
+    internal static List<byte[]> NamesOf(string folder)
     {
-        if (SHParseDisplayName(folder, 0, out nint list, 0, out _) != 0) return 0;
-        object place = BytesOf(list), none = null!;
-        Marshal.FreeCoTaskMem(list);
+        var names = new List<byte[]>();
+        void Add(nint list)
+        {
+            if (list == 0) return;
+            try { var name = BytesOf(list); if (!names.Any(n => n.AsSpan().SequenceEqual(name))) names.Add(name); }
+            finally { Marshal.FreeCoTaskMem(list); }
+        }
+        if (SHParseDisplayName(folder, 0, out nint shown, 0, out _) == 0) Add(shown);
+        Add(ILCreateFromPathW(folder));
+        Add(SHSimpleIDListFromPath(folder));
+        foreach (var known in Known)
+            if (SHGetKnownFolderPath(known, 0x4000 /* KF_FLAG_DONT_VERIFY */, 0, out var path) == 0 && string.Equals(path.TrimEnd('\\'), folder.TrimEnd('\\'), StringComparison.OrdinalIgnoreCase)
+                && SHGetKnownFolderIDList(known, 0, 0, out nint list) == 0) Add(list);
+        return names;
+    }
+
+    private static readonly Guid[] Known =
+    [
+        new("374DE290-123F-4565-9164-39C4925E467B") /* Downloads */, new("B4BFCC3A-DB2C-424C-B029-7FE99A87C641") /* Desktop */, new("FDD39AD0-238F-46AF-ADB4-6C85480369C7") /* Documents */,
+        new("33E28130-4E1E-4676-835A-98395C3BC3BB") /* Pictures */, new("4BD8D571-6D19-48D3-BE97-422220080E43") /* Music */, new("18989B1D-99B5-455B-841C-AB7C74E4DDFC") /* Videos */, new("5E6C858F-0E22-4760-9AFE-EA3317B67173") /* the user's own */,
+    ];
+
+    /// <summary>Tests: the window Windows would hand the files of this folder to; 0 if none.</summary>
+    internal static nint WindowFor(string folder) => NamesOf(folder) is [var first, ..] ? WindowFor(first) : 0;
+    internal static nint WindowFor(byte[] name)
+    {
+        object place = name, none = null!;
         var windows = (IShellWindows)Activator.CreateInstance(Type.GetTypeFromCLSID(new Guid("9BA05972-F6A8-11CF-A442-00A0C90A8F39"), throwOnError: true)!)!;
         return windows.FindWindowSW(ref place, ref none, Browser, out int handle, 1, out var window) == 0 && window != null ? handle : 0;
     }
@@ -118,6 +164,10 @@ internal sealed class ShownFolder : IDisposable
     private const int Browser = 1; // SWC_BROWSER: the kind this request looks for
     [DllImport("shell32.dll", CharSet = CharSet.Unicode)] private static extern int SHParseDisplayName(string name, nint context, out nint list, uint ask, out uint attributes);
     [DllImport("shell32.dll", CharSet = CharSet.Unicode)] private static extern int SHGetNameFromIDList(nint list, int form, [MarshalAs(UnmanagedType.LPWStr)] out string name);
+    [DllImport("shell32.dll", CharSet = CharSet.Unicode)] private static extern nint ILCreateFromPathW(string path);
+    [DllImport("shell32.dll", CharSet = CharSet.Unicode, EntryPoint = "#162")] private static extern nint SHSimpleIDListFromPath(string path);
+    [DllImport("shell32.dll")] private static extern int SHGetKnownFolderIDList(in Guid id, uint flags, nint token, out nint list);
+    [DllImport("shell32.dll", CharSet = CharSet.Unicode)] private static extern int SHGetKnownFolderPath(in Guid id, uint flags, nint token, [MarshalAs(UnmanagedType.LPWStr)] out string path);
     [DllImport("shell32.dll")] private static extern int ILGetSize(nint list);
     [DllImport("shell32.dll")] private static extern nint ILCombine(nint folder, nint item);
     [DllImport("user32.dll")] private static extern int GetWindowThreadProcessId(nint window, nint process);
