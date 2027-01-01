@@ -7,6 +7,29 @@ namespace Fyltrix.UI;
 
 public sealed partial class MainWindow
 {
+    /// <summary>Some time after the start, in the background: versions that updates have left behind, except the one before this.</summary>
+    internal void RemoveOldVersions(TimeSpan after)
+    {
+        if (Launcher.UpdateProtocol.PayloadRoot(AppContext.BaseDirectory) is not { } root) return;
+        var running = Path.GetFileName(Path.TrimEndingDirectorySeparator(AppContext.BaseDirectory))[4..];
+        var browser = BrowserLink?.ProgramNow();
+        var closing = new CancellationTokenSource();
+        Closed += (_, _) => closing.Cancel();
+        var thread = new Thread(() =>
+        {
+            try
+            {
+                if (closing.Token.WaitHandle.WaitOne(after)) return;
+                bool InUse(string folder) => browser?.StartsWith(folder + "\\", StringComparison.OrdinalIgnoreCase) == true || ShortcutLogo.PointsInto(ShortcutLogo.Folders(), folder);
+                var gone = Updates.OldVersions.Remove(root, running, InUse, closing.Token);
+                if (gone.Count > 0) Diagnostics.Info("Old versions", "removed: " + string.Join(", ", gone));
+            }
+            catch (Exception ex) { Diagnostics.Log("Old versions", ex); } // only tidying up: never a reason to disturb the user
+        }) { IsBackground = true, Priority = ThreadPriority.BelowNormal, Name = "Old versions" };
+        thread.SetApartmentState(ApartmentState.STA); // shortcuts are read with COM
+        thread.Start();
+    }
+
     private ManualUpdateSession? manualUpdates;
     private Task updateWorker = Task.CompletedTask;
     internal bool UpdateWorkerRunning => !updateWorker.IsCompleted;

@@ -96,7 +96,8 @@ internal sealed class BrowserLink(string folder, string program, string root = "
     /// <summary>...\Fyltrix for ...\Fyltrix\app-0.1.19\Fyltrix.exe; nothing for a portable copy.</summary>
     private static string? InstallationOf(string exe) => Path.GetDirectoryName(exe) is { } app && Path.GetFileName(app).StartsWith("app-", StringComparison.OrdinalIgnoreCase) ? Path.GetDirectoryName(app) : null;
 
-    private string? ProgramNow()
+    /// <summary>The program browsers start now, or null.</summary>
+    internal string? ProgramNow()
     {
         try { using var json = JsonDocument.Parse(File.ReadAllBytes(FileOf)); return json.RootElement.GetProperty("path").GetString(); }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException or KeyNotFoundException or InvalidOperationException) { return null; }

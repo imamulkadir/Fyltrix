@@ -72,11 +72,14 @@ public sealed partial class MainWindow
 
     /// <summary>So far above or below the row, a tab is on its way to a window of its own.</summary>
     private const double OutOfRow = 50;
+    /// <summary>From here on its window is being prepared, in case.</summary>
+    private const double LeavingRow = 12;
 
     private void MovePressedTab(Tab tab, double x, double y = 0)
     {
         if (_pressedTab is not { } pressed || pressed.Tab != tab) return;
         double by = x - pressed.From;
+        if (pressed.Over == null && (y < -LeavingRow || y > tab.Header.Height + LeavingRow)) Prepare(tab);
         if (!pressed.Moving)
         {
             if (Math.Abs(by) < Math.Max(SystemParameters.MinimumHorizontalDragDistance, 4) && y > -OutOfRow && y < tab.Header.Height + OutOfRow) return;
@@ -123,7 +126,7 @@ public sealed partial class MainWindow
     {
         if (_pressedTab is not { } pressed) return;
         _pressedTab = null; // releasing the mouse comes back here
-        if (!pressed.Moving) { pressed.Tab.Header.ReleaseMouseCapture(); return; }
+        if (!pressed.Moving) { ForgetPrepared(); pressed.Tab.Header.ReleaseMouseCapture(); return; }
         foreach (var t in _tabs) t.Header.RenderTransform = Transform.Identity;
         pressed.Tab.Header.Opacity = 1;
         ShowTabGhost(null);
@@ -131,6 +134,7 @@ public sealed partial class MainWindow
         pressed.Tab.Header.ReleaseMouseCapture();
         if (keep && pressed.Out) { var (x, y) = WindowPlacement.Pointer(); if (pressed.Over is { } other) JoinWindow(pressed.Tab, other, x, y); else MoveOut(pressed.Tab, x, y); }
         else if (keep) MoveTab(pressed.Tab, pressed.Index);
+        ForgetPrepared(); // unless it has been used
         PaintTabs();
     }
 

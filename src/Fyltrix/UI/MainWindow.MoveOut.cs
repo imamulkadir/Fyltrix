@@ -30,16 +30,21 @@ public sealed partial class MainWindow
         Process? started = null;
         try
         {
+            if (TakePrepared(tab) is var (ready, prepared))
+            {
+                (file, started) = (ready, prepared);
+                if (prepared != null) AllowSetForegroundWindow(prepared.Id);
+                MovedTab.Go(ready, x, y);
+                tab.MovingOut = true;
+                tab.Header.Opacity = .5;
+                LeaveWhenArrived(tab, ready, () => prepared is { HasExited: true }, "The new window did not open, so the tab stays here.", prepared);
+                return;
+            }
             Settings.Save(); // the new window starts with what is chosen here
             file = Describe(tab, x, y).Write();
             if (OpenMovedTabForTest is { } test) { if (!test(file)) throw new InvalidOperationException("It did not start."); }
             else
-            {
-                var info = new ProcessStartInfo(Environment.ProcessPath!) { UseShellExecute = false, WorkingDirectory = AppContext.BaseDirectory };
-                info.ArgumentList.Add(MovedTab.Argument);
-                info.ArgumentList.Add(file);
-                started = Process.Start(info);
-            }
+                started = QuietStart.Run(Environment.ProcessPath!, AppContext.BaseDirectory, MovedTab.Argument, file);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException or System.ComponentModel.Win32Exception)
         {
@@ -54,11 +59,91 @@ public sealed partial class MainWindow
         LeaveWhenArrived(tab, file, () => started is { HasExited: true }, "The new window did not open, so the tab stays here.", started);
     }
 
-    private MovedTab Describe(Tab tab, int x, int y) => new()
+    private MovedTab Describe(Tab tab, int x, int y, int? waitsFor = null) => new()
     {
+        WaitsFor = waitsFor,
         First = Moved((FolderView)tab.First), Second = tab.Second is { } second ? Moved(second) : null, OnSecond = tab.OnSecond, Split = Settings.SideSplit, X = x, Y = y,
         Width = WindowState == WindowState.Normal ? ActualWidth : RestoreBounds.Width, Height = WindowState == WindowState.Normal ? ActualHeight : RestoreBounds.Height,
     };
+
+    // ------------------------------------------------------------------ prepared while it is still dragged
+
+    /// <summary>A window takes more than a second to start. Most of that passes while the tab is on its way.</summary>
+    private (Tab Tab, string File, Process? Started)? _prepared;
+    /// <summary>Tests: starts the window that waits; otherwise none is started there.</summary>
+    internal static Action<string>? PrepareForTest;
+    internal bool HasPreparedForTest => _prepared != null;
+
+    private void Prepare(Tab tab)
+    {
+        if (_prepared != null || !CanMoveOut(tab) || OpenMovedTabForTest != null && PrepareForTest == null) return;
+        string? file = null;
+        try
+        {
+            Settings.Save();
+            file = Describe(tab, 0, 0, Environment.ProcessId).Write();
+            Process? started = null;
+            if (PrepareForTest is { } test) test(file);
+            else started = QuietStart.Run(Environment.ProcessPath!, AppContext.BaseDirectory, MovedTab.Argument, file);
+            _prepared = (tab, file, started);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or System.ComponentModel.Win32Exception)
+        {
+            Diagnostics.Log("Preparing a window", ex); // it is started when the tab is let go, as without this
+            if (file != null) MovedTab.Remove(file);
+        }
+    }
+
+    private (string File, Process? Started)? TakePrepared(Tab tab)
+    {
+        if (_prepared is not { } p || p.Tab != tab || p.Started is { HasExited: true }) { ForgetPrepared(); return null; }
+        _prepared = null;
+        return (p.File, p.Started);
+    }
+
+    /// <summary>The tab stays, or goes to a window that is open: without its file the prepared one ends, never seen.</summary>
+    private void ForgetPrepared()
+    {
+        if (_prepared is not { } p) return;
+        _prepared = null;
+        MovedTab.Remove(p.File);
+        p.Started?.Dispose();
+    }
+
+    /// <summary>In the prepared copy, before its window is shown: does what can be done already, and waits. False when it isn't needed.</summary>
+    internal bool WaitUntilLetGo(MovedTab moved)
+    {
+        if (moved.WaitsFor == null) return true;
+        bool shows = false;
+        var frame = new DispatcherFrame(); // the folder is read meanwhile
+        WhenLetGo(moved, yes => { shows = yes; frame.Continue = false; });
+        Dispatcher.PushFrame(frame);
+        return shows;
+    }
+
+    internal void WhenLetGo(MovedTab moved, Action<bool> then)
+    {
+        Process? from = null;
+        try { from = Process.GetProcessById(moved.WaitsFor!.Value); } catch (ArgumentException) { } // gone already
+        if (Content is UIElement content)
+        {
+            var room = new Size(Width, Height);
+            content.Measure(room);
+            content.Arrange(new Rect(room));
+        }
+        var clock = Stopwatch.StartNew();
+        var look = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromMilliseconds(15) };
+        look.Tick += (_, _) =>
+        {
+            var answer = moved.Answer();
+            if (answer == null && from is { HasExited: false } && clock.Elapsed < TimeSpan.FromMinutes(5)) return;
+            look.Stop();
+            from?.Dispose();
+            if (answer is { Shows: true } go) WindowPlacement.Under(this, go.X, go.Y, Width, Height);
+            then(answer is { Shows: true });
+        };
+        look.Start();
+    }
 
     /// <summary>Closes the tab here once the other window shows it, which then removes the file. Otherwise it stays.</summary>
     private void LeaveWhenArrived(Tab tab, string file, Func<bool> failed, string stays, IDisposable? held = null)

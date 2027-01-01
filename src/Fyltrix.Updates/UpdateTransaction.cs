@@ -73,6 +73,8 @@ internal static class UpdateTransaction
                 if (!ValidOwnedPath(path) || !ValidHash(hash) || !files.TryAdd(path, hash)) throw new InvalidDataException("Unsafe owned-file inventory.");
             }
         }
+        // versions that are gone need no entry; without this the list would reach its limit after some 40 updates
+        foreach (var gone in files.Keys.GroupBy(p => p[..p.IndexOf('/')]).Where(g => !Directory.Exists(Path.Combine(root, g.Key))).SelectMany(g => g).ToList()) files.Remove(gone);
         foreach (var file in added)
         {
             if (!ValidOwnedPath(file.Path) || !ValidHash(file.Hash)) throw new InvalidDataException("Invalid owned update path.");

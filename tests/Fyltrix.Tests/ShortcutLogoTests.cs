@@ -48,6 +48,8 @@ public class ShortcutLogoTests
             var before = links.Select(l => (ShortcutLogo.Read(l), Rest(l))).ToList();
 
             var folders = new[] { t["Start"], t["Desktop"], t["Pins"], t["not there"] };
+            // a version something still points to isn't removed (OldVersions): by its icon, by its target, not by a similar name
+            Assert.Equal(new[] { true, true, false, false }, new[] { "app-0.1.15", "app-0.1.14", "app-0.1.1", "app-0.1.16" }.Select(v => ShortcutLogo.PointsInto(folders, Path.Combine(root, v))));
             Assert.Equal(links.Order(), ShortcutLogo.Update(folders, root, logo).Order());
             foreach (var (link, (was, rest)) in links.Zip(before))
             {

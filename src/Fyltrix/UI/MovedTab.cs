@@ -30,7 +30,31 @@ internal sealed record MovedTab
     public double Width { get; init; } = 1100;
     public double Height { get; init; } = 750;
 
+    /// <summary>The window is being prepared while the tab is still dragged: it waits until the tab is let go. The process that says so.</summary>
+    public int? WaitsFor { get; init; }
+
     private string? _file;
+    private static string GoFile(string file) => file + ".go";
+
+    /// <summary>The tab was let go at this point of the desktop: the prepared window can appear.</summary>
+    public static void Go(string file, int x, int y)
+    {
+        var pending = GoFile(file) + ".tmp";
+        File.WriteAllText(pending, $"{x} {y}");
+        File.Move(pending, GoFile(file)); // never half written
+    }
+
+    /// <summary>Null: not yet. Otherwise where the window goes, or nowhere when the tab stays after all.</summary>
+    internal (bool Shows, int X, int Y)? Answer()
+    {
+        try
+        {
+            if (File.Exists(GoFile(_file!)) && File.ReadAllText(GoFile(_file!)).Split(' ') is [var x, var y] && int.TryParse(x, out int left) && int.TryParse(y, out int top)) return (true, left, top);
+            if (!File.Exists(_file)) return (false, 0, 0);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { } // look again
+        return null;
+    }
 
     public string Write()
     {
@@ -59,7 +83,7 @@ internal sealed record MovedTab
     {
         for (int i = 0; i < 5; i++)
         {
-            try { File.Delete(file); return; }
+            try { File.Delete(GoFile(file)); File.Delete(file); return; }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { Thread.Sleep(40); }
         }
     }

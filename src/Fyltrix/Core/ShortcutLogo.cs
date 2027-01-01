@@ -124,6 +124,17 @@ internal static class ShortcutLogo
         finally { if (link != null) Marshal.FinalReleaseComObject(link); }
     }
 
+    /// <summary>True when one of the shortcuts opens something in this folder, or has its icon from there. Call from an STA thread.</summary>
+    internal static bool PointsInto(IEnumerable<string> folders, string folder)
+    {
+        folder = Full(folder) + "\\";
+        foreach (var place in folders.Where(Directory.Exists))
+            foreach (var link in Directory.GetFiles(place, "*.lnk"))
+                try { var l = Read(link); if (new[] { l.Target, l.Icon }.Any(p => p.Length > 0 && Full(p).StartsWith(folder, StringComparison.OrdinalIgnoreCase))) return true; }
+                catch (Exception ex) when (ex is COMException or InvalidCastException or ArgumentException or NotSupportedException) { } // not a shortcut that can be read, so none of ours
+        return false;
+    }
+
     /// <summary>The launcher, or the program of one of its versions: old pins open that.</summary>
     private static bool IsThisCopy(string target, string root)
     {

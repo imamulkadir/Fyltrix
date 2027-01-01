@@ -162,6 +162,61 @@ public class MoveTabTests
         Assert.Null(_arrived);
     });
 
+    // ------------------------------------------------------------------ prepared while it is dragged
+
+    /// <summary>The window is prepared in this process, as the other copy does it. <paramref name="seen"/>: shown, or ended without.</summary>
+    private static void WithPreparing(Action<TempDir, MainWindow, List<bool>> check) => WithTabs((t, w) =>
+    {
+        var seen = new List<bool>();
+        MainWindow.PrepareForTest = file => System.Windows.Threading.Dispatcher.CurrentDispatcher.BeginInvoke(() =>
+        {
+            if (MovedTab.Read(file) is not { } moved) { seen.Add(false); return; }
+            Assert.Equal(Environment.ProcessId, moved.WaitsFor);
+            var made = new MainWindow(AppSettings.Load(), null, moved);
+            made.WhenLetGo(moved, shows => { seen.Add(shows); if (!shows) return; Sta.ShowOffscreen(_arrived = made); moved.Arrived(); });
+        });
+        try { check(t, w, seen); } finally { MainWindow.PrepareForTest = null; }
+    });
+
+    [Fact]
+    public void Its_window_is_prepared_when_the_tab_leaves_the_row_and_appears_when_it_is_let_go() => WithPreparing((t, w, seen) =>
+    {
+        var before = Handovers();
+        w.DragTabOutForTest(1, 20, 5); Assert.False(w.HasPreparedForTest); w.DropTabForTest(true);            // only put in order
+        w.DragTabOutForTest(1, 20, 75); Assert.True(w.HasPreparedForTest); Assert.Null(_arrived); Assert.Single(Handovers().Except(before)); // on its way, not out yet
+        Sta.DoEvents(300); Assert.Empty(seen);                                                                  // it waits
+        w.DragTabOutForTest(1, 20, 300); w.DropTabForTest(true); Assert.False(w.HasPreparedForTest);
+        Sta.WaitUntil(() => w.TabCountForTest == 2 && _arrived != null, "the tab leaves");
+        Assert.Equal(new[] { true }, seen); Assert.Equal(new[] { "two" }, _arrived!.TabTitles); Assert.True(_arrived.IsVisible); Assert.Equal(before, Handovers()); // one window only
+        Sta.WaitUntil(() => _arrived.View is { Items.Count: 2 }, "its files");
+    });
+
+    [Theory] [InlineData("esc")] [InlineData("back")] [InlineData("joins")]
+    public void A_prepared_window_that_isnt_needed_ends_unseen(string how) => WithPreparing((t, w, seen) =>
+    {
+        var before = Directory.GetFiles(Path.GetTempPath(), "Fyltrix-tab-*"); var titles = w.TabTitles.ToArray();
+        w.DragTabOutForTest(0, 20, 300); Assert.True(w.HasPreparedForTest); Sta.DoEvents(200);
+        if (how == "esc") { Key(w, System.Windows.Input.Key.Escape); w.DropTabForTest(true); }
+        else if (how == "back") { w.DropTabForTest(false); }
+        else { (CopyLink.OthersForTest, MainWindow.RowAtForTest) = (() => [1], (_, _) => 1); try { w.DragTabOutForTest(0, 20, 300); w.DropTabForTest(true); } finally { (CopyLink.OthersForTest, MainWindow.RowAtForTest) = (null, null); } } // nobody answers there: it stays
+        Assert.False(w.HasPreparedForTest); Sta.WaitUntil(() => seen.Count == 1, "it ends"); Assert.False(seen[0]); Assert.Null(_arrived);
+        Sta.WaitUntil(() => w.TabHeader(0).Opacity == 1, "the tab is as before", 9000); Assert.Equal(titles, w.TabTitles); Assert.Equal(before, Directory.GetFiles(Path.GetTempPath(), "Fyltrix-tab-*"));
+    });
+
+    [System.Runtime.InteropServices.DllImport("shell32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode)] private static extern nint CommandLineToArgvW(string line, out int count);
+    [Fact]
+    public void Arguments_arrive_as_they_were_and_a_quiet_start_starts()
+    {
+        foreach (var a in new[] { "plain", "two words", "", @"C:\folder\", @"C:\my folder\", "a\"b", @"x\""y z\\", "ä ✓" })
+        {
+            var all = CommandLineToArgvW("p.exe " + QuietStart.Quoted(a) + " end", out int count); Assert.Equal(3, count);
+            Assert.Equal(a, System.Runtime.InteropServices.Marshal.PtrToStringUni(System.Runtime.InteropServices.Marshal.ReadIntPtr(all, IntPtr.Size)));
+        }
+        using var t = new TempDir(); var to = t["made here.txt"];
+        using var p = QuietStart.Run(Path.Combine(Environment.SystemDirectory, "where.exe"), t.Path, "/q", "cmd.exe"); Assert.True(p.WaitForExit(10000));
+        Assert.Throws<System.ComponentModel.Win32Exception>(() => QuietStart.Run(t["none.exe"], t.Path));
+    }
+
     // ------------------------------------------------------------------ into another window
 
     /// <summary>A second window that answers as another copy does, over the real connection. It was opened for a tab, unless it is a normal one.</summary>

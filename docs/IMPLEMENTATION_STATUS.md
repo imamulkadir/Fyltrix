@@ -4,6 +4,29 @@ Keep this file current. An agent resuming after context compaction should read i
 
 ## Current state (read first)
 
+### Old versions are removed, and a detached tab appears sooner (2027-01-01)
+
+Status: **Complete locally; owner review pending.** Based on `356e5c5`. Both were decided by the owner: only the running version and the one before it stay, and the lighter way for detaching.
+
+**Old versions** (`OldVersions.cs`, `MainWindow.RemoveOldVersions`)
+
+- **When:** 45 seconds after a start, in the background. Only for an installed or unpacked copy, and only by the version that is selected. While Fyltrix runs, its lease on the startup gate keeps an update from starting.
+- **Kept:** the running version, the one to go back to (after Setup, which names none, the newest other one), newer ones, versions that are running, that a shortcut, pin or browser connection points to, and folders with a file that isn't from Fyltrix or with a link in them. Nothing is removed during an update or after an interrupted one.
+- **Order:** the program file goes first, so half a version can never be started. What can't be removed is tried again at another start.
+- **The uninstaller** skips files that are gone already. The list of installed files (`update-files.ini`) now forgets versions that are gone; it would have reached its limit of 20,000 entries after some 40 updates, and updating would have failed.
+- **For the owner:** the first start of 0.1.22 removes 0.1.15, 0.1.17, 0.1.18 and 0.1.20, about 870 MB.
+
+**Detaching a tab** (`MainWindow.MoveOut.cs`, `MovedTab.cs`, `QuietStart.cs`)
+
+- **Before:** the new window, a program of its own, was started when the tab was let go: 1.3 seconds.
+- **Now** it is started as soon as the tab leaves the row, prepared with the tab's folder, and waits unseen. Let go after 0.6 seconds it appears 0.9 seconds later, after 1 second 0.5, after 1.6 seconds 0.27 (median of 4, the published program on a desktop of its own).
+- **Not needed after all** (Esc, back into the row, into another window): it ends by itself, also when the first window is gone.
+- **The busy pointer** isn't shown for these windows any more.
+- **Not changed:** the first start after signing in, and "Move to new window" in the menu, which has no time to prepare.
+
+- **Tests:** the full set passed at the first run: 1,165 application, 142 updater, 39 packaging, 10 installer and 14 release tests. The real program, in a copy of an installation with six versions, removed the four old ones. New: what goes and what stays in eight situations, a running old version, links, the list of files; preparing, giving up in three ways, arguments of the quiet start.
+- **Not verified:** removing versions in the owner's installation (first with 0.1.22), and detaching by hand.
+
 ### A quarter smaller (2027-01-01)
 
 Status: **Complete locally; owner review pending.** Based on `7fd55e7`. The owner asked why the build gets so much larger, and to make it smaller without losing quality or features.

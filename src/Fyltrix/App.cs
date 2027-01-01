@@ -138,10 +138,12 @@ public sealed class App : Application
             };
             timer.Start();
         }
+        if (moved != null && !window.WaitUntilLetGo(moved)) return; // the tab stayed where it was
         window.Show();
         moved?.Arrived();
         if (opened != null) window.TakeFilesToSelect(opened);
         if (trial == null) { window.FollowOtherCopies(); window.AnswerOtherCopies(); if (!Fyltrix.UI.MainWindow.SuppressAutomaticChecksForTests) { window.KeepDownloads(); window.FollowBrowsers(); } if (!Fyltrix.UI.MainWindow.SuppressAutomaticChecksForTests) window.StartSearchIndex(TimeSpan.FromSeconds(3)); }
+        if (startup != null && !Fyltrix.UI.MainWindow.SuppressAutomaticChecksForTests) window.RemoveOldVersions(TimeSpan.FromSeconds(45));
         if (trial == null && settings.LoadProblem is { } settingsProblem)
             _ = window.Dispatcher.BeginInvoke(() => Dialogs.Error(window, "Settings", settingsProblem));
         if (trial == null && moved == null && !Fyltrix.UI.MainWindow.SuppressAutomaticChecksForTests) window.StartUpdateNotifications(); // the window it came from does

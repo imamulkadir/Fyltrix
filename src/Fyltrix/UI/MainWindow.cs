@@ -112,7 +112,7 @@ public sealed partial class MainWindow : Window, IFolderHost, ILookChanged
         {
             Width = Math.Max(MinWidth, moved.Width);
             Height = Math.Max(MinHeight, moved.Height);
-            WindowPlacement.Under(this, moved.X, moved.Y, Width, Height);
+            if (moved.WaitsFor == null) WindowPlacement.Under(this, moved.X, moved.Y, Width, Height); // otherwise known later
         }
         else if (!double.IsNaN(settings.WindowLeft) && !double.IsNaN(settings.WindowTop) && IsOnScreen(settings.WindowLeft, settings.WindowTop))
         {
