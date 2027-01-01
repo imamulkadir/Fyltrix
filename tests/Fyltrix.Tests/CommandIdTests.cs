@@ -49,6 +49,7 @@ public class CommandIdTests
                     {
                         var caption = (string)item.Header;
                         if (CommandId.Of(item) == "open-in-ide") { Assert.Equal("ide", ContextMenuActions.IdFor(item)); continue; } // named after the program
+                        if (CommandId.Of(item) == "folder-icon") { Assert.Equal("foldericon", ContextMenuActions.IdFor(item)); seen.Add("foldericon"); continue; } // newer than this list
                         Assert.True(CommandId.Of(item) != null, $"'{caption}' has no ID");
                         Assert.True(ByCaption(caption) == ContextMenuActions.IdFor(item), $"'{caption}': {ContextMenuActions.IdFor(item)}, was {ByCaption(caption)}");
                         if (ContextMenuActions.IdFor(item) is { } id) seen.Add(id);

@@ -20,6 +20,8 @@ public enum NewTabTarget { CurrentFolder, StartupFolder, ThisPC }
 public enum SidebarIconStyle { ThemeColour, Multicolour, Windows }
 /// <summary>How a drive looks in the sidebar. Details is how it was up to 0.1.21.</summary>
 public enum DriveLook { FineLine, Simple, Ring, FilledRow, Card, Details }
+/// <summary>The icons of folders: one of Fyltrix' own styles, or Windows' as up to 0.1.21.</summary>
+public enum FolderIconStyle { Flat, TwoTone, Outline, Badge, Tile, Windows }
 public enum UpdateMode { ManualOnly, NotifyOnly, DownloadAutomatically, InstallOnExit }
 
 /// <summary>Per-user settings stored in %AppData%\Fyltrix\settings.json (no registry, no admin).</summary>
@@ -50,6 +52,18 @@ public sealed class AppSettings
     public bool SidebarCollapsed { get; set; }
     public SidebarIconStyle SidebarIcons { get; set; }
     public DriveLook DriveLook { get; set; }
+    public FolderIconStyle FolderIcons { get; set; }
+    private Dictionary<string, string> _folderIconPicks = new(StringComparer.OrdinalIgnoreCase);
+    /// <summary>Folders whose icon the user picked, by <see cref="ViewKey"/>: a kind of the UI's FolderIcons. All others go by their name.</summary>
+    public Dictionary<string, string> FolderIconPicks
+    {
+        get => _folderIconPicks;
+        set
+        {
+            _folderIconPicks = new(StringComparer.OrdinalIgnoreCase);
+            if (value != null) foreach (var (k, v) in value) if (!string.IsNullOrWhiteSpace(k) && !string.IsNullOrWhiteSpace(v)) _folderIconPicks[ViewKey(k)] = v;
+        }
+    }
     public double PreviewWidth { get; set; } = 560;
     /// <summary>The comments beside two compared PDFs: shown, and how wide.</summary>
     public bool CompareComments { get; set; } = true;
@@ -148,16 +162,28 @@ public sealed class AppSettings
     /// <summary>A folder was renamed or moved inside Fyltrix: its view, and those of folders inside it, move with it.</summary>
     public void MoveFolderViews(string from, string to)
     {
+        MoveKeys(_folderViews, from, to);
+    }
+
+    /// <summary>The same for picked icons. True when there were any.</summary>
+    internal bool MoveFolderIcons(string from, string to) => MoveKeys(_folderIconPicks, from, to);
+
+    private static bool MoveKeys<T>(Dictionary<string, T> byFolder, string from, string to)
+    {
+        if (byFolder.Count == 0) return false;
         string f = ViewKey(from), t = ViewKey(to);
-        foreach (var key in _folderViews.Keys.ToList())
+        bool any = false;
+        foreach (var key in byFolder.Keys.ToList())
         {
             string? moved = string.Equals(key, f, StringComparison.OrdinalIgnoreCase) ? t
                 : key.StartsWith(f + "\\", StringComparison.OrdinalIgnoreCase) ? t + key[f.Length..] : null;
             if (moved == null) continue;
-            int v = _folderViews[key];
-            _folderViews.Remove(key);
-            _folderViews[moved] = v;
+            var v = byFolder[key];
+            byFolder.Remove(key);
+            byFolder[moved] = v;
+            any = true;
         }
+        return any;
     }
     public bool HtmlScripts { get; set; }
     /// <summary>Folders listed in groups by date modified (Today, Yesterday, Last week…). Like Explorer, Downloads is grouped by default.</summary>

@@ -117,6 +117,14 @@ public sealed class ThumbnailImage : Grid
         _placeholder.Width = _placeholder.Height = Math.Clamp(s / 2.5, 16, 96);
         _placeholder.Visibility = Visibility.Visible;
         _icon.Visibility = Visibility.Collapsed;
+        if (item is { IsDirectory: true, IsDrive: false } && FolderIcons.For(item.FullPath, item.Name) is { } own)
+        {
+            _icon.Source = own; // drawn, so it is sharp at any size
+            _icon.Width = _icon.Height = ImageFilesOnly ? s + 1 : Math.Round(s * .8);
+            _icon.Visibility = Visibility.Visible;
+            _placeholder.Visibility = Visibility.Collapsed;
+            return;
+        }
         if (item?.Icon is BitmapSource icon && icon.PixelWidth / dpi >= s / 2.5)
         {
             _icon.Width = Math.Min(s / 2.5, icon.PixelWidth / dpi);
@@ -151,6 +159,9 @@ public sealed class ThumbnailImage : Grid
         _pending = request;
         Service.Request(request);
     }
+
+    /// <summary>Other folder icons were chosen.</summary>
+    internal void FolderIconsChanged() { if (Item is { IsDirectory: true }) Reload(); }
 
     internal static int PixelsFor(double size, double dpi) => (int)Math.Clamp(Math.Ceiling(size * dpi), 1, 2048);
 

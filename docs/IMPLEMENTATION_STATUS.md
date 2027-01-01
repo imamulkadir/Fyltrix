@@ -4,6 +4,19 @@ Keep this file current. An agent resuming after context compaction should read i
 
 ## Current state (read first)
 
+### Folder icons of our own in five styles (2027-01-01)
+
+Status: **Complete locally; owner review pending.** Based on `0ac0651`. The sixth of the owner's nine wishes for the version after 0.1.21; the owner wanted all five drafts, in the sidebar and the file list, chosen by the folder's name.
+
+- **Styles** (`FolderIcons.cs`): Flat (the default), Two-tone, Outline, Badge, Tile, and Windows icons as up to 0.1.21. Chosen under Settings > Appearance, seen at once. Drawn in code with the symbols of Windows' icon font, so they are sharp at any size; no picture files.
+- **18 kinds** (Work, Projects, Documents, Money, Downloads, Pictures, Music, Videos, Games, Books, School, Travel, Family, Home, Desktop, Backup, Private, Important) and the plain folder. The name decides, by whole English words; in a longer name the last one that fits counts ("Holiday pictures").
+- **Another icon** is picked with a right-click > Folder icon, for one or several folders, in the list and for a favourite. It is saved in Fyltrix' settings, never in the folder, and stays with the folder when it is renamed or moved in Fyltrix, also after Undo. When the folder is renamed elsewhere, its name decides again.
+- **Where:** Details, all thumbnail sizes, search results, archives, web folders and Favourites. Drives, Quick access, Recent and tabs keep their icons. With Windows icons chosen for the sidebar, favourites keep those.
+- **Changed by it:** in thumbnail views a folder shows its icon, not Windows' preview of its contents; that is back with Windows icons. Favourites show the folder's icon in place of the star.
+- **Speed:** 150 pages through 3,000 folders took 6.1 and 7.7 seconds with Flat, 6.2 and 7.6 with Windows icons.
+- **Tests:** passed: 332 related app tests, one of them on the normal desktop. New: names, every icon in every style, list, thumbnails and favourites, each style from Settings, picking, renaming and undo. Tests of the star and of Windows' folder icon now choose Windows icons.
+- **Not verified:** 125 and 150 % scaling of Windows.
+
 ### Order of the favourites: dragging and sort by name (2027-01-01)
 
 Status: **Complete locally; owner review pending.** Based on `1ec4d0c`. The fifth of the owner's nine wishes for the version after 0.1.21; the owner chose sorting once over keeping the list sorted.

@@ -39,6 +39,7 @@ public static class ContextMenuActions
         new("compress", "Compress / Archive", "archive-menu"),
         new("extract", "Extract", "extract-to-folder", "extract-to", "extract-all-here", "extract-all-to"),
         new("tags", "Tags and labels", "tags", "label"),
+        new("foldericon", "Folder icon", "folder-icon"),
         new("batchrename", "Batch rename…", "batch-rename"),
         new("duplicates", "Find duplicates…", "duplicates-here", "duplicates-in"),
         new("foldersizes", "Folder sizes…", "folder-sizes"),

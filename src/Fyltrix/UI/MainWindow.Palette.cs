@@ -110,6 +110,7 @@ public sealed partial class MainWindow
         if (applied) FollowIndexSettings();
         if (applied) ReloadTemplates(); // New-menu visibility applies to the next menu
         FileItem.HideExtensions = !Settings.ShowExtensions;
+        ShowFolderIcons();
         if (relist) foreach (var view in FolderViews) _ = view.Refresh(); // names with/without extensions, hidden files
         if (refilter) foreach (var view in FolderViews) if (!view.IsSearchResults) view.SetFilter(view.Filter);
         foreach (var t in _tabs) UpdateTabHeader(t);

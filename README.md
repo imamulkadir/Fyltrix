@@ -308,6 +308,7 @@ Make Fyltrix work the way you prefer.
 - Light, Dark, and System themes, each in blue, green, or amber.
 - Compact (the default), medium, and large sizes for rows and bars; small, normal, and large text.
 - Six looks for the drives in the sidebar, from a fine line to cards.
+- Folder icons by name, in five styles or as in Windows; pick another one with a right-click.
 - Choices are shown as cards with a small picture of the result.
 - Customizable toolbar buttons and labels.
 - Configurable context menu actions.

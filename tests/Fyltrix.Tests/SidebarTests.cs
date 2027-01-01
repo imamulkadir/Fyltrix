@@ -49,7 +49,7 @@ public class SidebarTests
         using var t = Data();
         Sta.Run(() =>
         {
-            var w = Open(t, t["Work"]);
+            var w = Open(t, t["Work"], s => s.FolderIcons = FolderIconStyle.Windows);
             try
             {
                 w.AnimationsEnabled = () => false;
@@ -563,7 +563,7 @@ public class SidebarTests
         using var t = Data();
         Sta.Run(() =>
         {
-            var w = Open(t, t["Work"]);
+            var w = Open(t, t["Work"], s => s.FolderIcons = FolderIconStyle.Windows);
             try
             {
                 w.AnimationsEnabled = () => false;

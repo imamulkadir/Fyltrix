@@ -42,7 +42,7 @@ public sealed class DetailsIconTests
         Sta.Run(() =>
         {
             OpeningApp.IconForTest = lookup ?? (ext => apps.GetValueOrDefault(ext));
-            var w = MainWindowUiTests.OpenWindow(t, t["files"]);
+            var w = MainWindowUiTests.OpenWindow(t, t["files"], s => s.FolderIcons = FolderIconStyle.Windows);
             try
             {
                 Assert.Equal(ViewMode.Details, w.View!.Mode);

@@ -32,7 +32,7 @@ public class ThumbnailGridTests
         Directory.CreateDirectory(t["pics/folder"]);
         Sta.Run(() =>
         {
-            var w = MainWindowUiTests.OpenWindow(t, t["pics"]);
+            var w = MainWindowUiTests.OpenWindow(t, t["pics"], s => s.FolderIcons = FolderIconStyle.Windows);
             try
             {
                 var view = w.View!;

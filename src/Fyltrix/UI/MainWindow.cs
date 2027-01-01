@@ -91,6 +91,7 @@ public sealed partial class MainWindow : Window, IFolderHost, ILookChanged
         Settings = settings;
         PreviewPane.Settings = settings;
         FileItem.HideExtensions = !settings.ShowExtensions;
+        FolderIcons.Use(settings);
         if (!settings.RememberSidebarState) settings.CollapsedSections.Clear();
         Title = ProductBranding.Name;
         Icon = AppIcon.ForWindow();
@@ -290,6 +291,7 @@ public sealed partial class MainWindow : Window, IFolderHost, ILookChanged
         FitBars();
         UpdateWindowFrame();
         ApplyToolbar();
+        ShowFolderIcons(always: true);
         RebuildSidebar();
     }
 
@@ -811,6 +813,7 @@ public sealed partial class MainWindow : Window, IFolderHost, ILookChanged
                 SetStatus("Heads up: you changed the file extension.");
             _undo.Push(new RenameUndo(oldPath, newPath));
             Core.Tools.TagStore.Shared.Move(oldPath, newPath);
+            if (item.IsDirectory) FolderIconsFollow([(oldPath, newPath)]);
             if (item.IsDirectory) { Settings.MoveFolderViews(oldPath, newPath); Settings.Save(); } // the folder keeps its view
             _ = view.Refresh(select ? new[] { newPath } : null);
             RefreshOtherViews(view, Path.GetDirectoryName(newPath));
@@ -953,6 +956,7 @@ public sealed partial class MainWindow : Window, IFolderHost, ILookChanged
             onDisk.Count > 0 ? ShareItem(onDisk) : null));
         AddArchiveMenuItems(m, view, sel);
         if (onDisk.Count > 0) m.Items.Add(TagsMenu(onDisk));
+        if (sel.All(s => s.IsDirectory) && FolderIconMenu(onDisk.Select(s => s.FullPath).ToList()) is { } icons) m.Items.Add(icons);
         if (sel.All(s => s.IsDirectory))
             m.Items.Add(Theme.MenuItem(sel.Count == 1 ? "Add to Favourites" : "Add all to Favourites", "\uE734", () => { foreach (var s in sel) AddFavourite(s.FullPath); }).Id("favourite-add"));
         bool anyBlocked = files.Take(200).Any(f => { try { return Native.HasMarkOfTheWeb(f.FullPath); } catch { return false; } });
@@ -1244,6 +1248,7 @@ public sealed partial class MainWindow : Window, IFolderHost, ILookChanged
         finally { _activeTransfers--; }
         RequestDriveRefresh(immediate: true); // both drives of a cross-drive move or paste, even when neither folder is shown
         foreach (var (from, to) in result.Moved) Core.Tools.TagStore.Shared.Move(from, to);
+        FolderIconsFollow(result.Moved);
 
         var verb = move ? "Move" : "Copy";
         int done = move ? result.Moved.Count : result.Created.Count;
@@ -1418,6 +1423,7 @@ public sealed partial class MainWindow : Window, IFolderHost, ILookChanged
             finally { _activeTransfers--; }
             if (action == null) return;
             RequestDriveRefresh(immediate: true); // an undone copy, move or delete changes free space
+            FolderIconsFollow(action.Moves.Where(m => Directory.Exists(m.from) && !Directory.Exists(m.to)).Select(m => (m.to, m.from)));
             RefreshFolders(action.AffectedFolders);
             if (error == null) { SetStatus("Undone: " + action.Description); return; }
             if (error == UndoManager.Cancelled) { SetStatus("Undo was cancelled. Undo tries again."); return; }

@@ -38,7 +38,7 @@ public class ChoiceCardsTests
         });
     }
 
-    private static ChoiceCards[] All(SettingsPage p) => new[] { p.ThemeChoice, p.ColourChoice, p.DensityChoice, p.TextSizeChoice, p.DriveLookChoice, p.SidebarIconChoice, p.SidebarWidthChoice, p.DefaultView };
+    private static ChoiceCards[] All(SettingsPage p) => new[] { p.ThemeChoice, p.ColourChoice, p.DensityChoice, p.TextSizeChoice, p.FolderIconChoice, p.DriveLookChoice, p.SidebarIconChoice, p.SidebarWidthChoice, p.DefaultView };
     private static void Show(SettingsPage p, string category) { p.Tabs.SelectedItem = p.Tabs.Items.OfType<TabItem>().Single(t => (string)t.Header == category); Sta.DoEvents(80); }
 
     [Fact]

@@ -83,9 +83,9 @@ internal static class MenuInventory
             if (item.HasItems) { foreach (var c in Below(item, id)) yield return c; continue; }
             // depends on what is installed on this computer
             if (id is "open-in-ide" or "open-git-bash") continue;
-            if (id == null || id == "label") unnamed++;
+            if (id is null or "label" or "folder-icon") unnamed++;
             else yield return id + (item.IsEnabled ? "" : "!");
         }
-        if (unnamed > 0) yield return (parentId is "label" or "group-tags" ? "label" : parentId) + "*" + unnamed;
+        if (unnamed > 0) yield return (parentId is "label" or "group-tags" ? "label" : parentId == "group-folder-icon" ? "folder-icon" : parentId) + "*" + unnamed;
     }
 }

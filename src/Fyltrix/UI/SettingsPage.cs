@@ -57,6 +57,7 @@ public sealed partial class SettingsPage : Grid, ITabContent
     internal IReadOnlyList<IdeEntry> IdeItems => _ides;
     internal TabControl Tabs { get; } = new();
     internal ChoiceCards DefaultView { get; }
+    internal ChoiceCards FolderIconChoice { get; }
     internal ChoiceCards DriveLookChoice { get; }
     internal ChoiceCards SidebarIconChoice { get; }
     internal ChoiceCards SidebarWidthChoice { get; }
@@ -113,11 +114,16 @@ public sealed partial class SettingsPage : Grid, ITabContent
         look.Children.Add(Cards("Colour", ColourChoice));
         look.Children.Add(Cards("Size of rows and bars", DensityChoice));
         look.Children.Add(Cards("Text size", TextSizeChoice));
+        FolderIconChoice = new ChoiceCards("Folder icons", 150);
+        foreach (var (folders, name) in FolderIcons.Styles) FolderIconChoice.Add(name, folders, () => ChoiceSamples.ForFolderIcons(folders));
+        FolderIconChoice.Choose(s.FolderIcons);
+        look.Children.Add(Cards("Folder icons", FolderIconChoice));
+        look.Children.Add(Dialogs.Note("For the file list and Favourites. A folder gets its icon by its name, such as Music or Invoices. To pick another one, right-click the folder and choose Folder icon."));
         DriveLookChoice = new ChoiceCards("Drives in the sidebar", 200);
         foreach (var (drives, name) in DriveLooks.All) DriveLookChoice.Add(name, drives, () => ChoiceSamples.ForDrives(drives));
         DriveLookChoice.Choose(s.DriveLook);
         look.Children.Add(Cards("Drives in the sidebar", DriveLookChoice));
-        Track("Theme", ThemeChoice, s => s.Theme); Track("Colour", ColourChoice, s => s.Colour); Track("Size of rows and bars", DensityChoice, s => s.Density); Track("Text size", TextSizeChoice, s => s.TextSize); Track("Drives in the sidebar", DriveLookChoice, s => s.DriveLook);
+        Track("Theme", ThemeChoice, s => s.Theme); Track("Colour", ColourChoice, s => s.Colour); Track("Size of rows and bars", DensityChoice, s => s.Density); Track("Text size", TextSizeChoice, s => s.TextSize); Track("Folder icons", FolderIconChoice, s => s.FolderIcons); Track("Drives in the sidebar", DriveLookChoice, s => s.DriveLook);
         look.Children.Add(Spaced(Dialogs.Heading("Files and tabs")));
         var ext = Check(look, "Show file extensions (report.pdf rather than report)", s => s.ShowExtensions);
         var hidden = Check(look, "Show hidden files", s => s.ShowHidden);
@@ -133,6 +139,7 @@ public sealed partial class SettingsPage : Grid, ITabContent
             s.Colour = Dialogs.Selected<ThemeColour>(ColourChoice);
             s.Density = Dialogs.Selected<Density>(DensityChoice);
             s.TextSize = Dialogs.Selected<TextSize>(TextSizeChoice);
+            s.FolderIcons = Dialogs.Selected<FolderIconStyle>(FolderIconChoice);
             s.DriveLook = Dialogs.Selected<DriveLook>(DriveLookChoice);
             s.ShowExtensions = ext.IsChecked == true;
             s.ShowHidden = hidden.IsChecked == true;

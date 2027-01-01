@@ -10,6 +10,8 @@ public interface IUndoAction
     IEnumerable<string> AffectedFolders { get; }
     /// <summary>Done at once, like a rename: needs no thread of its own.</summary>
     bool IsQuick => false;
+    /// <summary>What was renamed or moved, for what Fyltrix remembers about a folder by its path.</summary>
+    IReadOnlyList<(string from, string to)> Moves => [];
 }
 
 public sealed class UndoManager
@@ -113,6 +115,7 @@ public sealed class MoveUndo : IUndoAction
     {
         Description = description;
         _moves = moves.ToList();
+        Moves = _moves.ToList();
         _replaced = replaced?.ToList() ?? new();
         _restore = restore;
         AffectedFolders = _moves.SelectMany(m => new[] { Path.GetDirectoryName(m.from), Path.GetDirectoryName(m.to) })
@@ -120,6 +123,7 @@ public sealed class MoveUndo : IUndoAction
     }
 
     public IEnumerable<string> AffectedFolders { get; }
+    public IReadOnlyList<(string from, string to)> Moves { get; }
 
     public string? Undo(IntPtr owner)
     {
@@ -144,6 +148,7 @@ public sealed class RenameUndo : IUndoAction
     }
 
     public IEnumerable<string> AffectedFolders => new[] { Path.GetDirectoryName(_oldPath) ?? _oldPath };
+    public IReadOnlyList<(string from, string to)> Moves => [(_oldPath, _newPath)];
     public bool IsQuick => true;
 
     public string? Undo(IntPtr owner)
@@ -165,6 +170,7 @@ public sealed class BatchRenameUndo : IUndoAction
         Description = $"Rename {_renamed.Count} item{(_renamed.Count == 1 ? "" : "s")} back";
     }
 
+    public IReadOnlyList<(string from, string to)> Moves => _renamed;
     public IEnumerable<string> AffectedFolders => _renamed.Select(r => Path.GetDirectoryName(r.from) ?? r.from).Distinct();
     public bool IsQuick => true;
 

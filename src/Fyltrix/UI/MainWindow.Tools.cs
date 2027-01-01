@@ -122,6 +122,7 @@ public sealed partial class MainWindow
         {
             ReleasePreviews(result.Renamed.Select(r => r.from));
             foreach (var (from, to) in result.Renamed) TagStore.Shared.Move(from, to);
+            FolderIconsFollow(result.Renamed);
             _undo.Push(new BatchRenameUndo(result.Renamed));
             _ = view.Refresh(result.Renamed.Select(r => r.to));
             RefreshOtherViews(view, view.CurrentPath);

@@ -76,7 +76,7 @@ public class PlacesTests
         var b = t.Dir("Beta");
         Sta.Run(() =>
         {
-            var w = MainWindowUiTests.OpenWindow(t, t.Path);
+            var w = MainWindowUiTests.OpenWindow(t, t.Path, s => s.FolderIcons = FolderIconStyle.Windows);
             try
             {
                 var star = w.FavouriteButton!;

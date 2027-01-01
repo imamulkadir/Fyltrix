@@ -225,6 +225,8 @@ public sealed partial class MainWindow
             RenderOptions.SetBitmapScalingMode(picture, BitmapScalingMode.HighQuality);
             return picture;
         }
+        if (place.FavouriteIndex >= 0 && Settings.SidebarIcons != SidebarIconStyle.Windows && FolderIcons.For(place.Path!, place.Text) is { } folder)
+            return new Grid { Width = Metrics.Now.IconColumn, Height = rail ? 20 : Metrics.Now.IconSize + 3, Children = { FolderIcons.Image(folder, rail ? 20 : 17) } };
         var glyph = Theme.Icon(place.Glyph, rail ? Metrics.Now.RailIconSize : Metrics.Now.IconSize, SidebarIconBrush(place));
         glyph.Width = Metrics.Now.IconColumn;
         glyph.TextAlignment = TextAlignment.Center;
@@ -441,6 +443,7 @@ public sealed partial class MainWindow
             m.Items.Add(Theme.MenuItem("Move up", "\uE70E", () => MoveFavourite(index, index - 1), enabled: index > 0).Id("favourite-up"));
             m.Items.Add(Theme.MenuItem("Move down", "\uE70D", () => MoveFavourite(index, index + 1), enabled: index < Settings.Favourites.Count - 1).Id("favourite-down"));
             m.Items.Add(Theme.MenuItem("Sort by name", "\uE8CB", SortFavourites, enabled: !FavouritesByName().SequenceEqual(Settings.Favourites)).Id("favourites-sort"));
+            if (Settings.SidebarIcons != SidebarIconStyle.Windows && FolderIconMenu([path]) is { } icons) m.Items.Add(icons);
             m.Items.Add(Theme.MenuItem("Remove from Favourites", LocationIcons.FavouriteOutline, () => RemoveFavourite(path)).Id("favourite-remove"));
             m.Items.Add(Theme.MenuItem("Clear all Favourites…", LocationIcons.Clear, () => ClearFavourites()).Id("favourites-clear"));
         }
@@ -615,7 +618,7 @@ public sealed partial class MainWindow
         foreach (var child in _sidebar.Children.OfType<Border>())
         {
             if (SectionOf(child.Tag) is { } name) inside = name == section;
-            if (inside && child.Tag is SidebarPlace place && SidebarIcon(child) is TextBlock icon) rows.Add((icon.Text, place.Text, icon.Foreground));
+            if (inside && child.Tag is SidebarPlace place && SidebarIcon(child) is TextBlock or Grid) rows.Add(SidebarIcon(child) is TextBlock icon ? (icon.Text, place.Text, icon.Foreground) : ("", place.Text, Brushes.Transparent));
         }
         return rows;
     }

@@ -174,6 +174,18 @@ internal static class ChoiceSamples
         return Frame(rows, 150, Now["Bg1"]);
     }
 
+    /// <summary>Folders as the file list shows them.</summary>
+    internal static UIElement ForFolderIcons(FolderIconStyle style)
+    {
+        var rows = new StackPanel { Margin = new Thickness(14, 0, 8, 0), VerticalAlignment = VerticalAlignment.Center };
+        foreach (var name in new[] { "Work", "Pictures", "Music", "New folder" })
+        {
+            var source = style == FolderIconStyle.Windows ? ShellInfo.Icon("folder", true, assumeType: true) : FolderIcons.Draw(style, FolderIcons.ByName(name), Theme.IsLight);
+            rows.Children.Add(new Border { Height = Metrics.Now.FileRowHeight - 2, Child = Row(8, new Image { Source = source, Width = 17, Height = 17, VerticalAlignment = VerticalAlignment.Center }, Text(name, Now["Fg1"], Metrics.Now.TextBody)) });
+        }
+        return Frame(rows, 4 * Metrics.Now.FileRowHeight + 12, Now["Bg1"]);
+    }
+
     /// <summary>The first places of this PC's own Quick access, with the icons of the style.</summary>
     internal static UIElement ForSidebarIcons(SidebarIconStyle style)
     {
