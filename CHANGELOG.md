@@ -6,7 +6,20 @@ The release workflow uses that exact section as the GitHub release notes.
 
 ## [Unreleased]
 
+### Added
+
+- Six looks for the drives in the sidebar, under Settings > Appearance: Fine line, Simple, Ring, Filled row, Cards and Details (as before).
+
+### Changed
+
+- This PC in the sidebar can be opened with a click. Its arrow shows or hides the drives below it, as in Windows.
+- Right-clicking a place in the sidebar marks it while its menu is open.
+- Closing the last tab closes Fyltrix.
+- Compact is the default size for rows and bars. The other two are now called Medium (was Default) and Large (was Comfortable). If you already use Fyltrix, your size stays as it is.
+
 ### Fixed
+
+- The address is no longer cut off while you type in it.
 
 - With Fyltrix as the default file manager, folders you double-click inside File Explorer stay in File Explorer. Right-click > Open in Fyltrix still opens them in Fyltrix.
 - "Show in folder" in browsers and other programs selects the file in Fyltrix, not only its folder.

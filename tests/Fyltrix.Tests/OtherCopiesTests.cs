@@ -208,7 +208,7 @@ public class OtherCopiesTests
                 if (w.SettingsTab is { } page) page.CloseWithoutAsking = true;
                 w.Settings.ConfirmCloseTabs = false;
                 w.Close();
-                Theme.Change(System.Windows.Application.Current, ThemeMode.Dark, ThemeColour.Blue, Density.Default);
+                Theme.Change(System.Windows.Application.Current, ThemeMode.Dark, ThemeColour.Blue, Density.Compact);
                 AppSettings.Folder = previous;
             }
         });

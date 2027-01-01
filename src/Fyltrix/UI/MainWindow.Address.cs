@@ -25,7 +25,7 @@ public sealed partial class MainWindow
         var host = new Grid { Margin = new Thickness(4, 6, 0, 6) };
         Sized(() => host.Height = Metrics.Now.FieldHeight);
         bar.Address.Background = Theme.Brush("Bg0");
-        bar.Address.Padding = new Thickness(8, 4, 8, 4);
+        bar.Address.Padding = new Thickness(8, 0, 8, 0); // none above and below: in compact rows the text was cut off
         bar.Address.Visibility = Visibility.Hidden; // keeps the bar's height; the breadcrumbs are shown over it
         System.Windows.Automation.AutomationProperties.SetName(bar.Address, "Address");
         bar.Address.KeyDown += OnAddressKey;

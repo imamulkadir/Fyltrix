@@ -35,7 +35,7 @@ public class SettingsApplyTests(ITestOutputHelper output)
         });
     }
 
-    private static void ResetLook() => Theme.Change(Application.Current, ThemeMode.Dark, ThemeColour.Blue, Density.Default);
+    private static void ResetLook() => Theme.Change(Application.Current, ThemeMode.Dark, ThemeColour.Blue, Density.Compact);
 
     private static CheckBox Box(SettingsPage d, string text) =>
         VisualTree.FindDescendants<CheckBox>(d).First(c => c.Content is TextBlock t && t.Text.StartsWith(text));
@@ -51,22 +51,22 @@ public class SettingsApplyTests(ITestOutputHelper output)
             Assert.Equal("Settings \u2013 Fyltrix", w.Title);
 
             d.ColourChoice.SelectedIndex = 2;   // Amber
-            d.DensityChoice.SelectedIndex = 0;  // Compact
+            d.DensityChoice.SelectedIndex = 2;  // Large
             Box(d, "Show file extensions").IsChecked = false;
             Sta.DoEvents(300);
 
             Assert.Equal("#F2B93B", Theme.Colors["Accent"]);
             Assert.Equal("#FF242424", ((SolidColorBrush)VisualTree.FindDescendants<DockPanel>(w).First(p => p.Height == Metrics.Now.FieldHeight + 12).Background).Color.ToString());
-            Assert.True(w.MaxButton.ActualHeight < bar);
+            Assert.True(w.MaxButton.ActualHeight > bar);
             Assert.True(FileItem.HideExtensions);
             Assert.True(d.ApplyButton.IsEnabled);
-            Assert.Equal(new[] { "Colour: Blue \u2192 Amber", "Size of rows and bars: Default \u2192 Compact", "Show file extensions: on \u2192 off" }, d.UnsavedChanges);
+            Assert.Equal(new[] { "Colour: Blue \u2192 Amber", "Size of rows and bars: Compact \u2192 Large", "Show file extensions: on \u2192 off" }, d.UnsavedChanges);
             Assert.StartsWith("Not applied yet (3)", d.ChangesText);
 
             // the main window may save its settings at any time (a visited folder, a pane width): the preview must not get in
             Assert.True(w.Settings.Save());
             var saved = AppSettings.Load();
-            Assert.Equal((ThemeColour.Blue, Density.Default, true), (saved.Colour, saved.Density, saved.ShowExtensions));
+            Assert.Equal((ThemeColour.Blue, Density.Compact, true), (saved.Colour, saved.Density, saved.ShowExtensions));
 
             IReadOnlyList<string>? asked = null;
             d.AskAboutChanges = c => { asked = c; return false; };
@@ -76,7 +76,7 @@ public class SettingsApplyTests(ITestOutputHelper output)
             Assert.Equal("#5AA9FF", Theme.Colors["Accent"]);
             Assert.Equal(bar, w.MaxButton.ActualHeight);
             Assert.False(FileItem.HideExtensions);
-            Assert.Equal((ThemeColour.Blue, Density.Default, true), (w.Settings.Colour, w.Settings.Density, w.Settings.ShowExtensions));
+            Assert.Equal((ThemeColour.Blue, Density.Compact, true), (w.Settings.Colour, w.Settings.Density, w.Settings.ShowExtensions));
             Assert.Null(w.Settings.AppliedValues);
         });
     }
@@ -153,9 +153,30 @@ public class SettingsApplyTests(ITestOutputHelper output)
         });
     }
 
+    /// <summary>The look of the drives is seen in the sidebar as soon as it is chosen, and kept only when it is applied.</summary>
+    [Fact]
+    public void The_look_of_the_drives_is_shown_at_once_and_kept_with_Apply()
+    {
+        WithSettings((w, d) =>
+        {
+            var disk = new FileItem(@"P:\", true, -1, DateTime.MinValue, false, "Disk (P:)") { IsDrive = true, DriveFree = 90L << 30, DriveTotal = 400L << 30 };
+            w.ShowDrivesForTest([disk]);
+            string Text() => w.DriveRowForTest("Disk (P:)")!.Usage.Text;
+            Assert.Equal("90 GB", Text());
+            d.DriveLookChoice.SelectedIndex = 5; Sta.DoEvents(200);
+            Assert.Equal("90 GB free of 400 GB", Text());
+            Assert.Equal(new[] { "Drives in the sidebar: Fine line \u2192 Details" }, d.UnsavedChanges);
+            Assert.True(w.Settings.Save()); Assert.Equal(DriveLook.FineLine, AppSettings.Load().DriveLook);
+            d.DriveLookChoice.SelectedIndex = 0; Sta.DoEvents(200);
+            Assert.Equal("90 GB", Text()); Assert.Empty(d.UnsavedChanges);
+            d.DriveLookChoice.SelectedIndex = 4; d.ApplyButton.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent)); Sta.DoEvents(200);
+            Assert.Equal("90 GB free of 400 GB", Text()); Assert.Equal(DriveLook.Card, AppSettings.Load().DriveLook);
+        });
+    }
+
     [Theory]
-    [InlineData(ThemeMode.Light, ThemeColour.Green, Density.Compact)]
-    [InlineData(ThemeMode.Dark, ThemeColour.Amber, Density.Comfortable)]
+    [InlineData(ThemeMode.Light, ThemeColour.Green, Density.Medium)]
+    [InlineData(ThemeMode.Dark, ThemeColour.Amber, Density.Large)]
     public void An_open_window_looks_the_same_as_one_opened_in_that_look(ThemeMode mode, ThemeColour colour, Density density)
     {
         using var t = new TempDir();

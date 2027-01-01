@@ -81,6 +81,7 @@ public class MainWindowUiTests
                 Click(Item(menu, $"Extract to '{Path.GetFileName(t.Path)}'"));
                 Sta.WaitUntil(() => File.Exists(t["notes.txt"]), "extracted file");
                 Assert.Equal("just notes", File.ReadAllText(t["notes.txt"]));
+                Sta.WaitUntil(() => w.UndoStack.NextDescription != null, "extraction finished"); // the file is there a moment earlier
                 Assert.StartsWith("Extract 'sample.zip'", w.UndoStack.NextDescription);
 
                 // back out of the archive: up twice lands on the folder with the archive selected

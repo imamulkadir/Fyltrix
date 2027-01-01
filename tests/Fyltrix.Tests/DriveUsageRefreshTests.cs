@@ -42,7 +42,7 @@ public sealed class DriveUsageRefreshTests
             MainWindow.DrivePollInterval = poll ?? TimeSpan.FromHours(1);
             var fake = new FakeDrives();
             fake.Set(@"P:\", "Data (P:)", 100 * GB, 40 * GB); fake.Set(@"Q:\", "Backup (Q:)", 200 * GB, 150 * GB);
-            var w = MainWindowUiTests.OpenWindow(t, t["shown"]);
+            var w = MainWindowUiTests.OpenWindow(t, t["shown"], s => s.DriveLook = DriveLook.Details);
             try
             {
                 w.DriveQueryForTest = fake.Query;

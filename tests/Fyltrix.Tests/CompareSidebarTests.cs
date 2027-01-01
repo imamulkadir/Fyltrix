@@ -151,7 +151,7 @@ public class CompareSidebarTests
             foreach (var mode in new[] { ThemeMode.Dark, ThemeMode.Light })
                 foreach (var colour in Enum.GetValues<ThemeColour>())
                 {
-                    Theme.Change(Application.Current, mode, colour, Density.Default);
+                    Theme.Change(Application.Current, mode, colour, Density.Compact);
                     Sta.DoEvents(50);
                     var tab = (System.Windows.Media.SolidColorBrush)w.Sidebar.Tabs[0].BorderBrush;
                     Assert.Equal(mode == ThemeMode.Dark ? "#FF41D98A" : "#FF0B7A45", tab.Color.ToString());
@@ -160,6 +160,6 @@ public class CompareSidebarTests
                 }
             Assert.Empty(Theme.SnippetErrors);
         }
-        finally { Theme.Change(Application.Current, ThemeMode.Dark, ThemeColour.Blue, Density.Default); }
+        finally { Theme.Change(Application.Current, ThemeMode.Dark, ThemeColour.Blue, Density.Compact); }
     });
 }

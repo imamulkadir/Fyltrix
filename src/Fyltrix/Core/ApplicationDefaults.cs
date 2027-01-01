@@ -5,6 +5,7 @@ namespace Fyltrix.Core;
 public static class ApplicationDefaults
 {
     public const ThemeMode Theme = ThemeMode.System;
+    public const Density Density = Core.Density.Compact;
     public const bool ShowFileOperationLabels = false;
     public const bool ShowSecondaryToolbarLabels = false;
     // Approved notification plan: new/missing preferences notify without downloading or installing.

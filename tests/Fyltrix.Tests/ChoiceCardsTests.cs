@@ -33,12 +33,12 @@ public class ChoiceCardsTests
             {
                 if (w.SettingsTab is { } open) open.CloseWithoutAsking = true;
                 w.Close();
-                Theme.Change(Application.Current, ThemeMode.Dark, ThemeColour.Blue, Density.Default);
+                Theme.Change(Application.Current, ThemeMode.Dark, ThemeColour.Blue, Density.Compact);
             }
         });
     }
 
-    private static ChoiceCards[] All(SettingsPage p) => new[] { p.ThemeChoice, p.ColourChoice, p.DensityChoice, p.TextSizeChoice, p.SidebarIconChoice, p.SidebarWidthChoice, p.DefaultView };
+    private static ChoiceCards[] All(SettingsPage p) => new[] { p.ThemeChoice, p.ColourChoice, p.DensityChoice, p.TextSizeChoice, p.DriveLookChoice, p.SidebarIconChoice, p.SidebarWidthChoice, p.DefaultView };
     private static void Show(SettingsPage p, string category) { p.Tabs.SelectedItem = p.Tabs.Items.OfType<TabItem>().Single(t => (string)t.Header == category); Sta.DoEvents(80); }
 
     [Fact]
@@ -113,7 +113,7 @@ public class ChoiceCardsTests
     public void Pictures_have_the_colours_and_sizes_of_the_window_and_follow_changes() => WithSettings((t, w, page) =>
     {
         List<double> Heights(ChoiceCards cards, int i) => VisualTree.FindDescendants<Border>((ChoiceCard)cards.Items[i]).Where(b => !double.IsNaN(b.Height)).Select(b => b.Height).ToList();
-        foreach (var (density, i) in new[] { (Density.Compact, 0), (Density.Default, 1), (Density.Comfortable, 2) })
+        foreach (var (density, i) in new[] { (Density.Compact, 0), (Density.Medium, 1), (Density.Large, 2) })
         {
             var m = Metrics.For(density, TextSize.Normal);
             var heights = Heights(page.DensityChoice, i);
@@ -188,13 +188,13 @@ public class ChoiceCardsTests
 
                 w.View.SetViewMode(ViewMode.Tiles, 96);
                 Sta.DoEvents(100);
-                Theme.Change(Application.Current, ThemeMode.Dark, ThemeColour.Blue, Density.Default, TextSize.Large);
+                Theme.Change(Application.Current, ThemeMode.Dark, ThemeColour.Blue, Density.Medium, TextSize.Large);
                 Sta.WaitUntil(() => VisualTree.FindDescendants<TextBlock>(w.View.List).Any(x => x.Text == "b.txt" && x.FontSize > 14), "large names under thumbnails");
                 var name = VisualTree.FindDescendants<TextBlock>(w.View.List).First(x => x.Text.StartsWith("A rather"));
                 Assert.True(name.ActualHeight >= 2 * name.FontSize * 1.3 - 1, "two whole lines");
                 Sta.Render(w, "text-large-tiles");
             }
-            finally { w.Close(); Theme.Change(Application.Current, ThemeMode.Dark, ThemeColour.Blue, Density.Default); }
+            finally { w.Close(); Theme.Change(Application.Current, ThemeMode.Dark, ThemeColour.Blue, Density.Compact); }
         });
     }
 
@@ -235,14 +235,18 @@ public class ChoiceCardsTests
     {
         using var t = new TempDir();
         AppSettings.Folder = t.Dir("s");
-        File.WriteAllText(Path.Combine(AppSettings.Folder, "settings.json"), "{\"Density\":1}");
+        string file = Path.Combine(AppSettings.Folder, "settings.json");
+        foreach (var (number, size) in new[] { (0, Density.Medium), (2, Density.Large), (1, Density.Compact) }) // the sizes chosen in older versions stay
+        {
+            File.WriteAllText(file, "{\"Density\":" + number + "}"); Assert.Equal(size, AppSettings.Load().Density);
+        }
         Assert.Equal(TextSize.Normal, AppSettings.Load().TextSize);
-        Assert.Equal(13, Metrics.For(Density.Default, TextSize.Normal).TextBody);
+        Assert.Equal(13, Metrics.For(Density.Compact, TextSize.Normal).TextBody);
     }
 
     [Theory]
-    [InlineData(ThemeMode.Dark, ThemeColour.Blue, Density.Default, TextSize.Normal)]
-    [InlineData(ThemeMode.Light, ThemeColour.Green, Density.Comfortable, TextSize.Large)]
+    [InlineData(ThemeMode.Dark, ThemeColour.Blue, Density.Medium, TextSize.Normal)]
+    [InlineData(ThemeMode.Light, ThemeColour.Green, Density.Large, TextSize.Large)]
     [InlineData(ThemeMode.Dark, ThemeColour.Amber, Density.Compact, TextSize.Small)]
     public void Pages_with_cards_can_be_looked_at(ThemeMode mode, ThemeColour colour, Density density, TextSize text) => WithSettings((t, w, page) =>
     {

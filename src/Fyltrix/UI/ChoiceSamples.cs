@@ -159,6 +159,21 @@ internal static class ChoiceSamples
 
     // ------------------------------------------------------------------ sidebar
 
+    /// <summary>Two drives as the sidebar draws them, one of them nearly full.</summary>
+    internal static UIElement ForDrives(DriveLook look)
+    {
+        const long GB = 1L << 30;
+        var rows = new StackPanel { Margin = new Thickness(8, 0, 8, 0), VerticalAlignment = VerticalAlignment.Center };
+        foreach (var (name, free, total) in new[] { ("System (C:)", 96L, 237L), ("Data (D:)", 31L, 465L) })
+        {
+            var drive = new FileItem(name, true, -1, DateTime.MinValue, false, name) { IsDrive = true, DriveFree = free * GB, DriveTotal = total * GB };
+            var icon = Theme.Icon(LocationIcons.Drive, Metrics.Now.IconSize, "Fg2"); icon.Width = Metrics.Now.IconColumn; icon.TextAlignment = TextAlignment.Center;
+            var made = DriveLooks.Make(look, icon, name, drive);
+            rows.Children.Add(new Border { Padding = made.FillsRow ? new Thickness(0) : Metrics.Now.RowPadding, Margin = new Thickness(0, made.FillsRow ? 1.5 : 0, 0, made.FillsRow ? 1.5 : 0), Child = made.Content });
+        }
+        return Frame(rows, 150, Now["Bg1"]);
+    }
+
     /// <summary>The first places of this PC's own Quick access, with the icons of the style.</summary>
     internal static UIElement ForSidebarIcons(SidebarIconStyle style)
     {

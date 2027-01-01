@@ -198,7 +198,7 @@ public class TextMenuTests
     {
         Sta.Run(() =>
         {
-            Theme.Change(Application.Current, mode, ThemeColour.Blue, Density.Default);
+            Theme.Change(Application.Current, mode, ThemeColour.Blue, Density.Compact);
             Window? window = null;
             try
             {
@@ -225,7 +225,7 @@ public class TextMenuTests
                 Sta.Render(m, "textmenu-150-" + mode, 1.5);
                 Close(m);
             }
-            finally { window?.Close(); Theme.Change(Application.Current, ThemeMode.Dark, ThemeColour.Blue, Density.Default); }
+            finally { window?.Close(); Theme.Change(Application.Current, ThemeMode.Dark, ThemeColour.Blue, Density.Compact); }
         });
     }
 

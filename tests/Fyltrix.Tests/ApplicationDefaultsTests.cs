@@ -66,7 +66,7 @@ public class ApplicationDefaultsTests
                         var b = Button(w, id);
                         Assert.Equal(Visibility.Collapsed, Label(b));
                         Assert.NotNull(b.ToolTip); Assert.False(b.IsEnabled);
-                        Assert.True(b.MinWidth >= 34); Assert.True(b.MinHeight >= 30);
+                        Assert.True(b.MinWidth >= 34); Assert.Equal(28, b.MinHeight); // compact rows and bars are the default
                     }
                     Assert.False(Button(w, "copy").IsEnabled);
                     w.View!.SelectPaths(new[] { t["seed.txt"] });

@@ -296,7 +296,7 @@ public sealed class DownloadTests
     {
         using var t = new TempDir(); using var s = Server(1, 4_000_000, 15); var to = t.Dir("to"); var m = new DownloadManager(); m.Keep(new DownloadStore(t["store"], 11, _ => true)); m.Add(All(s), to); var j = m.Jobs[0];
         Until(() => j.Done > 500_000, "some"); m.Pause(j); Until(() => j.State == DownloadState.Paused, "paused"); long safe = j.Done; s.SlowMs = 120; m.Resume(j); Until(() => j.Done > safe + 500_000, "more");
-        Until(() => File.Exists(t["store/11.json"]) && File.ReadAllText(t["store/11.json"]).Contains($"\"PartSafe\":{safe}"), "saved"); File.Copy(t["store/11.json"], t["crashed.json"]); var part = Directory.GetFiles(to).Single(); File.Copy(part, t["part"]); m.Close();
+        string? list = null; Until(() => { try { list = File.ReadAllText(t["store/11.json"]); } catch (IOException) { return false; } return list.Contains($"\"PartSafe\":{safe}"); }, "saved"); File.WriteAllText(t["crashed.json"], list); var part = Directory.GetFiles(to).Single(); File.Copy(part, t["part"]); m.Close();
 
         // as it is after a power cut: a list from before, and a file whose end is zeros
         File.Delete(t["store/11.json"]); File.Copy(t["crashed.json"], t["store/11.json"]); var bytes = File.ReadAllBytes(t["part"]); Array.Clear(bytes, (int)safe, bytes.Length - (int)safe); File.WriteAllBytes(part, bytes); s.Requests.Clear(); s.SlowMs = 0;

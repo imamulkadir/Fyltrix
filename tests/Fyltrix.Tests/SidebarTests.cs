@@ -102,6 +102,105 @@ public class SidebarTests
         });
     }
 
+    private static string[] Drives(MainWindow w) => w.SidebarRows("This PC").Select(r => r.Text).Skip(1).ToArray();
+
+    /// <summary>As in Windows: This PC opens with a click, its arrow shows and hides the drives below it.</summary>
+    [Fact]
+    public void This_PC_can_be_opened_and_its_arrow_folds_the_drives()
+    {
+        using var t = Data();
+        Sta.Run(() =>
+        {
+            var w = Open(t, t["Work"]);
+            try
+            {
+                Assert.NotEmpty(Drives(w)); int all = Drives(w).Length;
+                void Arrow() { w.FoldArrowForTest.RaiseEvent(new MouseButtonEventArgs(Mouse.PrimaryDevice, 0, MouseButton.Left) { RoutedEvent = UIElement.MouseLeftButtonUpEvent }); Sta.DoEvents(50); }
+                Arrow(); Assert.Empty(Drives(w)); Assert.Equal(t["Work"], w.View!.CurrentPath);   // only folded, nothing opened
+                Assert.Contains("This PC", w.SidebarRows("This PC").Select(r => r.Text)); Assert.Contains("This PC", w.Settings.CollapsedSections);
+                Arrow(); Assert.Equal(all, Drives(w).Length);
+                var row = (ChromeRow)Row(w, "This PC");
+                w.RowKey(row, Key.Right, ModifierKeys.None); Assert.Equal(all, Drives(w).Length);                     // open already
+                w.RowKey(row, Key.Left, ModifierKeys.None); Assert.Empty(Drives(w));
+                w.RowKey((ChromeRow)Row(w, "This PC"), Key.Right, ModifierKeys.None); Assert.Equal(all, Drives(w).Length);
+                Click(Row(w, "This PC")); Assert.Equal(FolderView.ThisPC, w.View!.CurrentPath); Assert.Equal("This PC", w.SelectedSidebarRow); Assert.Equal(all, Drives(w).Length);
+                w.ToggleSection("This PC"); w.ToggleSidebar(); Sta.DoEvents(400); Assert.Single(w.SidebarRowElements, r => MainWindow.SidebarRowName(r) == "This PC"); // also as an icon
+            }
+            finally { w.Close(); }
+        });
+    }
+
+    /// <summary>All looks: name, free space, a warning when it is nearly full, room in a narrow sidebar, and new figures without a new row.</summary>
+    [Fact]
+    public void Drives_can_be_shown_in_six_looks()
+    {
+        using var t = Data(); const long GB = 1L << 30;
+        FileItem Drive(string letter, long free) => new($"{letter}:\\", true, -1, DateTime.MinValue, false, $"Disk ({letter}:)") { IsDrive = true, DriveFree = free * GB, DriveTotal = 400 * GB };
+        Sta.Run(() =>
+        {
+            foreach (var theme in new[] { Core.ThemeMode.Dark, Core.ThemeMode.Light })
+            {
+                Theme.Change(Application.Current, theme, ThemeColour.Blue, Density.Compact);
+                var w = Open(t, t["Work"], s => { s.Theme = theme; s.ShowQuickAccess = false; });
+                try
+                {
+                    Assert.Equal(DriveLook.FineLine, w.Settings.DriveLook);
+                    foreach (var (look, name) in DriveLooks.All)
+                    {
+                        w.Settings.DriveLook = look; w.ShowDrivesForTest([Drive("P", 90), Drive("Q", 300), Drive("R", 12)]); w.RebuildSidebarForTest(); w.UpdateLayout(); Sta.DoEvents(60);
+                        foreach (var letter in "PQR")
+                        {
+                            var made = w.DriveRowForTest($"Disk ({letter}:)")!; var row = Row(w, $"Disk ({letter}:)");
+                            Assert.Contains(letter switch { 'P' => "90", 'Q' => "300", _ => "12" }, made.Usage.Text); Assert.StartsWith("Disk", VisualTree.FindDescendants<TextBlock>(row).First(x => x.Text.StartsWith("Disk")).Text);
+                            if (look != DriveLook.FilledRow) Assert.Equal(letter == 'R', Hex(made.Usage.Foreground) == Hex(Theme.Brush("Danger")));
+                            else Assert.Equal(letter == 'R', made.Usage.FontWeight == FontWeights.SemiBold);                          // there the filling is red
+                            foreach (var text in VisualTree.FindDescendants<TextBlock>(row)) { var at = text.TransformToAncestor(row).TransformBounds(new Rect(text.RenderSize)); Assert.True(at.Left >= -.5 && at.Right <= row.ActualWidth + .5 && at.Bottom <= row.ActualHeight + .5, $"{look}: '{text.Text}' {at} in {row.RenderSize}"); }
+                        }
+                        var kept = Row(w, "Disk (P:)"); w.ShowDrivesForTest([Drive("P", 5), Drive("Q", 300), Drive("R", 12)]);
+                        Assert.Same(kept, Row(w, "Disk (P:)")); Assert.StartsWith("5", w.DriveRowForTest("Disk (P:)")!.Usage.Text); if (look != DriveLook.FilledRow) Assert.Equal(Hex(Theme.Brush("Danger")), Hex(w.DriveRowForTest("Disk (P:)")!.Usage.Foreground));
+                        w.ShowDrivesForTest([Drive("P", 90), Drive("Q", 300), Drive("R", 12)]); Sta.DoEvents(40);
+                        Sta.Render(w.SidebarPanelForTest, $"drives-{theme}-{name.Replace(' ', '-')}", 2);
+                    }
+                }
+                finally { w.Close(); }
+            }
+            Theme.Change(Application.Current, Core.ThemeMode.Dark, ThemeColour.Blue, Density.Compact);
+        });
+    }
+
+    /// <summary>The menu is about the row, not about the folder shown: the row is marked until the menu closes, and nothing is opened.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void A_row_is_marked_while_its_menu_is_open(bool collapsed)
+    {
+        using var t = Data();
+        Sta.Run(() =>
+        {
+            var w = Open(t, t["Work"], s => s.SidebarCollapsed = collapsed);
+            try
+            {
+                string accent = Hex(Theme.Brush("Accent"));
+                List<string> Marked() => w.SidebarRowElements.Where(r => Hex(r.BorderBrush) == accent).Select(MainWindow.SidebarRowName).ToList();
+                double Height() { w.UpdateLayout(); return Row(w, "Plans").ActualHeight; } // the rows may just have been made
+                double height = Height(); Assert.True(height > 10);
+                foreach (var name in new[] { "Plans", "Desktop", "This PC" })
+                {
+                    Row(w, name).RaiseEvent(new MouseButtonEventArgs(Mouse.PrimaryDevice, 0, MouseButton.Right) { RoutedEvent = UIElement.MouseRightButtonUpEvent });
+                    Sta.DoEvents(80); var menu = w.RowMenuForTest!; Assert.True(menu.IsOpen);
+                    Assert.Equal(new[] { name }, Marked());
+                    if (name == "Plans") Sta.Render(w, "sidebar-menu-row" + (collapsed ? "-rail" : ""));
+                    w.RebuildSidebarForTest(); Assert.Equal(new[] { name }, Marked());   // rows made anew meanwhile
+                    menu.IsOpen = false; Sta.DoEvents(150); Assert.Empty(Marked());
+                }
+                w.RowKey((ChromeRow)Row(w, "Plans"), Key.Apps, ModifierKeys.None); Sta.DoEvents(80); Assert.Equal(new[] { "Plans" }, Marked());
+                w.RowMenuForTest!.IsOpen = false; Sta.DoEvents(150); Assert.Empty(Marked());
+                Assert.Equal(t["Work"], w.View!.CurrentPath); Assert.Equal("Work", w.SelectedSidebarRow); Assert.Equal(height, Height());
+            }
+            finally { w.Close(); }
+        });
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]

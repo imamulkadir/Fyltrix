@@ -1,5 +1,18 @@
 # Installation and update infrastructure progress
 
+## Drives below This PC in six looks, Compact rows by default (2027-01-01)
+
+Status: **Complete locally; owner review pending.** Based on `5ac04cf`. The third and fourth of the owner's nine wishes for the version after 0.1.21, and three requests made meanwhile.
+
+- **Right-click in the sidebar:** the row has a border and a light background as long as its menu is open, also when the sidebar is collapsed and with the Menu key.
+- **This PC** is a row: a click opens it, its arrow (or Left and Right) shows or hides the drives below it. Whether it is folded is kept, as for the other sections.
+- **Drives in six looks** (`DriveLooks.cs`): Fine line (the new default), Simple, Ring, Filled row, Cards and Details (as up to 0.1.21). Chosen under Settings > Appearance, where the cards are drawn with the same code as the sidebar. A nearly full drive is marked in every look.
+- **Rows and bars:** Compact is the default. The former Default is now called Medium, the former Comfortable Large. Saved choices keep their size, because the numbers in the settings are unchanged; so whoever already had Default gets Medium, not Compact.
+- **Cut-off address:** with the address being typed, the text field had 12 pixels for letters that need 17 in Compact, and 16 in Default. The space above and below was subtracted twice.
+- **Closing the last tab** closes the window; with one window open, Fyltrix ends. The closed tab doesn't return at the next start, which begins in the start folder. When a running task keeps the window open, the tab stays. Closing Settings as the last tab from its own Close button still opens a folder.
+- **Tests:** the full set passed on the final state: 1,127 application, 136 updater, 39 packaging, 10 installer and 14 release tests. The runs before it found three tests that looked too early (fixed, same checks) and one that failed once and wasn't explained: the PDF comment search in `PdfCommentsUiTests` ran into its 30 seconds. It passed in every repetition, and now says what it waits for. New: the marked row, folding This PC, the six looks in both themes, the look switched in Settings, closing the last tab three ways and when it is refused, and that no text is cut off at any of the nine sizes of rows and text.
+- **Not verified:** 125 and 150 % scaling of Windows and a screen reader. The pictures in the README still show the old sidebar and row size.
+
 ## Show in folder selects the file (2027-01-01)
 
 Status: **Complete locally; owner review pending.** Based on `ba2e589`. The second of the owner's nine wishes for the version after 0.1.21.

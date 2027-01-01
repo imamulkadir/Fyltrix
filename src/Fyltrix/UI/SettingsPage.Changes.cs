@@ -35,7 +35,7 @@ public sealed partial class SettingsPage
     private static readonly System.Reflection.PropertyInfo[] Previewed = new[]
     {
         nameof(AppSettings.Theme), nameof(AppSettings.Colour), nameof(AppSettings.Density), nameof(AppSettings.TextSize), nameof(AppSettings.SidebarCollapsed), nameof(AppSettings.ShowExtensions), nameof(AppSettings.ShowHidden),
-        nameof(AppSettings.ShowTabIcons), nameof(AppSettings.SidebarIcons), nameof(AppSettings.ShowQuickAccess), nameof(AppSettings.ShowFavourites),
+        nameof(AppSettings.ShowTabIcons), nameof(AppSettings.SidebarIcons), nameof(AppSettings.DriveLook), nameof(AppSettings.ShowQuickAccess), nameof(AppSettings.ShowFavourites),
         nameof(AppSettings.ShowRecent), nameof(AppSettings.HiddenQuickAccess), nameof(AppSettings.ViewTileSize), nameof(AppSettings.RememberFolderViews),
         nameof(AppSettings.ShowFileOperationLabels), nameof(AppSettings.ShowSecondaryToolbarLabels), nameof(AppSettings.HiddenToolbarButtons), nameof(AppSettings.ToolbarExtras),
     }.Select(name => typeof(AppSettings).GetProperty(name)!).ToArray();

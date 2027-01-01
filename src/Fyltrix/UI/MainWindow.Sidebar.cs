@@ -29,6 +29,8 @@ public sealed partial class MainWindow
         public int FavouriteIndex { get; init; } = -1;
         public bool IsRecent { get; init; }
         public FileItem? Drive { get; init; }
+        /// <summary>The section this row heads: a place that can be opened, with an arrow that shows or hides what is below it.</summary>
+        public string? Folds { get; init; }
     }
 
     private sealed record SidebarSection(string Name, List<SidebarPlace> Places)
@@ -37,7 +39,13 @@ public sealed partial class MainWindow
         public string? Hint { get; init; }
         public string? ClearTip { get; init; }
         public Action? Clear { get; init; }
+        /// <summary>Instead of a title: This PC, with its drives below.</summary>
+        public SidebarPlace? Head { get; init; }
     }
+
+    /// <summary>The section this row opens and folds up: its title, or the place that heads it.</summary>
+    private static string? SectionOf(object? tag) => tag switch { SidebarSection s => s.Name, SidebarPlace { Folds: { } name } => name, _ => null };
+    private bool IsOpen(string section) => !Settings.CollapsedSections.Contains(section, StringComparer.OrdinalIgnoreCase);
 
     private readonly StackPanel _sidebar = new();
     private readonly Border _sidebarPanel = new() { CornerRadius = Metrics.Now.RadiusPanel, BorderThickness = new Thickness(1) };
@@ -76,8 +84,8 @@ public sealed partial class MainWindow
             .Select(t => new SidebarPlace("#" + t, LocationIcons.Tag, "Fg3") { Open = () => ShowTagged($"Tag: {t}", TagStore.Shared.PathsWithTag(t)) });
         if (labels.Concat(tags).ToList() is { Count: > 0 } marked) sections.Add(new("Tags", marked));
         sections.Add(new("This PC", _driveCache!
-            .Select(d => new SidebarPlace(d.Name, LocationIcons.Drive, "Fg2") { Path = d.FullPath, Drive = d })
-            .Prepend(new SidebarPlace("This PC", LocationIcons.ThisPC, "Fg2") { Path = FolderView.ThisPC }).ToList()));
+            .Select(d => new SidebarPlace(d.Name, LocationIcons.Drive, "Fg2") { Path = d.FullPath, Drive = d }).ToList())
+            { Head = new SidebarPlace("This PC", LocationIcons.ThisPC, "Fg2") { Path = FolderView.ThisPC, Folds = "This PC" } });
         return sections;
     }
 
@@ -148,13 +156,21 @@ public sealed partial class MainWindow
         LoadWindowsIcons(data);
         foreach (var section in data)
         {
-            bool open = !Settings.CollapsedSections.Contains(section.Name, StringComparer.OrdinalIgnoreCase);
+            bool open = IsOpen(section.Name);
             if (rail)
             {
                 // a folded section stays folded; the line stands for the title
-                if (!open || section.Places.Count == 0) continue;
+                if (section.Head == null && (!open || section.Places.Count == 0)) continue;
                 if (_sidebar.Children.Count > 0)
                     _sidebar.Children.Add(new Border { Height = 1, Width = 28, HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(4, 6, 0, 6), Background = Theme.Brush("Line") });
+                if (section.Head != null) _sidebar.Children.Add(SidebarRow(section.Head, rail));
+                if (!open) continue;
+            }
+            else if (section.Head != null)
+            {
+                if (_sidebar.Children.Count > 0) _sidebar.Children.Add(new Border { Height = 1, Margin = new Thickness(0, 10, 0, 5), Background = Theme.Brush("Line") });
+                _sidebar.Children.Add(SidebarRow(section.Head, rail));
+                if (!open) continue;
             }
             else
             {
@@ -166,6 +182,7 @@ public sealed partial class MainWindow
             foreach (var place in section.Places) _sidebar.Children.Add(SidebarRow(place, rail));
         }
         UpdateSidebarSelection();
+        if (_menuRowKey != null) foreach (var row in SidebarRowElements) PaintSidebarRow(row);
         if (keyboard != null) (SidebarStops.FirstOrDefault(r => RowKey(r.Tag) == keyboard) ?? SidebarStops.FirstOrDefault())?.Focus(); // the row that had it was replaced
     }
 
@@ -188,7 +205,7 @@ public sealed partial class MainWindow
     private void LoadWindowsIcons(List<SidebarSection> data)
     {
         if (Settings.SidebarIcons != SidebarIconStyle.Windows || !_windowsIcons.IsCompleted) return;
-        var missing = data.SelectMany(s => s.Places).Select(p => p.Path).OfType<string>().Where(p => !SidebarIcons.TryGetWindows(p, out _)).Distinct().ToList();
+        var missing = data.SelectMany(s => s.Head == null ? s.Places : s.Places.Prepend(s.Head)).Select(p => p.Path).OfType<string>().Where(p => !SidebarIcons.TryGetWindows(p, out _)).Distinct().ToList();
         if (missing.Count > 0) _windowsIcons = Load();
         async Task Load()
         {
@@ -271,28 +288,31 @@ public sealed partial class MainWindow
     {
         var icon = SidebarIcon(place, rail);
         icon.VerticalAlignment = VerticalAlignment.Center;
+        icon.Tag = IconTag;
         var drive = place.Drive is { HasUsage: true } d ? d : null;
-        ProgressBar? bar = null;
-        TextBlock? usageText = null;
-        UIElement content = icon;
-        if (!rail)
+        DriveLooks.Row? usage = null;
+        FrameworkElement content = icon;
+        if (!rail && drive != null)
+        {
+            usage = DriveLooks.Make(Settings.DriveLook, icon, place.Text, drive); // exact figures in the tooltip
+            content = usage.Content;
+        }
+        else if (!rail)
         {
             var line = new DockPanel { LastChildFill = true };
+            if (place.Folds is { } section)
+            {
+                if (_sidebar.Children.Count == 0) { DockPanel.SetDock(_sidebarToggle, Dock.Right); line.Children.Add(_sidebarToggle); } // no title above that has it
+                line.Children.Add(FoldArrow(section));
+            }
             line.Children.Add(icon);
             line.Children.Add(new TextBlock { Text = place.Text, Margin = new Thickness(Metrics.Now.IconGap, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis, Foreground = Theme.Brush("Fg1") });
             content = line;
-            if (drive != null)
-            {
-                // a drive: its usage under the name, like This PC (exact figures in the tooltip)
-                bar = FolderView.NewUsageBar(drive, Metrics.Now.UsageBarHeight);
-                usageText = new TextBlock { Text = drive.UsageText, Foreground = Theme.Brush("Fg3"), FontSize = Metrics.Now.TextCaption, Margin = new Thickness(0, 2, 0, 0), TextTrimming = TextTrimming.CharacterEllipsis };
-                content = new StackPanel { Children = { line, new StackPanel { Margin = new Thickness(Metrics.Now.IconColumn + Metrics.Now.IconGap, 2, 0, 0), Children = { bar, usageText } } } };
-            }
         }
         var row = new ChromeRow
         {
             Child = content, Tag = place, CornerRadius = Metrics.Now.RadiusControl, Background = Brushes.Transparent, Cursor = Cursors.Hand,
-            AllowDrop = place.Path is { } folder && folder != FolderView.ThisPC,
+            AllowDrop = place.Path is { } folder && folder != FolderView.ThisPC, BorderThickness = new Thickness(1), BorderBrush = Brushes.Transparent,
         };
         AutomationProperties.SetName(row, place.Text);
         if (rail)
@@ -308,10 +328,16 @@ public sealed partial class MainWindow
         }
         else
         {
-            row.Padding = Metrics.Now.RowPadding;
+            var room = Metrics.Now.RowPadding; // without the border, which only shows while its menu is open
+            row.Padding = new Thickness(Math.Max(0, room.Left - 1), Math.Max(0, room.Top - 1), Math.Max(0, room.Right - 1), Math.Max(0, room.Bottom - 1));
+            if (place.Folds != null) row.Padding = new Thickness(0, row.Padding.Top, row.Padding.Right, row.Padding.Bottom); // the arrow stands there
+            // the drives belong to This PC
+            if (usage is { FillsRow: true }) { row.Padding = new Thickness(0); row.Margin = new Thickness(FoldArrowWidth, 1, 0, 1); }
+            else if (place.Drive != null) row.Padding = new Thickness(row.Padding.Left + FoldArrowWidth, row.Padding.Top, row.Padding.Right, row.Padding.Bottom);
             row.ToolTip = drive?.Tip ?? (place.Path is { Length: > 0 } path ? path : place.Path != null ? place.Text : null);
         }
-        if (drive != null) _sidebarDriveRows[drive.FullPath] = (row, bar, usageText); // updated in place when only the figures change
+        if (place.Folds is { } heads) AutomationProperties.SetItemStatus(row, IsOpen(heads) ? "open" : "closed");
+        if (drive != null) _sidebarDriveRows[drive.FullPath] = new DriveRow(row, usage, drive); // updated in place when only the figures change
 
         row.MouseEnter += (_, _) => PaintSidebarRow(row);
         row.MouseLeave += (_, _) => PaintSidebarRow(row);
@@ -324,6 +350,24 @@ public sealed partial class MainWindow
         return row;
     }
 
+    private const string IconTag = "icon";
+    private const double FoldArrowWidth = 20;
+
+    /// <summary>Shows or hides what is below the row; the row itself opens its folder.</summary>
+    private FrameworkElement FoldArrow(string section)
+    {
+        bool open = IsOpen(section);
+        var arrow = Theme.Icon(open ? "\uE70D" : "\uE76C", 9, "Fg2");
+        arrow.HorizontalAlignment = HorizontalAlignment.Center;
+        arrow.VerticalAlignment = VerticalAlignment.Center;
+        var place = new Border { Width = FoldArrowWidth, Child = arrow, Background = Brushes.Transparent, ToolTip = open ? "Hide the drives" : "Show the drives" };
+        AutomationProperties.SetName(place, (string)place.ToolTip);
+        place.MouseEnter += (_, _) => arrow.Foreground = Theme.Brush("Fg1");
+        place.MouseLeave += (_, _) => arrow.Foreground = Theme.Brush("Fg2");
+        place.MouseLeftButtonUp += (_, e) => { e.Handled = true; ToggleSection(section); };
+        return place;
+    }
+
     /// <summary>What a folder or drive in the sidebar does: open, open in a new tab, context menu, and accept dropped files.</summary>
     private void AttachPlace(ChromeRow row, SidebarPlace place, string path)
     {
@@ -333,9 +377,7 @@ public sealed partial class MainWindow
         row.MouseUp += (_, e) => { if (e.ChangedButton == MouseButton.Middle) AddTab(path, activate: true); };
         row.MouseRightButtonUp += (_, e) =>
         {
-            var m = SidebarMenu(place, path);
-            m.PlacementTarget = row;
-            m.IsOpen = true;
+            OpenRowMenu(row, PlacementMode.MousePoint);
             e.Handled = true;
         };
         row.DragOver += (_, e) =>
@@ -358,6 +400,26 @@ public sealed partial class MainWindow
             if (e.Data.GetData(DataFormats.FileDrop) is string[] files && files.Length > 0 && RecentFolder is { } view)
                 DropFiles(view, files, path, FolderView.ChooseEffect(e, files, path));
         };
+    }
+
+    /// <summary>The row whose right-click menu is open, by its key: the rows can be made anew meanwhile, for example when a drive comes or goes.</summary>
+    private string? _menuRowKey;
+    internal ContextMenu? RowMenuForTest { get; private set; }
+
+    /// <summary>Opens the row's menu, and marks the row as long as it is open: it is about this row, not about the folder shown.</summary>
+    private void OpenRowMenu(ChromeRow row, PlacementMode placement)
+    {
+        if (row.Menu?.Invoke() is not { } menu) return;
+        menu.PlacementTarget = row;
+        menu.Placement = placement;
+        if (row.Tag is SidebarPlace && RowKey(row.Tag) is { } key)
+        {
+            void Mark(string? now) { _menuRowKey = now; foreach (var r in SidebarRowElements) PaintSidebarRow(r); }
+            menu.Opened += (_, _) => Mark(key);
+            menu.Closed += (_, _) => { if (_menuRowKey == key) Mark(null); }; // another row's menu may be open already
+        }
+        RowMenuForTest = menu;
+        menu.IsOpen = true;
     }
 
     private ContextMenu SidebarMenu(SidebarPlace place, string path)
@@ -424,18 +486,21 @@ public sealed partial class MainWindow
     private void PaintSidebarRow(Border row)
     {
         bool selected = ReferenceEquals(row, _selectedSidebarRow);
-        row.Background = selected ? Theme.Brush("Sel") : row.IsMouseOver ? Theme.Brush("Hover") : Brushes.Transparent;
+        bool menu = _menuRowKey != null && RowKey(row.Tag) == _menuRowKey;
+        row.Background = selected ? Theme.Brush("Sel") : menu ? new SolidColorBrush(Theme.Brush("Accent").Color) { Opacity = .22 } : row.IsMouseOver ? Theme.Brush("Hover") : Brushes.Transparent;
+        row.BorderBrush = menu ? Theme.Brush("Accent") : Brushes.Transparent;
         if (row.Tag is SidebarPlace { Dot: null } place && SidebarIcon(row) is TextBlock icon)
             icon.Foreground = Theme.Brush(selected && Settings.SidebarIcons == SidebarIconStyle.ThemeColour ? "Fg1" : SidebarIconBrush(place));
-        if (row.Child is StackPanel { Children: [_, StackPanel { Children: [_, TextBlock usage] }] })
-            usage.Foreground = Theme.Brush(selected ? "Fg1" : "Fg3");
+        if (row.Tag is SidebarPlace { Drive.FullPath: { } drive } && _sidebarDriveRows.TryGetValue(drive, out var ui) && ReferenceEquals(ui.Row, row)) ui.Usage?.Show(ui.Drive, selected);
     }
 
-    private static UIElement? SidebarIcon(Border row) => row.Child switch
+    private static UIElement? SidebarIcon(Border row) => IconIn(row.Child);
+    private static UIElement? IconIn(UIElement? e) => e switch
     {
-        DockPanel line => line.Children[0],
-        StackPanel { Children: [DockPanel line, ..] } => line.Children[0],
-        var icon => icon,
+        FrameworkElement { Tag: IconTag } => e,
+        Panel panel => panel.Children.OfType<UIElement>().Select(IconIn).FirstOrDefault(i => i != null),
+        Decorator holder => IconIn(holder.Child),
+        _ => null,
     };
 
     // =====================================================================================
@@ -521,6 +586,8 @@ public sealed partial class MainWindow
 
     // ---------- test hooks ----------
     internal void RebuildSidebarForTest() => RebuildSidebar();
+    internal void ShowDrivesForTest(IEnumerable<FileItem> drives) => SetSidebarDrives(drives);
+    internal Border SidebarPanelForTest => _sidebarPanel;
     internal Task RefreshSidebarDrivesForTest() => RefreshSidebarDrives();
     internal Button SidebarToggle => _sidebarToggle;
     internal double SidebarColumnWidth => _sidebarCol.ActualWidth;
@@ -533,7 +600,7 @@ public sealed partial class MainWindow
         SidebarRowElements.Select(r => (SidebarPlace)r.Tag).First(p => p.Text == name && p.Path != null) is var place ? SidebarMenu(place, place.Path!) : null!;
 
     /// <summary>The section titles, top to bottom.</summary>
-    internal List<string> SidebarSections => _sidebar.Children.OfType<Border>().Select(b => b.Tag).OfType<SidebarSection>().Select(s => s.Name).ToList();
+    internal List<string> SidebarSections => Settings.SidebarCollapsed ? [] : _sidebar.Children.OfType<Border>().Select(b => SectionOf(b.Tag)).OfType<string>().ToList();
 
     /// <summary>The rows (icon glyph, text) under a section, top to bottom.</summary>
     internal List<(string Glyph, string Text, Brush Brush)> SidebarRows(string section)
@@ -542,15 +609,17 @@ public sealed partial class MainWindow
         bool inside = false;
         foreach (var child in _sidebar.Children.OfType<Border>())
         {
-            if (child.Tag is SidebarSection s) inside = s.Name == section;
-            else if (inside && child.Tag is SidebarPlace place && SidebarIcon(child) is TextBlock icon) rows.Add((icon.Text, place.Text, icon.Foreground));
+            if (SectionOf(child.Tag) is { } name) inside = name == section;
+            if (inside && child.Tag is SidebarPlace place && SidebarIcon(child) is TextBlock icon) rows.Add((icon.Text, place.Text, icon.Foreground));
         }
         return rows;
     }
 
     /// <summary>The usage bar and text under a drive in the sidebar (null when it shows none), and the row's tooltip.</summary>
     internal (ProgressBar Bar, string Text, object? Tip)? SidebarDriveUsage(string name) =>
-        _sidebarDriveRows.Values.FirstOrDefault(r => SidebarRowName(r.Row) == name) is { Bar: { } bar, Text: { } text } ui ? (bar, text.Text, ui.Row.ToolTip) : null;
+        _sidebarDriveRows.Values.FirstOrDefault(r => SidebarRowName(r.Row) == name) is { Usage: { } usage } ui && VisualTree.FindDescendant<ProgressBar>(ui.Row) is { } bar ? (bar, usage.Usage.Text, ui.Row.ToolTip) : null;
+    internal DriveLooks.Row? DriveRowForTest(string name) => _sidebarDriveRows.Values.FirstOrDefault(r => SidebarRowName(r.Row) == name)?.Usage;
+    internal FrameworkElement FoldArrowForTest => SidebarRowElements.Where(r => r.Tag is SidebarPlace { Folds: not null }).Select(r => ((DockPanel)r.Child).Children.OfType<Border>().First()).First();
 
     /// <summary>The section's clear button.</summary>
     internal Button? SectionAction(string section) =>

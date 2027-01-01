@@ -32,10 +32,7 @@ public sealed partial class MainWindow
         bool tabs = !_sidebar.Children.Contains(row);
         if (key == Key.Apps || (key == Key.F10 && mods == ModifierKeys.Shift))
         {
-            if (row.Menu?.Invoke() is not { } menu) return true;
-            menu.PlacementTarget = row;
-            menu.Placement = PlacementMode.Bottom;
-            menu.IsOpen = true;
+            OpenRowMenu(row, PlacementMode.Bottom);
             return true;
         }
         if (key == Key.Enter && mods == ModifierKeys.Control && row.Tag is SidebarPlace { Path: { } path }) { AddTab(path, activate: true); return true; } // as a middle click
@@ -58,13 +55,12 @@ public sealed partial class MainWindow
             case Key.Right when tabs: Step(+1); return true;
             case Key.Up when !tabs: Step(-1); return true;
             case Key.Down when !tabs: Step(+1); return true;
-            case Key.Left or Key.Right when row.Tag is SidebarSection section:
-                bool open = !Settings.CollapsedSections.Contains(section.Name, StringComparer.OrdinalIgnoreCase);
-                if (open == (key == Key.Left)) row.Press?.Invoke();
+            case Key.Left or Key.Right when !tabs && SectionOf(row.Tag) is { } section:
+                if (IsOpen(section) == (key == Key.Left)) ToggleSection(section);
                 return true;
             case Key.Left when !tabs:
                 var rows = RowsBeside(row);
-                rows.Take(rows.IndexOf(row)).LastOrDefault(r => r.Tag is SidebarSection)?.Focus();
+                rows.Take(rows.IndexOf(row)).LastOrDefault(r => SectionOf(r.Tag) != null)?.Focus();
                 return true;
             case Key.Home: Focus(RowsBeside(row).FirstOrDefault()); return true;
             case Key.End: Focus(RowsBeside(row).LastOrDefault()); return true;

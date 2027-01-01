@@ -4,6 +4,7 @@ using System.Security.Principal;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using System.Windows.Media;
 using Fyltrix.Core;
 using Fyltrix.UI;
 
@@ -57,6 +58,39 @@ public sealed class BreadcrumbTests
         }
         finally { MainWindow.KeyModifiersForTest = null; }
     }
+    /// <summary>A path being typed (and a search) is shown in whole letters at every size of rows and text.</summary>
+    [Fact]
+    public void Typed_text_is_never_cut_off()
+    {
+        var cut = new List<string>();
+        try
+        {
+            WithWindow((_, w) =>
+            {
+                foreach (var size in Enum.GetValues<Density>())
+                    foreach (var text in Enum.GetValues<TextSize>())
+                    {
+                        Theme.Change(Application.Current, Core.ThemeMode.Dark, ThemeColour.Blue, size, text);
+                        w.EditAddress(); w.AddressBox.Text = @"D:\Ägypten (gjpqy)"; w.SearchOf(0).Text = "Ägypten (gjpqy)"; w.UpdateLayout(); Sta.DoEvents(40);
+                        foreach (var (name, box) in new[] { ("address", w.AddressBox), ("search", w.SearchOf(0)) })
+                        {
+                            double room = VisualTree.FindDescendant<ScrollViewer>(box)!.ViewportHeight, needs = box.GetRectFromCharacterIndex(1).Height;
+                            if (room < needs) cut.Add($"{name}, {size}, {text}: {room:0.#} of {needs:0.#}");
+                        }
+                        foreach (var t in VisualTree.FindDescendants<TextBlock>(w).Where(x => x.IsVisible && x.Text.Length > 0 && x.TextWrapping == TextWrapping.NoWrap && x.RenderTransform.Value.IsIdentity))
+                        {
+                            var copy = new TextBlock { Text = t.Text, FontSize = t.FontSize, FontFamily = t.FontFamily, FontWeight = t.FontWeight }; TextOptions.SetTextFormattingMode(copy, TextOptions.GetTextFormattingMode(t)); copy.Measure(new Size(9999, 9999));
+                            var clip = System.Windows.Controls.Primitives.LayoutInformation.GetLayoutClip(t);
+                            if (t.ActualHeight > 0 && (clip?.Bounds.Height ?? t.ActualHeight) < copy.DesiredSize.Height - 1) cut.Add($"'{t.Text}', {size}, {text}: {clip?.Bounds.Height ?? t.ActualHeight:0.#} of {copy.DesiredSize.Height:0.#}");
+                        }
+                        Sta.Render(w, $"typed-{size}-{text}");
+                    }
+            });
+        }
+        finally { Sta.Run(() => Theme.Change(Application.Current, Core.ThemeMode.Dark, ThemeColour.Blue, Density.Compact)); }
+        Assert.True(cut.Count == 0, string.Join("\n", cut.Distinct()));
+    }
+
     private static void AddressKey(MainWindow w, Key key)
     {
         var e = new KeyEventArgs(Keyboard.PrimaryDevice, PresentationSource.FromVisual(w)!, 0, key) { RoutedEvent = UIElement.KeyDownEvent };

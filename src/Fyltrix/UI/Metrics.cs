@@ -8,7 +8,7 @@ namespace Fyltrix.UI;
 /// change it; everything reads <see cref="Now"/>.</summary>
 internal sealed record Metrics
 {
-    public static Metrics Now { get; private set; } = new();
+    public static Metrics Now { get; private set; } = For(ApplicationDefaults.Density, TextSize.Normal);
 
     /// <summary>Chooses the density and the text size (before <see cref="Theme.Apply"/>, whose styles read them).</summary>
     public static void Use(Density density, TextSize text = TextSize.Normal) => Now = For(density, text);
@@ -37,7 +37,7 @@ internal sealed record Metrics
             TitleBarHeight = 36, FieldHeight = 30, ToolbarButtonHeight = 28, StatusBarHeight = 26, FileRowHeight = 26,
             RowPadding = new(8, 3.5, 8, 3.5), RailRowHeight = 28,
         },
-        Density.Comfortable => new()
+        Density.Large => new()
         {
             TitleBarHeight = 44, FieldHeight = 38, ToolbarButtonHeight = 36, StatusBarHeight = 34, FileRowHeight = 42,
             RowPadding = new(8, 8.5, 8, 8.5), RailRowHeight = 38,

@@ -36,7 +36,8 @@ public class PdfCommentsUiTests
                 Assert.True(flyout.Card.Popup.IsOpen);
                 Assert.Equal("edit-1", flyout.Card.Comment!.Id);
                 Assert.Equal(review, flyout.Card.DocumentPath);
-                Sta.WaitUntil(() => flyout.RevealTask.IsCompleted && flyout.LastReveal != null, "reveal finished", 30000);
+                try { Sta.WaitUntil(() => flyout.RevealTask.IsCompleted && flyout.LastReveal != null, "reveal finished", 30000); }
+                catch (TimeoutException) { throw new Xunit.Sdk.XunitException($"reveal: {flyout.RevealTask.Status}, card open {flyout.Card.Popup.IsOpen}, viewer shown {preview.ShowsNativePdf}, note '{flyout.LocationNote}'"); }
                 // The note always matches what was achieved; it never claims a precise position it didn't reach.
                 var level = flyout.LastReveal!.Level;
                 if (level == Fyltrix.UI.RevealLevel.Exact) Assert.Equal("", flyout.Card.LocationNote);

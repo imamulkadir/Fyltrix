@@ -10,13 +10,16 @@ public enum ThemeColour { Blue, Green, Amber }
 /// <summary>The size of text in Fyltrix's own windows.</summary>
 public enum TextSize { Normal, Small, Large }
 /// <summary>How much space rows and bars take.</summary>
-public enum Density { Default, Compact, Comfortable }
+/// <summary>The size of rows and bars. The numbers are in saved settings: 0 was "Default" and 2 "Comfortable" up to 0.1.21.</summary>
+public enum Density { Medium, Compact, Large }
 /// <summary>The preview pane when Fyltrix starts: as it was left, or always on / off.</summary>
 public enum PreviewStartup { Remember, Show, Hide }
 /// <summary>Where a new tab (Ctrl+T, +) opens.</summary>
 public enum NewTabTarget { CurrentFolder, StartupFolder, ThisPC }
 /// <summary>The sidebar's icons: line icons in the theme's colours, line icons with a colour per kind of place, or Windows' own.</summary>
 public enum SidebarIconStyle { ThemeColour, Multicolour, Windows }
+/// <summary>How a drive looks in the sidebar. Details is how it was up to 0.1.21.</summary>
+public enum DriveLook { FineLine, Simple, Ring, FilledRow, Card, Details }
 public enum UpdateMode { ManualOnly, NotifyOnly, DownloadAutomatically, InstallOnExit }
 
 /// <summary>Per-user settings stored in %AppData%\Fyltrix\settings.json (no registry, no admin).</summary>
@@ -46,6 +49,7 @@ public sealed class AppSettings
     /// <summary>The sidebar is a narrow rail of icons.</summary>
     public bool SidebarCollapsed { get; set; }
     public SidebarIconStyle SidebarIcons { get; set; }
+    public DriveLook DriveLook { get; set; }
     public double PreviewWidth { get; set; } = 560;
     /// <summary>The comments beside two compared PDFs: shown, and how wide.</summary>
     public bool CompareComments { get; set; } = true;
@@ -249,7 +253,7 @@ public sealed class AppSettings
     /// <summary>Applies when Fyltrix starts, like <see cref="Theme"/>.</summary>
     public ThemeColour Colour { get; set; }
     /// <summary>Applies when Fyltrix starts.</summary>
-    public Density Density { get; set; }
+    public Density Density { get; set; } = ApplicationDefaults.Density;
     public TextSize TextSize { get; set; }
     /// <summary>File names with their extension (report.pdf) or without (report), like Explorer's option.</summary>
     public bool ShowExtensions { get; set; } = true;

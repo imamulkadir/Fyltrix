@@ -73,7 +73,7 @@ public class LookTests
     {
         try
         {
-            Assert.Equal((ThemeColour.Blue, Density.Default), (new AppSettings().Colour, new AppSettings().Density));
+            Assert.Equal((ThemeColour.Blue, Density.Compact), (new AppSettings().Colour, new AppSettings().Density));
             foreach (var mode in Modes)
             {
                 var accents = Enum.GetValues<ThemeColour>().Select(c => { Theme.Use(mode, c); return Theme.Colors["Accent"]; }).ToList();
@@ -97,13 +97,13 @@ public class LookTests
             {
                 var dialog = new SettingsPage(w, w.Settings, templates: new List<Core.Templates.FileTemplate>(), host: w.SettingsHostFor());
                 Assert.Equal(0, dialog.ColourChoice.SelectedIndex);
-                Assert.Equal(1, dialog.DensityChoice.SelectedIndex);
+                Assert.Equal(0, dialog.DensityChoice.SelectedIndex);
                 dialog.ColourChoice.SelectedIndex = 2;
-                dialog.DensityChoice.SelectedIndex = 0;
+                dialog.DensityChoice.SelectedIndex = 2;
                 Assert.True(dialog.TrySave());
                 dialog.Close();
                 var saved = AppSettings.Load();
-                Assert.Equal((ThemeColour.Amber, Density.Compact), (saved.Colour, saved.Density));
+                Assert.Equal((ThemeColour.Amber, Density.Large), (saved.Colour, saved.Density));
             }
             finally { w.Close(); }
         });
@@ -119,7 +119,7 @@ public class LookTests
             var heights = new List<(double File, double Sidebar, double Title)>();
             try
             {
-                foreach (var density in new[] { Density.Compact, Density.Default, Density.Comfortable })
+                foreach (var density in new[] { Density.Compact, Density.Medium, Density.Large })
                 {
                     Metrics.Use(density); // as App does at startup
                     Theme.Apply(Application.Current);
@@ -136,7 +136,7 @@ public class LookTests
             }
             finally
             {
-                Metrics.Use(Density.Default);
+                Metrics.Use(Density.Compact);
                 Theme.Apply(Application.Current);
             }
             for (int i = 1; i < 3; i++)
@@ -207,14 +207,14 @@ public class LookTests
                         return task.Result;
                     }
                     Run("window.stillHere = 1");
-                    Theme.Change(Application.Current, ThemeMode.Light, ThemeColour.Green, Density.Default);
+                    Theme.Change(Application.Current, ThemeMode.Light, ThemeColour.Green, Density.Compact);
                     Sta.WaitUntil(() => Run("getComputedStyle(document.documentElement).getPropertyValue('--accent')").Contains("#0B7A45", StringComparison.OrdinalIgnoreCase), "green accent", 10000);
                     Assert.Equal("true", Run("matchMedia('(prefers-color-scheme: light)').matches"));
                     Assert.Equal("1", Run("window.stillHere"));
                 }
                 finally { w.Close(); }
             }
-            finally { Theme.Change(Application.Current, ThemeMode.Dark, ThemeColour.Blue, Density.Default); }
+            finally { Theme.Change(Application.Current, ThemeMode.Dark, ThemeColour.Blue, Density.Compact); }
         });
     }
 }

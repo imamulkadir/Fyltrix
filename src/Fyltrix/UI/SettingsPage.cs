@@ -57,6 +57,7 @@ public sealed partial class SettingsPage : Grid, ITabContent
     internal IReadOnlyList<IdeEntry> IdeItems => _ides;
     internal TabControl Tabs { get; } = new();
     internal ChoiceCards DefaultView { get; }
+    internal ChoiceCards DriveLookChoice { get; }
     internal ChoiceCards SidebarIconChoice { get; }
     internal ChoiceCards SidebarWidthChoice { get; }
     internal ChoiceCards ThemeChoice { get; }
@@ -102,7 +103,7 @@ public sealed partial class SettingsPage : Grid, ITabContent
         foreach (var c in new[] { ThemeColour.Blue, ThemeColour.Green, ThemeColour.Amber }) ColourChoice.Add(c.ToString(), c, () => ChoiceSamples.ForColour(c));
         ColourChoice.Choose(s.Colour);
         DensityChoice = new ChoiceCards("Size of rows and bars", 150);
-        foreach (var d in new[] { Density.Compact, Density.Default, Density.Comfortable }) DensityChoice.Add(d.ToString(), d, () => ChoiceSamples.ForDensity(d));
+        foreach (var d in new[] { Density.Compact, Density.Medium, Density.Large }) DensityChoice.Add(d.ToString(), d, () => ChoiceSamples.ForDensity(d));
         DensityChoice.Choose(s.Density);
         TextSizeChoice = new ChoiceCards("Text size", 150);
         foreach (var x in new[] { TextSize.Small, TextSize.Normal, TextSize.Large }) TextSizeChoice.Add(x.ToString(), x, () => ChoiceSamples.ForText(x));
@@ -112,7 +113,11 @@ public sealed partial class SettingsPage : Grid, ITabContent
         look.Children.Add(Cards("Colour", ColourChoice));
         look.Children.Add(Cards("Size of rows and bars", DensityChoice));
         look.Children.Add(Cards("Text size", TextSizeChoice));
-        Track("Theme", ThemeChoice, s => s.Theme); Track("Colour", ColourChoice, s => s.Colour); Track("Size of rows and bars", DensityChoice, s => s.Density); Track("Text size", TextSizeChoice, s => s.TextSize);
+        DriveLookChoice = new ChoiceCards("Drives in the sidebar", 200);
+        foreach (var (drives, name) in DriveLooks.All) DriveLookChoice.Add(name, drives, () => ChoiceSamples.ForDrives(drives));
+        DriveLookChoice.Choose(s.DriveLook);
+        look.Children.Add(Cards("Drives in the sidebar", DriveLookChoice));
+        Track("Theme", ThemeChoice, s => s.Theme); Track("Colour", ColourChoice, s => s.Colour); Track("Size of rows and bars", DensityChoice, s => s.Density); Track("Text size", TextSizeChoice, s => s.TextSize); Track("Drives in the sidebar", DriveLookChoice, s => s.DriveLook);
         look.Children.Add(Spaced(Dialogs.Heading("Files and tabs")));
         var ext = Check(look, "Show file extensions (report.pdf rather than report)", s => s.ShowExtensions);
         var hidden = Check(look, "Show hidden files", s => s.ShowHidden);
@@ -128,6 +133,7 @@ public sealed partial class SettingsPage : Grid, ITabContent
             s.Colour = Dialogs.Selected<ThemeColour>(ColourChoice);
             s.Density = Dialogs.Selected<Density>(DensityChoice);
             s.TextSize = Dialogs.Selected<TextSize>(TextSizeChoice);
+            s.DriveLook = Dialogs.Selected<DriveLook>(DriveLookChoice);
             s.ShowExtensions = ext.IsChecked == true;
             s.ShowHidden = hidden.IsChecked == true;
             s.ShowTabIcons = tabIcons.IsChecked == true;

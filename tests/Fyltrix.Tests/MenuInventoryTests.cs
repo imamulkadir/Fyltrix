@@ -123,7 +123,7 @@ public class MenuInventoryTests
         using var t = new TempDir();
         Sta.Run(() =>
         {
-            Theme.Change(Application.Current, mode, ThemeColour.Blue, Density.Default, text);
+            Theme.Change(Application.Current, mode, ThemeColour.Blue, Density.Compact, text);
             try
             {
                 MenuInventory.Collect(t, (name, menu) =>
@@ -149,7 +149,7 @@ public class MenuInventoryTests
                     Sta.DoEvents(40);
                 });
             }
-            finally { Theme.Change(Application.Current, ThemeMode.Dark, ThemeColour.Blue, Density.Default); }
+            finally { Theme.Change(Application.Current, ThemeMode.Dark, ThemeColour.Blue, Density.Compact); }
         });
     }
 

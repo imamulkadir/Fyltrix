@@ -306,7 +306,8 @@ LAN sharing may require administrator approval for a firewall rule and appropria
 Make Fyltrix work the way you prefer.
 
 - Light, Dark, and System themes, each in blue, green, or amber.
-- Compact, default, and comfortable sizes for rows and bars; small, normal, and large text.
+- Compact (the default), medium, and large sizes for rows and bars; small, normal, and large text.
+- Six looks for the drives in the sidebar, from a fine line to cards.
 - Choices are shown as cards with a small picture of the result.
 - Customizable toolbar buttons and labels.
 - Configurable context menu actions.

@@ -160,6 +160,30 @@ public class TabManagementTests
 
     // ------------------------------------------------------------------ closed
 
+    /// <summary>As in a browser: the last tab takes the window with it, whichever way it is closed. It doesn't come back at the next start.</summary>
+    [Theory]
+    [InlineData("button")] [InlineData("keyboard")] [InlineData("settings")]
+    public void Closing_the_last_tab_closes_the_window(string how) => WithTabs((t, w) =>
+    {
+        bool closed = false; w.Closed += (_, _) => closed = true; w.Settings.RestoreTabs = true;
+        while (w.TabCountForTest > 1) { w.CloseTabForTest(0); Assert.False(closed); }
+        if (how == "settings") { w.OpenSettings(null); w.CloseTabForTest(0); Assert.False(closed); Assert.Equal(1, w.TabCountForTest); }
+        if (how == "keyboard") Key(w, System.Windows.Input.Key.W, ModifierKeys.Control);
+        else w.CloseTabForTest(0);
+        Assert.True(closed); Assert.Empty(AppSettings.Load().OpenTabs);
+    });
+
+    /// <summary>When something keeps the window open, the tab stays, and is kept for the next start as always.</summary>
+    [Fact]
+    public void The_last_tab_stays_when_the_window_is_kept_open() => WithTabs((t, w) =>
+    {
+        bool stay = true; w.Closing += (_, e) => e.Cancel |= stay; w.Settings.RestoreTabs = true;
+        while (w.TabCountForTest > 1) w.CloseTabForTest(0);
+        string folder = w.View!.CurrentPath; w.CloseTabForTest(0);
+        Assert.Equal(1, w.TabCountForTest); Assert.Equal(folder, w.View!.CurrentPath);
+        stay = false; w.Close(); Assert.Equal(new[] { folder }, AppSettings.Load().OpenTabs);
+    });
+
     [Fact]
     public void A_closed_tab_comes_back_where_it_was_with_its_history() => WithTabs((t, w) =>
     {

@@ -108,11 +108,11 @@ internal static class ReadmeShots
         // one window in four looks
         foreach (var (name, mode, colour) in new[] { ("look-1", Core.ThemeMode.Light, ThemeColour.Blue), ("look-2", Core.ThemeMode.Dark, ThemeColour.Green), ("look-3", Core.ThemeMode.Dark, ThemeColour.Amber), ("look-4", Core.ThemeMode.Light, ThemeColour.Green) })
         {
-            Theme.Change(app, mode, colour, Density.Default);
+            Theme.Change(app, mode, colour, Density.Compact);
             wait(900);
             Shot(name, withPreview: true);
         }
-        Theme.Change(app, Core.ThemeMode.Dark, ThemeColour.Blue, Density.Default);
+        Theme.Change(app, Core.ThemeMode.Dark, ThemeColour.Blue, Density.Compact);
         w.SetPreviewVisibleForTest(false);
         wait(500);
 

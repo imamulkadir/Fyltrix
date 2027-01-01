@@ -657,11 +657,10 @@ public sealed partial class MainWindow : Window, IFolderHost, ILookChanged
     {
         if (tab.Pinned && !alsoPinned) { SetStatus("This tab is pinned. Right-click it to unpin or close it."); return; }
         DropTab(keep: false);
-        if (_tabs.Count == 1 && tab.IsFolder)
+        if (_tabs.Count == 1)
         {
-            if (tab.Second != null) ToggleSides();
-            if (tab.Pinned) PinTab(tab, false);
-            tab.View.Navigate(Environment.GetFolderPath(Environment.SpecialFolder.Desktop));
+            // as in a browser: without a tab there is no window. Settings may still have a question.
+            if (tab.IsFolder || tab.First.CloseTab()) CloseWithLastTab();
             return;
         }
         if (tab.IsFolder)
@@ -671,6 +670,15 @@ public sealed partial class MainWindow : Window, IFolderHost, ILookChanged
             RemoveTab(tab);
         }
         else tab.First.CloseTab(); // Settings removes its tab itself, also when closed by its own buttons
+    }
+
+    private bool _lastTabClosed;
+
+    private void CloseWithLastTab()
+    {
+        _lastTabClosed = true; // it isn't opened again at the next start
+        try { Close(); }
+        finally { _lastTabClosed = false; } // the user chose to stay, or the window only hides until copying is done
     }
 
     private void RemoveTab(Tab tab)
@@ -1727,6 +1735,7 @@ public sealed partial class MainWindow : Window, IFolderHost, ILookChanged
         KeepPreviewWidth();
         // folders only, as plain paths: versions without a Settings tab can read them too
         var (tabs, active) = TabsToKeep();
+        if (_lastTabClosed) (tabs, active) = ([], 0);
         Settings.OpenTabs = tabs.Select(t => t.Path).ToList();
         Settings.PinnedTabs = tabs.Count(t => t.Pinned);
         Settings.SecondFolders = tabs.Any(t => t.Second != null) ? tabs.Select(t => t.Second).ToList() : new();

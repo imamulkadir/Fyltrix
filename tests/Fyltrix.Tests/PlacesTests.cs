@@ -215,7 +215,7 @@ public class PlacesTests
         t.File("a.txt");
         Sta.Run(() =>
         {
-            var w = MainWindowUiTests.OpenWindow(t, t.Path);
+            var w = MainWindowUiTests.OpenWindow(t, t.Path, s => s.DriveLook = DriveLook.Details);
             try
             {
                 var refresh = w.RefreshSidebarDrivesForTest();

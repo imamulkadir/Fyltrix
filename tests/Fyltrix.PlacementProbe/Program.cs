@@ -205,7 +205,7 @@ internal static class Program
         SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext(Dispatcher.CurrentDispatcher));
         var app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
         Theme.Use(mode, Enum.Parse<ThemeColour>(Environment.GetEnvironmentVariable("RENDER_COLOUR") ?? "Blue"));
-        Metrics.Use(Enum.Parse<Density>(Environment.GetEnvironmentVariable("RENDER_DENSITY") ?? "Default"));
+        Metrics.Use(Enum.Parse<Density>(Environment.GetEnvironmentVariable("RENDER_DENSITY") ?? "Compact"));
         Theme.Apply(app);
         AppSettings.Folder = Path.Combine(folder, "_settings");
         Fyltrix.Preview.PreviewPane.WebDataFolder = Path.Combine(folder, "_webview2");

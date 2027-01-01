@@ -29,7 +29,7 @@ public class SettingsTabTests
                 if (w.SettingsTab is { } page) page.CloseWithoutAsking = true;
                 w.Settings.ConfirmCloseTabs = false;
                 w.Close();
-                Theme.Change(Application.Current, ThemeMode.Dark, ThemeColour.Blue, Density.Default);
+                Theme.Change(Application.Current, ThemeMode.Dark, ThemeColour.Blue, Density.Compact);
             }
         });
     }
@@ -96,7 +96,7 @@ public class SettingsTabTests
         w.CloseTabForTest(0); w.CloseTabForTest(0);
         Assert.Equal(1, w.TabCountForTest);
         Assert.Null(w.View);
-        w.CloseTabForTest(0);
+        w.SettingsTab!.Close();                                          // its own Close: the window goes on with a folder
         Assert.Equal(1, w.TabCountForTest);
         Assert.NotNull(w.View);
     });
